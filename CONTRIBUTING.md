@@ -61,6 +61,12 @@ No database or external service is required for the unit, security, boundary, de
 
 ---
 
+## Staging sibling links
+
+The nested `xchain-vm/xchain-vm` self-link was written by a one-off staging loop that reran plain `ln -s` over an existing directory link. Any staging loop that writes sibling repository links must use `ln -sfn` for every link it writes, so reruns replace the link instead of nesting another link beneath it.
+
+---
+
 ## Running it
 
 `xchain-vm` is a library, not a standalone server. It is consumed by `xchain-indexer`. For ad-hoc experiments, require it directly:
