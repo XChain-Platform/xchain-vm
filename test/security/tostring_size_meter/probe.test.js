@@ -97,12 +97,12 @@ async function assertPadConversion(method) {
     }
 
     it('preserves native constructor rejection above the gate', async function () {
-        const code = `module.exports=function(){return ['decodeURIComponent','parseInt'].map(function(name){
+        const code = `module.exports=function(){return ['decodeURIComponent','parseInt','parseFloat'].map(function(name){
             try { new globalThis[name]('5'); return 'accepted'; } catch (e) { return e.name; }
         });};`;
         const armed = await run(code);
         assert.strictEqual(armed.success, true, armed.error);
-        assert.deepStrictEqual(JSON.parse(armed.returnValue), ['TypeError', 'TypeError']);
+        assert.deepStrictEqual(JSON.parse(armed.returnValue), ['TypeError', 'TypeError', 'TypeError']);
     });
 
     it('leaves Symbol rejection to each native global function', async function () {

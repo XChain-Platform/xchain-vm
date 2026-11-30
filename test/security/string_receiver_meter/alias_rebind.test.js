@@ -20,6 +20,7 @@ const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js')
 
 const LENGTH = 120000;
 const WALL_MS = 30000;
+const FIXED_ALIAS_GAS = 100000;
 const REGTEST = {
     method: 'default',
     network: 'regtest',
@@ -42,6 +43,18 @@ const wrap = (body) => `module.exports=function(){${BUILD}${body};return 1;};`;
     for (const [alias, canonical] of [
         ['s.trimLeft()', 's.trimStart()'],
         ['s.trimRight()', 's.trimEnd()'],
+    ]) {
+        it(`${alias} adds the fixed charge to its canonical trim`, async function () {
+            const aliasResult = await run(alias);
+            const canonicalResult = await run(canonical);
+            assert.strictEqual(aliasResult.success, true, aliasResult.error);
+            assert.strictEqual(canonicalResult.success, true, canonicalResult.error);
+            assert.strictEqual(aliasResult.gasUsed - canonicalResult.gasUsed, FIXED_ALIAS_GAS,
+                `${alias}: ${aliasResult.gasUsed} vs ${canonical}: ${canonicalResult.gasUsed}`);
+        });
+    }
+
+    for (const [alias, canonical] of [
         ['Number.parseInt(s,10)', 'parseInt(s,10)'],
         ['Number.parseFloat(s)', 'parseFloat(s)'],
     ]) {
@@ -55,10 +68,10 @@ const wrap = (body) => `module.exports=function(){${BUILD}${body};return 1;};`;
         });
     }
 
-    it('rebinds aliases to the canonical metered wrappers', async function () {
+    it('keeps trim aliases distinct and parse aliases canonical', async function () {
         const result = await run(`if(
-            String.prototype.trimLeft!==String.prototype.trimStart||
-            String.prototype.trimRight!==String.prototype.trimEnd||
+            String.prototype.trimLeft===String.prototype.trimStart||
+            String.prototype.trimRight===String.prototype.trimEnd||
             Number.parseInt!==parseInt||Number.parseFloat!==parseFloat
         )throw new Error('alias identity');`);
         assert.strictEqual(result.success, true, result.error);
