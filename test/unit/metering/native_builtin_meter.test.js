@@ -60,6 +60,39 @@ const SIZED = {
     },
 };
 
+function registerBehaviorTests(run, runLegacy) {
+    it('a short apply argument list keeps the legacy cost on an armed network', async function () {
+        const body = `var a=[1,2,3];return Math.max.apply(null,a);`;
+        const baseline = `return Math.max(1,2,3);`;
+        const armed = await run('regtest', body);
+        const legacy = await runLegacy(body, 'APPLY_LENGTH_METER_ACTIVATION');
+        const armedBaseline = await run('regtest', baseline);
+        const legacyBaseline = await runLegacy(baseline, 'APPLY_LENGTH_METER_ACTIVATION');
+        assert.strictEqual(armed.gasUsed - legacy.gasUsed,
+            armedBaseline.gasUsed - legacyBaseline.gasUsed);
+    });
+
+    it('apply keeps its result and this-binding once metered', async function () {
+        const body = `var o={k:4};function f(a,b){return this.k+a+b;}return f.apply(o,[1,2]);`;
+        const armed = await run('regtest', body);
+        const legacy = await runLegacy(body, 'APPLY_LENGTH_METER_ACTIVATION');
+        assert.strictEqual(armed.success, true, armed.error);
+        assert.deepStrictEqual(armed.result, legacy.result);
+    });
+
+    it('the armed methods return the same values as the unarmed ones', async function () {
+        const body = `var x=new Set([1,2,3]),y=new Set([2,3,4]);` +
+            `return JSON.stringify([[...x.union(y)],[...x.intersection(y)],[...x.difference(y)],` +
+            `[...x.symmetricDifference(y)],x.isSubsetOf(y),x.isSupersetOf(y),x.isDisjointFrom(y),` +
+            `'a\\uD800'.isWellFormed(),'a\\uD800'.toWellFormed().length,[5,6,7].values().drop(1).toArray()]);`;
+        const armed = await run('regtest', body);
+        const legacy = await runLegacy(body,
+            'ITER_SET_METER_ACTIVATION', 'APPLY_LENGTH_METER_ACTIVATION');
+        assert.strictEqual(armed.success, true, armed.error);
+        assert.strictEqual(armed.result, legacy.result);
+    });
+}
+
 (XChainVM ? describe : describe.skip)('native builtin meter charge shape', function () {
     this.timeout(60000);
 
@@ -96,34 +129,5 @@ const SIZED = {
         });
     }
 
-    it('a short apply argument list keeps the legacy cost on an armed network', async function () {
-        const body = `var a=[1,2,3];return Math.max.apply(null,a);`;
-        const baseline = `return Math.max(1,2,3);`;
-        const armed = await run('regtest', body);
-        const legacy = await runLegacy(body, 'APPLY_LENGTH_METER_ACTIVATION');
-        const armedBaseline = await run('regtest', baseline);
-        const legacyBaseline = await runLegacy(baseline, 'APPLY_LENGTH_METER_ACTIVATION');
-        assert.strictEqual(armed.gasUsed - legacy.gasUsed,
-            armedBaseline.gasUsed - legacyBaseline.gasUsed);
-    });
-
-    it('apply keeps its result and this-binding once metered', async function () {
-        const body = `var o={k:4};function f(a,b){return this.k+a+b;}return f.apply(o,[1,2]);`;
-        const armed = await run('regtest', body);
-        const legacy = await runLegacy(body, 'APPLY_LENGTH_METER_ACTIVATION');
-        assert.strictEqual(armed.success, true, armed.error);
-        assert.deepStrictEqual(armed.result, legacy.result);
-    });
-
-    it('the armed methods return the same values as the unarmed ones', async function () {
-        const body = `var x=new Set([1,2,3]),y=new Set([2,3,4]);` +
-            `return JSON.stringify([[...x.union(y)],[...x.intersection(y)],[...x.difference(y)],` +
-            `[...x.symmetricDifference(y)],x.isSubsetOf(y),x.isSupersetOf(y),x.isDisjointFrom(y),` +
-            `'a\\uD800'.isWellFormed(),'a\\uD800'.toWellFormed().length,[5,6,7].values().drop(1).toArray()]);`;
-        const armed = await run('regtest', body);
-        const legacy = await runLegacy(body,
-            'ITER_SET_METER_ACTIVATION', 'APPLY_LENGTH_METER_ACTIVATION');
-        assert.strictEqual(armed.success, true, armed.error);
-        assert.strictEqual(armed.result, legacy.result);
-    });
+    registerBehaviorTests(run, runLegacy);
 });
