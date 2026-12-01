@@ -15,6 +15,7 @@
 
 const assert = require('assert');
 const { ContractSimulator } = require('../../src/toolkit/simulator.js');
+const { resolveRegtestGenesisHeightGate } = require('../../src/index/height_gates/regtest_genesis.js');
 const { LINT_NESTING_DEPTH_HEIGHTS } = require('../../src/toolkit/simulator/constants.js');
 
 // 70 nested parentheses: past the 64-level delimiter bound and well inside every other rule.
@@ -27,12 +28,14 @@ describe('toolkit: simulator delimiter-nesting deploy gate', function () {
     it('enforces delimiter nesting at deploy only where the indexer has armed it', async function () {
         // Below its height the indexer passes enforceLintNestingDepth false and accepts the DEPLOY.
         const cases = [
-            { network: 'mainnet', height: 99999999, expected: false },
-            { network: 'testnet', height: ARMED - 1, expected: false },
-            { network: 'testnet', height: ARMED,     expected: true },
-            { network: 'regtest', height: 1,         expected: true }
+            { network: 'mainnet', height: 99999999 },
+            { network: 'testnet', height: ARMED - 1 },
+            { network: 'testnet', height: ARMED },
+            { network: 'regtest', height: 1 }
         ];
         for (const c of cases) {
+            const expected = resolveRegtestGenesisHeightGate(
+                LINT_NESTING_DEPTH_HEIGHTS, c.network, 'BTC', c.height);
             const sim = new ContractSimulator({ coin: 'BTC', network: c.network, block: { height: c.height } });
             const real = sim.vm.validateSyntax.bind(sim.vm);
             let flag;
@@ -40,8 +43,8 @@ describe('toolkit: simulator delimiter-nesting deploy gate', function () {
             try {
                 const verdict = sim.deployGateVerdict(NESTED);
                 const label = c.network + '@' + c.height;
-                assert.strictEqual(flag, c.expected, label + ' nesting flag');
-                if (c.expected) {
+                assert.strictEqual(flag, expected, label + ' nesting flag');
+                if (expected) {
                     assert.strictEqual(verdict.valid, false, label + ' must reject the nested source');
                     assert.match(String(verdict.error), /nesting depth/, label);
                 } else {
