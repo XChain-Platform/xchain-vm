@@ -12,10 +12,9 @@
  *
  **********************************************************************
  * Toolkit: the simulator's default network is regtest, which runs
- * network-keyed gates (the iter/Set/apply meter among them) that mainnet may
- * not have armed, so a default gasUsed is not a mainnet number. These cases pin
- * that gap while it exists, read off the VM's own resolver rather than today's
- * unarmed table, and that `xchain-foundry simulate --network mainnet` closes it.
+ * network-keyed gates (the iter/Set/apply meter among them). These cases read
+ * the parity decision off the VM's own resolver and pin that `xchain-foundry
+ * simulate --network mainnet` uses the selected network's rules.
  *
  * Needs the isolated-vm binding; the suite skips where it cannot load,
  * exactly as simulator_network_block_time.test.js does.
@@ -58,7 +57,8 @@ async function runProbe(opts) {
     try {
         const dep = await sim.deploy(PROBE);
         const res = await sim.call(dep.contractIndex, 'run', []);
-        res.meterOn = XChainVM.isIterSetMeterActive(sim.network, Number(sim.block.timestamp));
+        res.meterOn = XChainVM.isIterSetMeterActive(sim.network, Number(sim.block.timestamp)) &&
+            XChainVM.isApplyLengthMeterActive(sim.network, Number(sim.block.timestamp));
         return res;
     } finally {
         await sim.close();
@@ -77,7 +77,7 @@ function resultOf(stdout) {
     return JSON.parse(stdout.slice(stdout.indexOf('{')));
 }
 
-// Assert regtest meters more than mainnet while mainnet's meter is off, and equally once it is on.
+// Assert regtest meters more than mainnet while either probe meter is off, and equally once both are on.
 function assertMeterGap(regtestGas, mainnetGas, mainnetMeterOn) {
     const where = 'regtest ' + regtestGas + ', mainnet ' + mainnetGas + ', mainnet meter ' +
         (mainnetMeterOn ? 'on' : 'off');
@@ -96,7 +96,7 @@ function assertMeterGap(regtestGas, mainnetGas, mainnetMeterOn) {
     });
     after(() => { fs.rmSync(tmp, { recursive: true, force: true }); });
 
-    it('a default (regtest) simulation meters the iter/Set probe exactly when mainnet does not', async function () {
+    it('default regtest and mainnet simulations follow their iter/Set and apply activation rows', async function () {
         const regtest = await runProbe({});
         const mainnet = await runProbe({ network: 'mainnet' });
         assert.strictEqual(regtest.success, true, regtest.error);

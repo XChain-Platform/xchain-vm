@@ -143,13 +143,12 @@ const CONTRACT_META_REQUIRED_TIMES = Object.freeze({
 
 // Heights at which the indexer's deploy lint turns on the delimiter-nesting rule (its
 // VM_LINT_NESTING_DEPTH_ACTIVATION registry row, read by actions/deploy/lint.js). Mirrored
-// because the VM exports no twin of that row: omitting the flag would enforce the rule on
-// mainnet, where the chain accepts such a DEPLOY. null is unarmed and regtest is on from
-// genesis; test/determinism/simulator_deploy_lint_cross_repo.test.js compares it to the row.
+// because the VM exports no twin of that row. Mainnet and regtest are on from genesis;
+// test/determinism/simulator_deploy_lint_cross_repo.test.js compares it to the row.
 const LINT_NESTING_DEPTH_HEIGHTS = Object.freeze({
-    'BTC:mainnet':  null,
-    'LTC:mainnet':  null,
-    'DOGE:mainnet': null,
+    'BTC:mainnet':  0,
+    'LTC:mainnet':  0,
+    'DOGE:mainnet': 0,
     'BTC:testnet':  156230,
     'LTC:testnet':  4912984,
     'DOGE:testnet': 67989993

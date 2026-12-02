@@ -26,7 +26,7 @@ describe('toolkit: simulator delimiter-nesting deploy gate', function () {
     this.timeout(30000);
 
     it('enforces delimiter nesting at deploy only where the indexer has armed it', async function () {
-        // Below its height the indexer passes enforceLintNestingDepth false and accepts the DEPLOY.
+        // Testnet retains a below-height branch; mainnet and regtest enforce from genesis.
         const cases = [
             { network: 'mainnet', height: 99999999 },
             { network: 'testnet', height: ARMED - 1 },
