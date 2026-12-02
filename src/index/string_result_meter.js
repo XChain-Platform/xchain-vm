@@ -17,7 +17,7 @@ const { deriveHarness } = require('./armed_harness/derivation.js');
 // unarmed, while zero activates the rule from genesis. Unknown networks fail
 // closed.
 const STRING_RESULT_METER_ACTIVATION = Object.seal({
-    mainnet: null,
+    mainnet: 0,
     testnet: 1792454400,
     regtest: 0,
 });

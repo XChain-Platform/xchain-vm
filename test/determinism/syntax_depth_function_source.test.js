@@ -45,11 +45,12 @@ const DEVELOP = {
 };
 const HEIGHTS = { mainnet: 961000, testnet: 156230, regtest: 100 };
 
-// The regtest reading while the native stack activation is armed there: its metering
-// transform weighs each frame and routes catch and finally through the depth hooks, so the
-// metered source a contract reads differs from develop on regtest, independently of the
-// syntax-depth activation (which never touches metering).
-const NATIVE_STACK_REGTEST = [
+// The reading where the native stack activation is armed (regtest, and mainnet from genesis):
+// its metering transform weighs each frame and routes catch and finally through the depth
+// hooks, so the metered source a contract reads differs from develop there, independently of
+// the syntax-depth activation (which never touches metering). Testnet at HEIGHTS.testnet is
+// below its native stack arm and keeps the develop reading.
+const NATIVE_STACK_ARMED = [
     true,
     null,
     2263,
@@ -57,9 +58,7 @@ const NATIVE_STACK_REGTEST = [
 ];
 
 function expected(network) {
-    if (network === 'regtest' && XChainVM.isNativeStackTerminalActive('regtest', 'BTC', HEIGHTS.regtest))
-        return NATIVE_STACK_REGTEST;
-    return DEVELOP[network];
+    return network === 'testnet' ? DEVELOP.testnet : NATIVE_STACK_ARMED;
 }
 
 describe('syntax-depth activation leaves contract-visible function source unchanged', function () {

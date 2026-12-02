@@ -19,7 +19,7 @@
 // (runtime/activations.js). Each entry is the block-time instant the rule arms at on that
 // network (null leaves it unarmed, 0 runs it from genesis); unknown networks stay unarmed.
 const APPLY_LENGTH_METER_ACTIVATION = Object.seal({
-    mainnet: null,
+    mainnet: 0,
     testnet: 1791804379,
     regtest: 0,
 });

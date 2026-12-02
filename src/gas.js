@@ -93,7 +93,7 @@ function validateGasSchedule(gasSchedule) {
 // leaves it unarmed, 0 runs it from genesis); the published Flag-Day Values page carries
 // each network's current status. Unknown or missing networks resolve like mainnet.
 const GAS_CEILING_SUCCESS_ACTIVATION = Object.freeze({
-    mainnet: null,
+    mainnet: 0,
     testnet: 1791804379,
     regtest: 0,
 });

@@ -88,26 +88,29 @@ function registerGateIsolationTest(run) {
     it('apply is charged by argument-list length only on an armed network', async function () {
         const body = `${APPLY_ARR}Math.max.apply(null,a);return 1;`;
         const armed = await run(body, 'regtest', { gasCeiling: undefined });
-        const unarmed = await run(body, 'mainnet');
+        // Testnet one second before its armed instant; mainnet runs the meter from genesis.
+        const unarmed = await run(body, 'testnet',
+            { blockContext: { ...LATE, timestamp: runtime.APPLY_LENGTH_METER_ACTIVATION.testnet - 1 } });
         assert.strictEqual(armed.success, true, armed.error);
         assert.ok(armed.gasUsed >= unarmed.gasUsed + APPLY_K - 10,
             `${armed.gasUsed} vs ${unarmed.gasUsed}`);
     });
 
-    it('mainnet, unknown and pre-arm testnet blocks retain the legacy flat charge; armed testnet meters', async function () {
+    it('unknown and pre-arm testnet blocks retain the legacy flat charge; mainnet and armed testnet meter', async function () {
         const body = `${APPLY_ARR}Math.max.apply(null,a);return 1;`;
         // One second before the armed testnet instant still runs the legacy rule.
         const early = { blockContext: { ...LATE, timestamp: runtime.APPLY_LENGTH_METER_ACTIVATION.testnet - 1 } };
         const gas = {};
-        for (const [network, extra] of [['mainnet'], ['testnet', early], [undefined], ['unknown']]) {
+        for (const [network, extra] of [['testnet', early], [undefined], ['unknown']]) {
             const r = await run(body, network, extra);
             assert.strictEqual(r.success, true, `${network}: ${r.error}`);
             gas[String(network)] = r.gasUsed;
         }
-        assert.strictEqual(gas.mainnet, gas.testnet);
         assert.strictEqual(gas.undefined, gas.unknown);
         const armedTestnet = await run(body, 'testnet', { gasCeiling: undefined });
-        assert.ok(armedTestnet.gasUsed >= gas.mainnet + APPLY_K - 10, `${armedTestnet.gasUsed} vs ${gas.mainnet}`);
+        assert.ok(armedTestnet.gasUsed >= gas.testnet + APPLY_K - 10, `${armedTestnet.gasUsed} vs ${gas.testnet}`);
+        const mainnet = await run(body, 'mainnet', { gasCeiling: undefined });
+        assert.ok(mainnet.gasUsed >= gas.testnet + APPLY_K - 10, `mainnet ${mainnet.gasUsed} vs ${gas.testnet}`);
     });
 
     registerGateIsolationTest(run);

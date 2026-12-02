@@ -120,14 +120,15 @@ function registerDerivationTests() {
 
 function registerMapTests() {
     describe('activation map', function () {
-        it('is unarmed on mainnet, armed on testnet at its v0.24.0 heights, and active on regtest', function () {
+        it('is armed on mainnet from genesis, on testnet at its v0.24.0 heights, and active on regtest', function () {
             const map = XChainVM.JSON_STRINGIFY_REENTRY_ACTIVATION;
             const isActive = XChainVM.isJsonStringifyReentryActive;
             assert.ok(Object.isFrozen(map));
             for (const coin of ['BTC', 'LTC', 'DOGE']) {
                 const armedAt = { BTC: 156908, LTC: 4927400, DOGE: 68005165 }[coin];
-                assert.strictEqual(map[coin + ':mainnet'], null);
-                assert.strictEqual(isActive('mainnet', coin, 1e9), false, coin + ':mainnet');
+                assert.strictEqual(map[coin + ':mainnet'], 0);
+                assert.strictEqual(isActive('mainnet', coin, 0), true, coin + ':mainnet at genesis');
+                assert.strictEqual(isActive('mainnet', coin, 1e9), true, coin + ':mainnet');
                 assert.strictEqual(map[coin + ':testnet'], armedAt);
                 assert.strictEqual(isActive('testnet', coin, armedAt - 1), false, coin + ':testnet below');
                 assert.strictEqual(isActive('testnet', coin, armedAt), true, coin + ':testnet at');
@@ -182,7 +183,7 @@ function registerCycleTests() {
 function registerWrapperTextTests() {
     describe('wrapper source text', function () {
         const body = 'return String(JSON.stringify) + "|" + JSON.stringify.length;';
-        for (const network of ['mainnet', 'testnet']) {
+        for (const network of ['testnet']) {
             it(network + ' keeps the pre-activation wrapper byte for byte', async function () {
                 const r = await run(body, network);
                 const text = JSON.parse(r.returnValue);
@@ -198,6 +199,13 @@ function registerWrapperTextTests() {
             assert.ok(text.endsWith('|1'), text.slice(-4));
             assert.notStrictEqual(crypto.createHash('sha256').update(text).digest('hex'),
                 LEGACY_WRAPPER_SHA256);
+        });
+
+        it('mainnet installs the same re-entrant wrapper as regtest from genesis', async function () {
+            const mainnet = await run(body, 'mainnet');
+            const regtest = await run(body, 'regtest');
+            assert.strictEqual(mainnet.success, true, String(mainnet.error));
+            assert.strictEqual(mainnet.returnValue, regtest.returnValue);
         });
     });
 }

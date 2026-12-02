@@ -23,29 +23,29 @@ const {
 const { resolveRegtestGenesisHeightGate } = require('../../../../src/index/height_gates/regtest_genesis.js');
 const XChainVM = require('../../../../src/index.js');
 
-// The v0.24.0 cut arms testnet at BTC 156908, LTC 4927400 and DOGE 68005165; mainnet stays unarmed.
+// The v0.24.0 cut arms testnet at BTC 156908, LTC 4927400 and DOGE 68005165; mainnet runs from genesis.
 const V0240_TESTNET = Object.freeze({ BTC: 156908, LTC: 4927400, DOGE: 68005165 });
 
 describe('syntax-depth lint activation', function () {
     const coins = ['BTC', 'LTC', 'DOGE'];
 
-    it('exports a frozen map with mainnet unarmed and testnet at its v0.24.0 heights', function () {
+    it('exports a frozen map with mainnet armed from genesis and testnet at its v0.24.0 heights', function () {
         assert.ok(Object.isFrozen(LINT_SYNTAX_DEPTH_ACTIVATION));
         assert.deepStrictEqual(LINT_SYNTAX_DEPTH_ACTIVATION, {
-            'BTC:mainnet': null,
-            'LTC:mainnet': null,
-            'DOGE:mainnet': null,
+            'BTC:mainnet': 0,
+            'LTC:mainnet': 0,
+            'DOGE:mainnet': 0,
             'BTC:testnet': 156908,
             'LTC:testnet': 4927400,
             'DOGE:testnet': 68005165,
         });
     });
 
-    it('is active on regtest at genesis, dark on mainnet and armed on testnet from its height', function () {
+    it('is active on regtest and mainnet at genesis and armed on testnet from its height', function () {
         assert.strictEqual(isLintSyntaxDepthActive('regtest', 'BTC', 0), true);
         for (const coin of coins) {
-            assert.strictEqual(isLintSyntaxDepthActive('mainnet', coin, 1), false, coin + ':mainnet');
-            assert.strictEqual(isLintSyntaxDepthActive('mainnet', coin, 99999999), false, coin + ':mainnet');
+            assert.strictEqual(isLintSyntaxDepthActive('mainnet', coin, 1), true, coin + ':mainnet');
+            assert.strictEqual(isLintSyntaxDepthActive('mainnet', coin, 99999999), true, coin + ':mainnet');
             assert.strictEqual(isLintSyntaxDepthActive('testnet', coin, V0240_TESTNET[coin] - 1), false, coin + ':testnet');
             assert.strictEqual(isLintSyntaxDepthActive('testnet', coin, V0240_TESTNET[coin]), true, coin + ':testnet');
         }

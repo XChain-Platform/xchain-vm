@@ -54,7 +54,13 @@ function registerSwallowedExhaustionTest() {
             assert.strictEqual(armed.success, false);
             assert.match(armed.error, /^out_of_gas:/, armed.error);
             assert.strictEqual(armed.gasUsed, 5000);
-            const legacy = await execute(small, wrap(body), { method: 'default', network: 'mainnet', blockContext: LATE });
+            // Testnet one second before its iterator/Set meter instant; mainnet runs it from genesis.
+            const preArm = { ...LATE, timestamp: XChainVM.ITER_SET_METER_ACTIVATION.testnet - 1 };
+            const legacy = await execute(small, wrap(body), { method: 'default', network: 'testnet', blockContext: preArm });
+            const mainnet = await execute(small, wrap(body), { method: 'default', network: 'mainnet', blockContext: LATE });
+            assert.strictEqual(mainnet.success, false, 'mainnet fails the swallowed exhaustion from genesis');
+            assert.match(mainnet.error, /^out_of_gas:/, mainnet.error);
+            assert.strictEqual(mainnet.gasUsed, 5000);
             assert.strictEqual(legacy.success, true, 'pre-activation replay keeps the swallowed fault');
             assert.ok(legacy.gasUsed > 5000, 'the legacy run completed past its ceiling');
         } finally {

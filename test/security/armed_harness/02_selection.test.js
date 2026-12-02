@@ -30,15 +30,14 @@ describe('armed harness selection: per execution', function () {
         assert.strictEqual(select.harnessMask({ toStringSizeMeter: true }), bit);
     });
 
-    it('selects the string receiver and toString size meters on mainnet, the unarmed harness on pre-arm testnet and every rule on regtest', function () {
+    it('selects every rule on mainnet and regtest and the unarmed harness on pre-arm testnet', function () {
         const far = { blockContext: { height: 1e9, timestamp: 4102444800 } };
-        // Mainnet runs both block-time meters from genesis; its per-coin height rules stay unarmed.
-        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'mainnet' }, far), 'BTC', 1e9, false, false),
-            select.harnessMask({ stringReceiverMeter: true, toStringSizeMeter: true }), 'mainnet');
+        const all = (1 << select.RULES.length) - 1;
+        // Mainnet runs every harness rule from genesis, like regtest.
+        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'mainnet' }, far), 'BTC', 1e9, true, true), all, 'mainnet');
         // Testnet below its v0.24.0 arms (BTC 156908, change instant 1792303200) still selects the unarmed harness.
         const preArm = { network: 'testnet', blockContext: { height: 156907, timestamp: 1792303199 } };
         assert.strictEqual(select.executionHarnessMask(preArm, 'BTC', 156907, false, false), 0, 'testnet');
-        const all = (1 << select.RULES.length) - 1;
         assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'regtest' }, far), 'BTC', 1e9, true, true), all);
     });
 

@@ -55,16 +55,17 @@ const UNMETERED_EXITS = {
 // A swallow at module top level, after which the dispatcher's own unknown-method throw ends the run.
 const TOPLEVEL_SWALLOW_UNKNOWN_METHOD = PRE + 'module.exports = { other: function(){ return 1; } };';
 
-// The v0.24.0 cut arms testnet at BTC 156908, LTC 4927400 and DOGE 68005165; mainnet stays unarmed.
+// The v0.24.0 cut arms testnet at BTC 156908, LTC 4927400 and DOGE 68005165; mainnet runs from genesis.
+// The run helper's LATE height (100) is below every testnet arm, so testnet replays the legacy path.
 const V0240_TESTNET = Object.freeze({ BTC: 156908, LTC: 4927400, DOGE: 68005165 });
 
 describe('gas-ceiling exhaustion gate resolver', function () {
     const coins = ['BTC', 'LTC', 'DOGE'];
 
-    it('exports a frozen six-chain map with mainnet unarmed and testnet at its v0.24.0 heights', function () {
+    it('exports a frozen six-chain map with mainnet armed from genesis and testnet at its v0.24.0 heights', function () {
         assert.ok(Object.isFrozen(GAS_CEILING_EXHAUSTED_ACTIVATION));
         assert.deepStrictEqual({ ...GAS_CEILING_EXHAUSTED_ACTIVATION }, {
-            'BTC:mainnet': null, 'LTC:mainnet': null, 'DOGE:mainnet': null,
+            'BTC:mainnet': 0, 'LTC:mainnet': 0, 'DOGE:mainnet': 0,
             'BTC:testnet': 156908, 'LTC:testnet': 4927400, 'DOGE:testnet': 68005165,
         });
     });
@@ -74,10 +75,10 @@ describe('gas-ceiling exhaustion gate resolver', function () {
         assert.strictEqual(isGasCeilingExhaustedActive('regtest', null, undefined), true);
     });
 
-    it('keeps mainnet unarmed at any height and arms testnet from its v0.24.0 height', function () {
+    it('arms mainnet from genesis and testnet from its v0.24.0 height', function () {
         for (const coin of coins) {
-            assert.strictEqual(isGasCeilingExhaustedActive('mainnet', coin, 0), false, coin + ':mainnet');
-            assert.strictEqual(isGasCeilingExhaustedActive('mainnet', coin, 1e9), false, coin + ':mainnet');
+            assert.strictEqual(isGasCeilingExhaustedActive('mainnet', coin, 0), true, coin + ':mainnet');
+            assert.strictEqual(isGasCeilingExhaustedActive('mainnet', coin, 1e9), true, coin + ':mainnet');
             assert.strictEqual(isGasCeilingExhaustedActive('testnet', coin, V0240_TESTNET[coin] - 1), false, coin + ':testnet');
             assert.strictEqual(isGasCeilingExhaustedActive('testnet', coin, V0240_TESTNET[coin]), true, coin + ':testnet');
         }
@@ -117,11 +118,13 @@ function gateSuite(title, register) {
 
 gateSuite('gas-ceiling exhaustion gate execution', function (run) {
     it('settles a swallowed exhaustion followed by a plain throw as out_of_gas at the ceiling', async function () {
-        for (const body of [SWALLOWED_NEAR_CEILING, SWALLOWED_THEN_THROW, SWALLOWED_THEN_TIMEOUT_TEXT]) {
-            const r = await run(wrap(body), 'regtest');
-            assert.strictEqual(r.success, false, body);
-            assert.match(r.error, /^out_of_gas: used \d+ of 5000$/, body);
-            assert.strictEqual(r.gasUsed, CEILING, body);
+        for (const network of ['regtest', 'mainnet']) {
+            for (const body of [SWALLOWED_NEAR_CEILING, SWALLOWED_THEN_THROW, SWALLOWED_THEN_TIMEOUT_TEXT]) {
+                const r = await run(wrap(body), network);
+                assert.strictEqual(r.success, false, network + ' ' + body);
+                assert.match(r.error, /^out_of_gas: used \d+ of 5000$/, network + ' ' + body);
+                assert.strictEqual(r.gasUsed, CEILING, network + ' ' + body);
+            }
         }
     });
 
@@ -132,7 +135,7 @@ gateSuite('gas-ceiling exhaustion gate execution', function (run) {
                 ['initialize', `module.exports = { initialize: function(xchain) { ${body} } };`],
             ];
             for (const [method, code] of shapes) {
-                const legacy = await run(code, 'mainnet', method);
+                const legacy = await run(code, 'testnet', method);
                 assert.strictEqual(legacy.success, false, name + ' ' + method);
                 assert.match(legacy.error, /^error: /, name + ' ' + method + ' legacy: ' + legacy.error);
                 assert.ok(legacy.gasUsed > CEILING, name + ' ' + method + ' legacy gasUsed ' + legacy.gasUsed);
@@ -146,7 +149,7 @@ gateSuite('gas-ceiling exhaustion gate execution', function (run) {
 
     it('settles a module-level swallow ended by the unknown-method throw as out_of_gas at the ceiling', async function () {
         for (const method of ['default', 'initialize']) {
-            const legacy = await run(TOPLEVEL_SWALLOW_UNKNOWN_METHOD, 'mainnet', method);
+            const legacy = await run(TOPLEVEL_SWALLOW_UNKNOWN_METHOD, 'testnet', method);
             assert.strictEqual(legacy.error, 'error: unknown method: ' + method);
             assert.ok(legacy.gasUsed > CEILING, method + ' legacy gasUsed ' + legacy.gasUsed);
             const r = await run(TOPLEVEL_SWALLOW_UNKNOWN_METHOD, 'regtest', method);
@@ -167,8 +170,8 @@ gateSuite('gas-ceiling exhaustion gate execution', function (run) {
 gateSuite('gas-ceiling exhaustion gate execution: unarmed replay and the success path', function (run) {
     // Measured on the tree before this gate existed. The raw totals differ by network
     // because the block-time gates ahead of the run move a few metered charges.
+    // Mainnet now runs the gate from genesis, so only the unarmed venues replay here.
     const LEGACY = [
-        ['mainnet', 9805, 6005],
         ['testnet', 9808, 6008],
         [undefined, 9804, 6004],
     ];
@@ -196,9 +199,9 @@ gateSuite('gas-ceiling exhaustion gate execution: unarmed replay and the success
             assert.strictEqual(armed.success, false);
             assert.match(armed.error, /^out_of_gas:/);
             assert.strictEqual(armed.gasUsed, CEILING);
-            const unarmed = await run(wrap(SWALLOWED_THEN_RETURN), 'mainnet');
+            const unarmed = await run(wrap(SWALLOWED_THEN_RETURN), 'testnet');
             assert.strictEqual(unarmed.success, true);
-            assert.strictEqual(unarmed.gasUsed, 6005);
+            assert.strictEqual(unarmed.gasUsed, 6008);
         } finally {
             GasTracker.isGasCeilingSuccessActive = original;
         }

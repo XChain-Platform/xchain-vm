@@ -100,21 +100,22 @@ async function assertArmedMatchesLegacy(call, message) {
 }
 
 suite('host-thrown error stack activation: map', function () {
-    it('is frozen, keyed per coin, unarmed on mainnet, and armed on testnet at its v0.24.0 heights', function () {
+    it('is frozen, keyed per coin, armed on mainnet from genesis and on testnet at its v0.24.0 heights', function () {
         const map = XChainVM.HOST_ERROR_STACK_STRIP_ACTIVATION;
         assert.ok(Object.isFrozen(map));
         assert.deepStrictEqual(Object.keys(map), ['BTC:mainnet', 'LTC:mainnet', 'DOGE:mainnet',
             'BTC:testnet', 'LTC:testnet', 'DOGE:testnet']);
         const TESTNET = { 'BTC:testnet': 156908, 'LTC:testnet': 4927400, 'DOGE:testnet': 68005165 };
-        for (const key of Object.keys(map)) assert.strictEqual(map[key], TESTNET[key] || null, key);
+        for (const key of Object.keys(map)) assert.strictEqual(map[key], key.endsWith(':mainnet') ? 0 : TESTNET[key], key);
     });
 
-    it('resolves on regtest from genesis and off everywhere else', function () {
+    it('resolves on regtest and mainnet from genesis and on testnet from its heights', function () {
         const isActive = XChainVM.isHostErrorStackStripActive;
         assert.strictEqual(isActive('regtest', 'BTC', 0), true);
         assert.strictEqual(isActive('regtest', null, NaN), true);
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
-            assert.strictEqual(isActive('mainnet', coin, 1e12), false, `${coin}:mainnet`);
+            assert.strictEqual(isActive('mainnet', coin, 0), true, `${coin}:mainnet at genesis`);
+            assert.strictEqual(isActive('mainnet', coin, 1e12), true, `${coin}:mainnet`);
             const at = { BTC: 156908, LTC: 4927400, DOGE: 68005165 }[coin];
             assert.strictEqual(isActive('testnet', coin, at - 1), false, `${coin}:testnet below`);
             assert.strictEqual(isActive('testnet', coin, at), true, `${coin}:testnet at`);
@@ -133,13 +134,15 @@ suite('host-thrown error stack activation: armed, caught', function () {
         });
     }
 
-    for (const [label, block] of [['late', LATE], ['early', EARLY]]) {
+    // Mainnet runs the strip from genesis, so it stores "" at every height like regtest.
+    for (const [label, block, network] of [['late', LATE, 'regtest'], ['early', EARLY, 'regtest'],
+        ['mainnet late', LATE, 'mainnet'], ['mainnet early', EARLY, 'mainnet']]) {
         it(`${label}: a host-thrown stack stored in state is "" like an in-isolate one`, async function () {
             const r = await run(fn(
                 "var h, i; try { xchain.emit.send(5); } catch (e) { h = e.stack; } " +
                 "try { null.x; } catch (e) { i = e.stack; } " +
                 "xchain.state.set('hostStack', h); xchain.state.set('isoStack', String(i)); return [h, i];"),
-            'regtest', block);
+            network, block);
             assert.strictEqual(r.success, true, r.error);
             assert.deepStrictEqual(JSON.parse(r.returnValue), ['', '']);
             assert.deepStrictEqual(r.stateChanges, [
@@ -191,7 +194,7 @@ suite('host-thrown error stack activation: pre-activation replay', function () {
     // in the harness wrap() at line 10, column 34, formatted by isolated-vm.
     // Moving that token, or an isolated-vm release that formats the boundary
     // differently, changes stored state for every pre-activation contract.
-    for (const [network, block] of [[undefined, EARLY], ['mainnet', LATE], ['testnet', TESTNET_LEGACY], ['testnet', EARLY]]) {
+    for (const [network, block] of [[undefined, EARLY], ['testnet', TESTNET_LEGACY], ['testnet', EARLY]]) {
         it(`${network || 'no network'} at height ${block.height}: legacy stack text byte for byte`, async function () {
             const r = await run(fn("try { xchain.emit.send(5); } catch (e) { xchain.state.set('hostStack', e.stack); return e.stack; }"),
                 network, block);
@@ -221,7 +224,8 @@ const LEGACY_WRAP_SOURCE = 'function() {\n' +
 // gasUsed of the stringify-store-return contract below, measured on develop.
 // The testnet figure is at the late height; if a cut arms testnet low enough
 // that TESTNET_LEGACY drops below another testnet gate, re-measure it there.
-const LEGACY_WRAP_SOURCE_GAS = [['mainnet', LATE, 1132], ['mainnet', EARLY, 1129], ['testnet', TESTNET_LEGACY, 1135]];
+// Mainnet runs the strip from genesis, so only testnet below its arm keeps this text.
+const LEGACY_WRAP_SOURCE_GAS = [['testnet', TESTNET_LEGACY, 1135]];
 
 suite('host-thrown error stack activation: gateway function source text', function () {
     this.timeout(60000);

@@ -40,9 +40,12 @@ function newVm() {
 
 const CONTEXT = { height: 10000000, timestamp: 1786060800, hash: 'b'.repeat(64) };
 const PRE_PKG3_CONTEXT = { height: 960999, timestamp: 1700000000, hash: 'c'.repeat(64) };
+// Height 1 is below every testnet BigInt strip arm; testnet runs Package 3 from genesis, so the
+// surface is still stripped there by Package 3 compatibility while the map decision is off.
+const PRE_ARM_TESTNET_CONTEXT = { height: 1, timestamp: 1786060800, hash: 'd'.repeat(64) };
 const ADDRESS = 'C:BTC:1';
 
-async function executeWithStripOptions(opts) {
+async function withStripOptions(run) {
     const original = sandbox.stripGlobals;
     const observed = [];
     sandbox.stripGlobals = function captureStripOptions(isolate, context, stripOptions) {
@@ -50,10 +53,14 @@ async function executeWithStripOptions(opts) {
         return original(isolate, context, stripOptions);
     };
     try {
-        return { result: await newVm().execute(opts), observed };
+        return { result: await run(), observed };
     } finally {
         sandbox.stripGlobals = original;
     }
+}
+
+function executeWithStripOptions(opts) {
+    return withStripOptions(() => newVm().execute(opts));
 }
 
 async function assertParallelIsolation() {
@@ -62,18 +69,20 @@ async function assertParallelIsolation() {
         code, state: {}, method: 'default', params: [], caller: 'bc1qcaller',
         contractAddress: ADDRESS, contractIndex: 1, txHash: 'a'.repeat(64)
     };
-    const [armed, unarmed] = await Promise.all([
+    const { result: [armed, unarmed], observed } = await withStripOptions(() => Promise.all([
         newVm().execute({
             ...base, network: 'regtest',
             blockContext: { height: 0, timestamp: 0, hash: 'b'.repeat(64) }
         }),
-        newVm().execute({ ...base, network: 'mainnet', blockContext: PRE_PKG3_CONTEXT })
-    ]);
+        newVm().execute({ ...base, network: 'testnet', blockContext: PRE_ARM_TESTNET_CONTEXT })
+    ]));
 
     assert.strictEqual(armed.success, true, armed.error);
     assert.strictEqual(unarmed.success, true, unarmed.error);
+    // Package 3 strips the surface on both venues; each execution keeps its own map decision.
     assert.strictEqual(armed.returnValue, '"undefined"');
-    assert.strictEqual(unarmed.returnValue, '"function"');
+    assert.strictEqual(unarmed.returnValue, '"undefined"');
+    assert.deepStrictEqual(observed.map((o) => o.stripBigIntSurface).sort(), [false, true]);
 }
 
 function assertPinnedSdkVendorParity() {
@@ -98,7 +107,7 @@ describe('BigInt surface strip execute threading', function () {
             code: "module.exports = function(){ return [typeof BigInt64Array, typeof BigUint64Array, typeof DataView.prototype.getBigInt64, typeof globalThis['Web' + 'Assembly']]; };",
             state: {}, method: 'default', params: [], caller: 'bc1qcaller',
             contractAddress: ADDRESS, contractIndex: 1, txHash: 'a'.repeat(64),
-            blockContext: CONTEXT, network: 'mainnet'
+            blockContext: PRE_ARM_TESTNET_CONTEXT, network: 'testnet'
         });
 
         assert.strictEqual(result.success, true, result.error);
@@ -106,6 +115,20 @@ describe('BigInt surface strip execute threading', function () {
         assert.strictEqual(observed.length, 1);
         assert.strictEqual(observed[0].stripWasm, true);
         assert.strictEqual(observed[0].stripBigIntSurface, false);
+    });
+
+    it('passes the armed map decision on mainnet from genesis', async function () {
+        const { result, observed } = await executeWithStripOptions({
+            code: "module.exports = function(){ return typeof BigInt64Array; };",
+            state: {}, method: 'default', params: [], caller: 'bc1qcaller',
+            contractAddress: ADDRESS, contractIndex: 1, txHash: 'a'.repeat(64),
+            blockContext: CONTEXT, network: 'mainnet'
+        });
+
+        assert.strictEqual(result.success, true, result.error);
+        assert.strictEqual(result.returnValue, '"undefined"');
+        assert.strictEqual(observed.length, 1);
+        assert.strictEqual(observed[0].stripBigIntSurface, true);
     });
 
     it('strips the surface on regtest from genesis', async function () {
@@ -126,17 +149,20 @@ describe('BigInt surface strip execute threading', function () {
 
     it('uses the deploy context for manifest execution', async function () {
         const code = "module.exports = { permissions: typeof BigInt64Array === 'undefined' ? ['SEND'] : [] };";
-        const publicResult = await newVm().readManifest(code, {
+        const mainnet = await withStripOptions(() => newVm().readManifest(code, {
             network: 'mainnet', contractAddress: ADDRESS, blockContext: PRE_PKG3_CONTEXT
-        });
-        const regtestResult = await newVm().readManifest(code, {
-            network: 'regtest', contractAddress: ADDRESS,
-            blockContext: { height: 0, timestamp: 0, hash: 'b'.repeat(64) }
-        });
+        }));
+        const testnet = await withStripOptions(() => newVm().readManifest(code, {
+            network: 'testnet', contractAddress: ADDRESS, blockContext: PRE_ARM_TESTNET_CONTEXT
+        }));
 
-        assert.strictEqual(publicResult.success, true, publicResult.error);
-        assert.strictEqual(regtestResult.success, true, regtestResult.error);
-        assert.deepStrictEqual(publicResult.manifest.permissions, []);
-        assert.deepStrictEqual(regtestResult.manifest.permissions, ['SEND']);
+        assert.strictEqual(mainnet.result.success, true, mainnet.result.error);
+        assert.strictEqual(testnet.result.success, true, testnet.result.error);
+        // Mainnet strips from genesis even below 961000; testnet below its arm leaves the map
+        // decision off and is stripped by Package 3 compatibility alone.
+        assert.deepStrictEqual(mainnet.result.manifest.permissions, ['SEND']);
+        assert.deepStrictEqual(testnet.result.manifest.permissions, ['SEND']);
+        assert.deepStrictEqual(mainnet.observed.map((o) => o.stripBigIntSurface), [true]);
+        assert.deepStrictEqual(testnet.observed.map((o) => o.stripBigIntSurface), [false]);
     });
 });

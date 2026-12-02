@@ -124,8 +124,10 @@ describe('Toolkit stake shape activation', function() {
         assert.strictEqual(shapeGate.isStakeDecimalStringsActive('testnet', at - 1, false), false);
         assert.strictEqual(shapeGate.isStakeDecimalStringsActive('testnet', at, false), true);
         assert.strictEqual(shapeGate.isStakeDecimalStringsActive('regtest', 1, false), true);
-        assert.strictEqual(shapeGate.isStakeDecimalStringsActive('mainnet', 4102444800, false), false);
-        assert.strictEqual(shapeGate.isStakeDecimalStringsActive('signet', 4102444800, false), false);
+        assert.strictEqual(shapeGate.isStakeDecimalStringsActive('mainnet', 0, false), true);
+        assert.strictEqual(shapeGate.isStakeDecimalStringsActive('mainnet', 4102444800, false), true);
+        // An unnamed network resolves like mainnet, which is armed from genesis.
+        assert.strictEqual(shapeGate.isStakeDecimalStringsActive('signet', 4102444800, false), true);
         assert.strictEqual(shapeGate.isStakeDecimalStringsActive('testnet', NaN, false), false);
         await withGuardEnv(undefined, () =>
             assert.strictEqual(shapeGate.isStakeDecimalStringsActive('regtest', 4102444800, true), false));
@@ -135,10 +137,17 @@ describe('Toolkit stake shape activation', function() {
 (ContractSimulator ? describe : describe.skip)('Toolkit ContractSimulator: stake read shape warning', function() {
     this.timeout(30000);
 
-    it('warns once on a mainnet call that reads seeded stakes, and still serves strings', async function() {
-        const { warned, read } = await shapeWarnings('mainnet');
+    it('warns once on a pre-arm testnet call that reads seeded stakes, and still serves strings', async function() {
+        const at = shapeGate.STAKE_SNAPSHOT_DECIMAL_STRINGS_TIMES.testnet;
+        const { warned, read } = await shapeWarnings('testnet', { blockTime: at - 1 });
         assert.strictEqual(warned.length, 1, JSON.stringify(warned));
-        assert.ok(warned[0].includes(CALL_ROW + ' is unarmed on "mainnet"'), warned[0]);
+        assert.ok(warned[0].includes(CALL_ROW + ' is not active until block time ' + at + ' on "testnet"'), warned[0]);
+        assert.deepStrictEqual(read, ['400', '400', '400']);
+    });
+
+    it('stays silent on a mainnet call, where the call-path row is on from genesis', async function() {
+        const { warned, read } = await shapeWarnings('mainnet');
+        assert.deepStrictEqual(warned, []);
         assert.deepStrictEqual(read, ['400', '400', '400']);
     });
 

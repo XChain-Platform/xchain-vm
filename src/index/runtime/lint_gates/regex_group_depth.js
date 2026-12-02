@@ -19,10 +19,10 @@
 // @ts-nocheck
 
 // Activation for refusing regex literals whose group nesting exceeds the fixed
-// lint-core bound. Mainnet stays unarmed, testnet arms at the v0.27.0 cut, and
-// regtest exercises the rule from genesis. Unknown networks stay unarmed.
+// lint-core bound. Mainnet and regtest exercise the rule from genesis, testnet arms
+// at the v0.27.0 cut. Unknown networks stay unarmed.
 const LINT_REGEX_GROUP_DEPTH_ACTIVATION = Object.seal({
-    mainnet: null,
+    mainnet: 0,
     testnet: 1794873600,
     regtest: 0,
 });

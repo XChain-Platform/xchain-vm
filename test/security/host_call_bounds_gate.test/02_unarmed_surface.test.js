@@ -15,8 +15,8 @@
  *
  * A contract can read harness function source with String(fn) and can store a
  * host-thrown error's stack text, which names a harness line and column. Where
- * the host-call bounds activation is unarmed (mainnet and testnet today), both
- * must match the develop reading in test/fixtures/host_call_surface_develop.json:
+ * the host-call bounds activation is unarmed (testnet below its arm; mainnet runs it
+ * from genesis like regtest), both must match the develop reading in test/fixtures/host_call_surface_develop.json:
  * every xchain.* function and the JSON and join/flat wrappers by source digest and
  * by the gas String(fn) costs, and every probed throw by name, message, stack text
  * and gas. The armed harness is pinned to keep every line of the unarmed one at
@@ -44,17 +44,17 @@ function assertSurface(actual, expected, network) {
 (XChainVM ? describe : describe.skip)('host-call bounds: unarmed harness surface matches develop', function () {
     this.timeout(300000);
 
-    for (const network of ['mainnet', 'testnet']) {
+    for (const network of ['testnet']) {
         it(`${network}: String(fn), its gas, and thrown-error stack text match develop`, async function () {
             assertSurface(await readSurface(createVM, network), DEVELOP.networks[network], network);
         });
     }
 
-    it('regtest (armed): host-thrown and in-isolate stack text match the develop text', async function () {
-        const armed = (await readSurface(createVM, 'regtest')).throws;
+    for (const network of ['regtest', 'mainnet']) it(`${network} (armed): host-thrown and in-isolate stack text match the develop text`, async function () {
+        const armed = (await readSurface(createVM, network)).throws;
         // Where the host error stack strip is armed too, a host-thrown error reaches the
         // contract with an empty stack; its name and message are unchanged.
-        const stripped = XChainVM.isHostErrorStackStripActive('regtest', 'BTC', 0);
+        const stripped = XChainVM.isHostErrorStackStripActive(network, 'BTC', 0);
         const want = (k) => {
             const text = DEVELOP.networks.mainnet.throws[k].returnValue;
             if (!stripped || !text.includes('<isolated-vm boundary>')) return text;

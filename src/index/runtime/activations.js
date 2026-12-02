@@ -216,16 +216,14 @@ function isCallSpreadMeterActive(network, blockTime) {
 // SOURCE in the size-charged __arrspread / __objspreadmeter helper; pre-gate the
 // destructure is emitted verbatim so historical blocks replay byte-identically.
 //
-// !! IT DOES NOT RIDE THE CONTRACT-ERA FLAG DAY. 1786060800 (2026-08-07) is already in
-// the PAST, so reusing it would retroactively re-price every rest destructure that has
-// already executed and rewrite settled gasUsed on any replay -- the exact retroactivity
-// the LINT_GLOBAL_ALIAS epoch was minted to avoid. It gets its own FUTURE instant, armed
-// alongside the already-scheduled CROSS_CHAIN_ROYALTY flag day (2027-01-01 00:00:00 UTC)
-// so the fleet has one coordination event rather than two. It is therefore deliberately
-// NOT part of the six-gate CONTROLLER_GUARD cross-repo pin; its indexer twin is the
-// REST_PATTERN_METER entry in protocol_changes.js, which the consensus-params suites in
-// both repos pin to equality. A value that differs across the fleet is itself a fork.
-const REST_PATTERN_METER_GATE_BLOCK_TIME = 1798761600;
+// !! IT DOES NOT RIDE THE CONTRACT-ERA FLAG DAY. 1786060800 (2026-08-07) is its own
+// coordination event; the MR-61 lockstep arms this rule on mainnet from genesis (0),
+// with the indexer's CROSS_CHAIN_ROYALTY moved off the 2027-01-01 instant the same way.
+// It is deliberately NOT part of the six-gate CONTROLLER_GUARD cross-repo pin; its
+// indexer twin is the REST_PATTERN_METER entry in protocol_changes.js, which the
+// consensus-params suites in both repos pin to equality. A value that differs across
+// the fleet is itself a fork.
+const REST_PATTERN_METER_GATE_BLOCK_TIME = 0;
 function isRestPatternMeterActive(network, blockTime) {
     if (network === 'testnet' || network === 'regtest') return true;
     return Number.isFinite(blockTime) && blockTime >= REST_PATTERN_METER_GATE_BLOCK_TIME;

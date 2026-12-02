@@ -76,7 +76,16 @@ async function run(network) {
 describe('compile fault below the halt gate', function () {
     this.timeout(60000);
 
-    for (const network of ['mainnet', 'testnet']) {
+    it('mainnet, armed from genesis, halts on a wrapper compile throw', async function () {
+        const observed = await run('mainnet');
+
+        assert.strictEqual(observed.compileThrows, 1);
+        assert.strictEqual(observed.rejection instanceof HostFaultError, true);
+        assert.strictEqual(observed.result, null);
+    });
+
+    // Height 5 is below every testnet host-fault arm.
+    for (const network of ['testnet']) {
         it(`${network} keeps a wrapper compile throw as a compilation failed result`, async function () {
             const observed = await run(network);
 

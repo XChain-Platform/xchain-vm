@@ -18,9 +18,9 @@
 const { resolveRegtestGenesisHeightGate } = require('./height_gates/regtest_genesis.js');
 
 const LINT_BANNED_WITH_ACTIVATION = Object.freeze({
-    'BTC:mainnet':  null,
-    'LTC:mainnet':  null,
-    'DOGE:mainnet': null,
+    'BTC:mainnet':  0,
+    'LTC:mainnet':  0,
+    'DOGE:mainnet': 0,
     'BTC:testnet':  156230,
     'LTC:testnet':  4912984,
     'DOGE:testnet': 67989993,

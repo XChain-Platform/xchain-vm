@@ -113,6 +113,59 @@
     "test/unit/gateway/xcall_bounds_parity.test.js": {
       "XCALL bounds single-sourcing parity (5db7dc60) gateway-emit exports the hop bound from the same source": "XCALL bounds single-sourcing parity (5db7dc60) gateway_emit exports the hop bound from the same source",
       "XCALL bounds single-sourcing parity (5db7dc60) the enforcer (gateway-emit.js) declares every bound FROM PROTO, never as a literal": "XCALL bounds single-sourcing parity (5db7dc60) the enforcer (gateway_emit.js) declares every bound FROM PROTO, never as a literal"
+    },
+    "test/toolkit/simulator_gas_settlement_cap.test.js": {
+      "Toolkit simulator gas settlement cap caps a mainnet swallowed-exhaustion success and preserves the raw value": "Toolkit simulator gas settlement cap caps a pre-arm testnet swallowed-exhaustion success and preserves the raw value"
+    },
+    "test/toolkit/simulator.test/08_stake_shape_gate.test.js": {
+      "Toolkit ContractSimulator: stake read shape warning warns once on a mainnet call that reads seeded stakes, and still serves strings": "Toolkit ContractSimulator: stake read shape warning warns once on a pre-arm testnet call that reads seeded stakes, and still serves strings"
+    },
+    "test/unit/index/string_result_meter.test.js": {
+      "string-result meter activation is sealed, armed on regtest from genesis and on testnet at its v0.25.0 instant": "string-result meter activation is sealed, armed on mainnet and regtest from genesis and on testnet at its v0.25.0 instant",
+      "string-result meter activation keeps mainnet and unknown names unarmed and arms testnet from its v0.25.0 instant": "string-result meter activation keeps unknown names unarmed and arms testnet from its v0.25.0 instant"
+    },
+    "test/unit/lint/destructure/heights.test.js": {
+      "destructure lint activation exports a frozen map with mainnet unarmed and every testnet chain armed": "destructure lint activation exports a frozen map with every mainnet chain armed from genesis and every testnet chain armed",
+      "destructure lint activation keeps every mainnet chain unarmed and activates each testnet chain at its armed height": "destructure lint activation activates every mainnet chain from genesis and each testnet chain at its armed height"
+    },
+    "test/unit/lint/lint_banned_with_heights.test.js": {
+      "banned-with lint activation exports a frozen map with mainnet unarmed and every testnet chain armed": "banned-with lint activation exports a frozen map with every mainnet chain armed from genesis and every testnet chain armed",
+      "banned-with lint activation keeps every mainnet chain unarmed and activates each testnet chain at its armed height": "banned-with lint activation activates every mainnet chain from genesis and each testnet chain at its armed height"
+    },
+    "test/unit/lint/lint_optional_chain_heights.test.js": {
+      "optional-chain lint activation exports a frozen map with six entries: mainnet unarmed, testnet at the v0.21.3 heights": "optional-chain lint activation exports a frozen map with six entries: mainnet from genesis, testnet at the v0.21.3 heights",
+      "optional-chain lint activation keeps every mainnet chain unarmed": "optional-chain lint activation arms every mainnet chain from genesis"
+    },
+    "test/unit/lint/syntax_depth/heights.test.js": {
+      "syntax-depth lint activation exports a frozen map with mainnet unarmed and testnet at its v0.24.0 heights": "syntax-depth lint activation exports a frozen map with mainnet armed from genesis and testnet at its v0.24.0 heights",
+      "syntax-depth lint activation is active on regtest at genesis, dark on mainnet and armed on testnet from its height": "syntax-depth lint activation is active on regtest and mainnet at genesis and armed on testnet from its height"
+    },
+    "test/unit/metering/gas_ceiling_exhausted_gate.test.js": {
+      "gas-ceiling exhaustion gate resolver exports a frozen six-chain map with mainnet unarmed and testnet at its v0.24.0 heights": "gas-ceiling exhaustion gate resolver exports a frozen six-chain map with mainnet armed from genesis and testnet at its v0.24.0 heights",
+      "gas-ceiling exhaustion gate resolver keeps mainnet unarmed at any height and arms testnet from its v0.24.0 height": "gas-ceiling exhaustion gate resolver arms mainnet from genesis and testnet from its v0.24.0 height"
+    },
+    "test/unit/metering/gas_ceiling_success_gate.test.js": {
+      "gas-ceiling success gate resolver is armed from genesis on regtest and from the armed block time on testnet": "gas-ceiling success gate resolver is armed from genesis on mainnet and regtest and from the armed block time on testnet",
+      "gas-ceiling success gate resolver is frozen: regtest from genesis, testnet armed at a release-cut block time, mainnet unarmed": "gas-ceiling success gate resolver is frozen: mainnet and regtest from genesis, testnet armed at a release-cut block time"
+    },
+    "test/unit/runtime/compile_fault_below_gate.test.js": {
+      "compile fault below the halt gate mainnet keeps a wrapper compile throw as a compilation failed result": "compile fault below the halt gate mainnet, armed from genesis, halts on a wrapper compile throw"
+    },
+    "test/unit/runtime/exec_lint_host_setup_step.test.js": {
+      "execute-time lint host-fault boundary leaves the lint throw unchanged below the mainnet gate": "execute-time lint host-fault boundary leaves the lint throw unchanged below the testnet gate"
+    },
+    "test/unit/runtime/resource_fault_signal_heights.test.js": {
+      "resource fault signal activation exports a frozen map with mainnet unarmed and testnet at its v0.24.0 heights": "resource fault signal activation exports a frozen map with mainnet armed from genesis and testnet at its v0.24.0 heights",
+      "resource fault signal activation keeps mainnet unarmed at any height and arms testnet from its v0.24.0 height": "resource fault signal activation arms mainnet from genesis and testnet from its v0.24.0 height"
+    },
+    "test/unit/sandbox/bigint_surface_strip_heights.test.js": {
+      "BigInt surface strip activation exports a frozen map with mainnet unarmed and every testnet chain armed": "BigInt surface strip activation exports a frozen map with every mainnet chain armed from genesis and every testnet chain armed",
+      "BigInt surface strip activation keeps every mainnet chain unarmed and activates each testnet chain at its armed height": "BigInt surface strip activation activates every mainnet chain from genesis and each testnet chain at its armed height"
+    },
+    "test/unit/state/readonly_accessor_own_key_gate.test.js": {
+      "Read-only accessor own-key gate ACCESSOR_OWN_KEY_ACTIVATION arms testnet and regtest from genesis and leaves mainnet unarmed": "Read-only accessor own-key gate ACCESSOR_OWN_KEY_ACTIVATION arms mainnet, testnet and regtest from genesis",
+      "Read-only accessor own-key gate ACCESSOR_OWN_KEY_ACTIVATION is frozen so no caller can arm mainnet at runtime": "Read-only accessor own-key gate ACCESSOR_OWN_KEY_ACTIVATION is frozen so no caller can disarm mainnet at runtime",
+      "Read-only accessor own-key gate isAccessorOwnKeyActive is off on mainnet at every block time": "Read-only accessor own-key gate isAccessorOwnKeyActive is on for mainnet at every block time, including a missing one"
     }
   }
 }

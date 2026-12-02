@@ -12,7 +12,8 @@
 //
 // Pins the own-key lookup gate in src/readonly-accessors.js: the activation map
 // that decides, per network, whether a snapshot key naming an inherited member
-// resolves as absent. Mainnet must stay unarmed so history replays unchanged.
+// resolves as absent. Every network runs it from genesis; the unarmed lookup is kept and
+// exercised directly through buildPollAccessor.
 
 const assert = require('assert');
 const {
@@ -24,27 +25,27 @@ const {
 describe('Read-only accessor own-key gate', function () {
 
     describe('ACCESSOR_OWN_KEY_ACTIVATION', function () {
-        it('arms testnet and regtest from genesis and leaves mainnet unarmed', function () {
+        it('arms mainnet, testnet and regtest from genesis', function () {
             assert.deepStrictEqual({ ...ACCESSOR_OWN_KEY_ACTIVATION }, {
-                mainnet: null,
+                mainnet: 0,
                 testnet: 0,
                 regtest: 0,
             });
         });
-        it('is frozen so no caller can arm mainnet at runtime', function () {
+        it('is frozen so no caller can disarm mainnet at runtime', function () {
             assert.ok(Object.isFrozen(ACCESSOR_OWN_KEY_ACTIVATION));
             assert.throws(() => {
                 'use strict';
-                ACCESSOR_OWN_KEY_ACTIVATION.mainnet = 0;
+                ACCESSOR_OWN_KEY_ACTIVATION.mainnet = null;
             }, TypeError);
-            assert.strictEqual(ACCESSOR_OWN_KEY_ACTIVATION.mainnet, null);
+            assert.strictEqual(ACCESSOR_OWN_KEY_ACTIVATION.mainnet, 0);
         });
     });
 
     describe('isAccessorOwnKeyActive', function () {
-        it('is off on mainnet at every block time', function () {
+        it('is on for mainnet at every block time, including a missing one', function () {
             for (const t of [0, 1, 1700000000, Number.MAX_SAFE_INTEGER, undefined, NaN]) {
-                assert.strictEqual(isAccessorOwnKeyActive('mainnet', t), false);
+                assert.strictEqual(isAccessorOwnKeyActive('mainnet', t), true);
             }
         });
         it('is on for testnet and regtest at every block time, including a missing one', function () {
@@ -56,7 +57,7 @@ describe('Read-only accessor own-key gate', function () {
         });
         it('resolves an unknown network or an inherited property name like mainnet', function () {
             for (const network of ['signet', '', undefined, null, 'constructor', '__proto__', 'toString']) {
-                assert.strictEqual(isAccessorOwnKeyActive(network, 1700000000), false);
+                assert.strictEqual(isAccessorOwnKeyActive(network, 1700000000), true);
             }
         });
     });

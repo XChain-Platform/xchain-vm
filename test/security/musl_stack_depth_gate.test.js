@@ -28,9 +28,10 @@
  * before moving the bound.
  *
  * This suite pins the gate BEHAVIOUR on both sides:
- *   - below the height: __DEPTH_LIMIT stays 512, so 300-deep recursion runs
- *     cleanly, while an active native guard still poisons a 300-deep spine
- *     because __NR_DEPTH_LIMIT is clamped to 256;
+ *   - below the height: __DEPTH_LIMIT stays 512, but the native stack terminal
+ *     rule runs on mainnet from genesis and charges frames against the depth
+ *     budget, so 300-deep recursion faults there too, and an active native
+ *     guard still poisons a 300-deep spine because __NR_DEPTH_LIMIT is clamped to 256;
  *   - at/after the height: bound is 256 (a 300-deep spine faults out_of_stack, a
  *     200-deep one is untouched);
  *   - testnet/regtest: active from genesis (height 0);
@@ -114,10 +115,15 @@ const RECURSE = `function r(n){ if(n<=0){ return 0; } return 1+r(n-1); }`;
         assert.strictEqual(JSON.parse(r.returnValue), 'ok');
     });
 
-    it('below the height gate, the intra-contract bound stays 512 while the native sinks are clamped', async function () {
-        const r = await run(RECURSE + `return r(300);`, { height: H_BELOW, timestamp: T_FNR_ON, hash: 'h' });
-        assert.strictEqual(r.success, true, r.error);
-        assert.strictEqual(JSON.parse(r.returnValue), 300);
+    it('below the height gate, the native stack rule armed from mainnet genesis holds recursion to the clamped budget', async function () {
+        // NATIVE_STACK_TERMINAL_ACTIVATION runs on mainnet from genesis, charging each frame
+        // against the depth budget, so the 512 intra-contract bound is no longer reachable here.
+        const r = await run(RECURSE + `try{return r(300);}catch(e){return 'SWALLOWED';}`, { height: H_BELOW, timestamp: T_FNR_ON, hash: 'h' });
+        assert.strictEqual(r.success, false, 'must fail: ' + JSON.stringify(r.returnValue));
+        assert.match(r.error, /^out_of_stack:/, r.error);
+        const shallow = await run(RECURSE + `return r(200);`, { height: H_BELOW, timestamp: T_FNR_ON, hash: 'h' });
+        assert.strictEqual(shallow.success, true, shallow.error);
+        assert.strictEqual(JSON.parse(shallow.returnValue), 200);
     });
 });
 
@@ -161,10 +167,11 @@ const RECURSE = `function r(n){ if(n<=0){ return 0; } return 1+r(n-1); }`;
 
     // ---- Intra-contract recursion guard (ungated by time): the HEIGHT gate alone
     //      moves it, proven with a PRE-F-NR timestamp. ----
-    it('below the height gate, recursion 300 deep succeeds (bound stays 512, time pre-F-NR)', async function () {
-        const r = await run(RECURSE + `return r(300);`, { height: H_BELOW, timestamp: T_FNR_OFF, hash: 'h' });
-        assert.strictEqual(r.success, true, r.error);
-        assert.strictEqual(JSON.parse(r.returnValue), 300);
+    it('below the height gate, recursion 300 deep is out_of_stack under the genesis-armed native stack rule (time pre-F-NR)', async function () {
+        const r = await run(RECURSE + `try{return r(300);}catch(e){return 'SWALLOWED';}`, { height: H_BELOW, timestamp: T_FNR_OFF, hash: 'h' });
+        assert.strictEqual(r.success, false, 'must fail: ' + JSON.stringify(r.returnValue));
+        assert.match(r.error, /^out_of_stack:/, r.error);
+        assert.strictEqual(r.returnValue, null, 'poison must be un-swallowable');
     });
 
     it('at the height gate, recursion 300 deep is a deterministic out_of_stack (bound is 256, time pre-F-NR)', async function () {
@@ -182,10 +189,16 @@ const RECURSE = `function r(n){ if(n<=0){ return 0; } return 1+r(n-1); }`;
     });
 
     // ---- The boundary sits exactly at 961000 on mainnet ----
-    it('the mainnet boundary is exactly 961000 (960999 keeps 512, 961000 drops to 256)', async function () {
-        const below = await run(RECURSE + `return r(300);`, { height: H_JUST_BELOW, timestamp: T_FNR_OFF, hash: 'h' });
-        assert.strictEqual(below.success, true, 'height 960999 must keep the 512 bound: ' + below.error);
-        assert.strictEqual(JSON.parse(below.returnValue), 300);
+    it('the mainnet recursion bound is the same on both sides of 961000 once the native stack rule runs from genesis', async function () {
+        const below = await run(RECURSE + `try{return r(300);}catch(e){return 'SWALLOWED';}`,
+            { height: H_JUST_BELOW, timestamp: T_FNR_OFF, hash: 'h' });
+        assert.strictEqual(below.success, false, 'height 960999 is held by the native stack rule');
+        assert.match(below.error, /^out_of_stack:/, below.error);
+        for (const height of [H_JUST_BELOW, H_AT]) {
+            const shallow = await run(RECURSE + `return r(200);`, { height, timestamp: T_FNR_OFF, hash: 'h' });
+            assert.strictEqual(shallow.success, true, height + ': ' + shallow.error);
+            assert.strictEqual(JSON.parse(shallow.returnValue), 200);
+        }
 
         const at = await run(RECURSE + `try{return r(300);}catch(e){return 'SWALLOWED';}`,
             { height: H_AT, timestamp: T_FNR_OFF, hash: 'h' });

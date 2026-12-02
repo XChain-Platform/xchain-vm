@@ -18,17 +18,19 @@ const {
 } = require('../../../src/index/string_result_meter.js');
 
 describe('string-result meter activation', function () {
-    it('is sealed, armed on regtest from genesis and on testnet at its v0.25.0 instant', function () {
+    it('is sealed, armed on mainnet and regtest from genesis and on testnet at its v0.25.0 instant', function () {
         // The v0.25.0 cut arms testnet at block time 1792454400.
         assert.deepStrictEqual(STRING_RESULT_METER_ACTIVATION,
-            { mainnet: null, testnet: 1792454400, regtest: 0 });
+            { mainnet: 0, testnet: 1792454400, regtest: 0 });
         assert.ok(Object.isSealed(STRING_RESULT_METER_ACTIVATION));
         assert.strictEqual(isStringResultMeterActive('regtest', 0), true);
         assert.strictEqual(isStringResultMeterActive('regtest', undefined), true);
+        assert.strictEqual(isStringResultMeterActive('mainnet', 0), true);
+        assert.strictEqual(isStringResultMeterActive('mainnet', undefined), true);
     });
 
-    it('keeps mainnet and unknown names unarmed and arms testnet from its v0.25.0 instant', function () {
-        for (const network of ['mainnet', 'signet', 'unknown',
+    it('keeps unknown names unarmed and arms testnet from its v0.25.0 instant', function () {
+        for (const network of ['signet', 'unknown',
             '__proto__', 'toString', undefined, null]) {
             assert.strictEqual(isStringResultMeterActive(network, 4000000000), false,
                 String(network));

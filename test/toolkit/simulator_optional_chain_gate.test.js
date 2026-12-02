@@ -23,14 +23,16 @@ describe('toolkit: simulator optional-chain deploy gate', function () {
         const cases = [
             { network: 'regtest', expected: true },
             { network: 'testnet', expected: true },
-            { network: 'mainnet', expected: false }
+            { network: 'mainnet', expected: true },
+            // One block below the BTC testnet optional-chain arm (155001).
+            { network: 'testnet', height: 155000, expected: false }
         ];
 
         for (const testCase of cases) {
             const sim = new ContractSimulator({
                 coin: 'BTC',
                 network: testCase.network,
-                block: { height: 10000000 }
+                block: { height: testCase.height || 10000000 }
             });
             const seen = [];
             const validateSyntax = sim.vm.validateSyntax;
@@ -53,7 +55,7 @@ describe('toolkit: simulator optional-chain deploy gate', function () {
                 assert.strictEqual(
                     seen[0].enforceLintOptionalChain,
                     testCase.expected,
-                    testCase.network + ' activation verdict'
+                    testCase.network + '@' + (testCase.height || 10000000) + ' activation verdict'
                 );
             } finally {
                 sim.vm.validateSyntax = validateSyntax;

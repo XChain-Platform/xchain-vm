@@ -27,9 +27,9 @@ const { resolveRegtestGenesisHeightGate } = require('./height_gates/regtest_gene
 // regtest from genesis. Unarmed (null) or unknown entries keep the shared-pool
 // behaviour byte for byte. Only effective where the value-hook path itself is on.
 const JSON_STRINGIFY_REENTRY_ACTIVATION = Object.freeze({
-    'BTC:mainnet':  null,
-    'LTC:mainnet':  null,
-    'DOGE:mainnet': null,
+    'BTC:mainnet':  0,
+    'LTC:mainnet':  0,
+    'DOGE:mainnet': 0,
     'BTC:testnet':  156908,
     'LTC:testnet':  4927400,
     'DOGE:testnet': 68005165,
