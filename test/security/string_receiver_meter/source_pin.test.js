@@ -66,7 +66,7 @@ describe('string receiver meter: harness source pin', function () {
     this.timeout(60000);
 
     for (const [title, network, timestamp, pins] of [
-        ["mainnet retains every wrapper's released String(fn)", 'mainnet', LATE.timestamp, PINNED],
+        ["mainnet carries every wrapper's armed String(fn)", 'mainnet', LATE.timestamp, ARMED],
         ["testnet before its v0.25.0 instant retains every wrapper's released String(fn)",
             'testnet', TESTNET_ARMED - 1, PINNED],
         ["testnet from its v0.25.0 instant carries every wrapper's armed String(fn)",

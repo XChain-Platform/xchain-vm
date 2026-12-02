@@ -195,7 +195,7 @@ describe('wall-clock calibration probe: coerced arguments to the size-metered gl
         });
     }
 
-    it('keeps the toString size meter unarmed on the probe network, which is why these stay suspects', function () {
-        assert.strictEqual(probe.armedTime(probe.NETWORK_GATES.find((g) => g.name === 'tostring-size-meter')), null);
+    it('arms the toString size meter from genesis on the probe network', function () {
+        assert.strictEqual(probe.armedTime(probe.NETWORK_GATES.find((g) => g.name === 'tostring-size-meter')), 0);
     });
 });

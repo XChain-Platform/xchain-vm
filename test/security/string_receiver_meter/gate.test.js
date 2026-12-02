@@ -55,13 +55,14 @@ async function pair(body) {
 }
 
 describe('string receiver meter: activation', function () {
-    it('is armed on regtest from genesis and on testnet from its v0.25.0 instant', function () {
+    it('is armed on mainnet and regtest from genesis and on testnet from its v0.25.0 instant', function () {
         assert.deepStrictEqual(STRING_RECEIVER_METER_ACTIVATION, {
-            mainnet: null, testnet: TESTNET_ARMED, regtest: 0,
+            mainnet: 0, testnet: TESTNET_ARMED, regtest: 0,
         });
         assert.strictEqual(Object.isSealed(STRING_RECEIVER_METER_ACTIVATION), true);
         assert.strictEqual(isStringReceiverMeterActive('regtest', 0), true);
-        for (const network of ['mainnet', 'unknown', undefined]) {
+        assert.strictEqual(isStringReceiverMeterActive('mainnet', 0), true);
+        for (const network of ['unknown', undefined]) {
             assert.strictEqual(isStringReceiverMeterActive(network, LATE.timestamp), false, String(network));
         }
         assert.strictEqual(isStringReceiverMeterActive('testnet', TESTNET_ARMED - 1), false);
@@ -92,17 +93,27 @@ describe('string receiver meter: activation', function () {
         assert.strictEqual(on.gasUsed, off.gasUsed);
     });
 
-    it('mainnet and testnet before its v0.25.0 instant retain the legacy undercharge', async function () {
+    it('mainnet is armed while testnet before its v0.25.0 instant retains the legacy undercharge', async function () {
         const body = `${RECEIVER}return String.prototype.indexOf.call(o,'!');`;
         const armed = await run(body, 'regtest');
         const mainnet = await run(body, 'mainnet');
         const testnet = await run(body, 'testnet', TESTNET_BEFORE);
+        const saved = STRING_RECEIVER_METER_ACTIVATION.mainnet;
+        let legacyMainnet;
+        STRING_RECEIVER_METER_ACTIVATION.mainnet = null;
+        try {
+            legacyMainnet = await run(body, 'mainnet');
+        } finally {
+            STRING_RECEIVER_METER_ACTIVATION.mainnet = saved;
+        }
         assert.strictEqual(armed.success, true, armed.error);
         assert.strictEqual(mainnet.success, true, mainnet.error);
         assert.strictEqual(testnet.success, true, testnet.error);
+        assert.strictEqual(legacyMainnet.success, true, legacyMainnet.error);
         assert.strictEqual(armed.returnValue, mainnet.returnValue);
         assert.strictEqual(mainnet.returnValue, testnet.returnValue);
-        assert.ok(armed.gasUsed >= mainnet.gasUsed + K);
+        assert.ok(mainnet.gasUsed >= legacyMainnet.gasUsed + K,
+            `${mainnet.gasUsed} vs ${legacyMainnet.gasUsed}`);
         assert.ok(armed.gasUsed >= testnet.gasUsed + K);
     });
 

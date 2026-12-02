@@ -1,5 +1,45 @@
 {
   "titleSets": {
+    "002d9e92255f294f": [
+      "process executor snapshot acknowledgement clears the unacknowledged-loss count on an accepted acknowledgement",
+      "process executor snapshot acknowledgement does not count worker losses when no snapshot is outstanding",
+      "process executor snapshot acknowledgement does not dispatch until the worker acknowledges the snapshot token",
+      "process executor snapshot acknowledgement ignores an acknowledgement carrying a stale token",
+      "process executor snapshot acknowledgement latches only after consecutive losses with an unacknowledged snapshot",
+      "process executor snapshot acknowledgement rejects the held queue when workers keep dying before acknowledging the snapshot",
+      "process executor snapshot acknowledgement sends a changed snapshot inline when endBlock was omitted",
+      "process executor snapshot acknowledgement sends a fresh snapshot after the next block begins",
+      "process executor snapshot acknowledgement sends one snapshot per block and keeps snapshot bytes out of execute frames"
+    ],
+    "02400528033dedc2": [
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins axios at or above 1.18.0",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins brace-expansion at or above 5.0.9",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins diff at or above 8.0.3",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins fast-uri at or above 3.1.5",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins form-data at or above 4.0.6",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins glob at or above 14.0.6",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins ip-address at or above 10.3.1",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins js-yaml at or above 4.3.1",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins minimatch at or above 11.0.9",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins serialize-javascript at or above 7.0.5",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins shell-quote at or above 1.9.0",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins tmp at or above 0.2.6",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every axios entry in package-lock.json is at or above 1.18.0",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every brace-expansion entry in package-lock.json is at or above 5.0.9",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every diff entry in package-lock.json is at or above 8.0.3",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every fast-uri entry in package-lock.json is at or above 3.1.5",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every form-data entry in package-lock.json is at or above 4.0.6",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every glob entry in package-lock.json is at or above 14.0.6",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every ip-address entry in package-lock.json is at or above 10.3.1",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every js-yaml entry in package-lock.json is at or above 4.3.1",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every minimatch entry in package-lock.json is at or above 11.0.9",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every serialize-javascript entry in package-lock.json is at or above 7.0.5",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every shell-quote entry in package-lock.json is at or above 1.9.0",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every tmp entry in package-lock.json is at or above 0.2.6",
+      "Security: remediated dependency advisories @regression @tier4 ADV-3: minimatch can still brace-expand through the overridden brace-expansion",
+      "Security: remediated dependency advisories @regression @tier4 ADV-4: brace-expansion survives the CVE-2026-14257 unbounded-length input",
+      "Security: remediated dependency advisories @regression @tier4 ADV-5: the installed axios reports a patched runtime version"
+    ],
     "085cea6786ecc21c": [
       "XChainVM metered-source cache FIFO-evicts the oldest entry at capacity and never returns stale output",
       "XChainVM metered-source cache cache persists across block boundaries (not cleared by endBlock)",
@@ -49,31 +89,6 @@
       "IsolateManager dispose should not throw when isolate.dispose() itself throws",
       "IsolateManager getCachedData should produce reusable cached data if supported",
       "IsolateManager getCachedData should return cached data if supported"
-    ],
-    "0f2abe37f99c5a17": [
-      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins axios at or above 1.18.0",
-      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins brace-expansion at or above 5.0.9",
-      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins fast-uri at or above 3.1.5",
-      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins form-data at or above 4.0.6",
-      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins ip-address at or above 10.3.1",
-      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins js-yaml at or above 4.3.1",
-      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins minimatch at or above 10.2.5",
-      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins serialize-javascript at or above 7.0.5",
-      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins shell-quote at or above 1.9.0",
-      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins tmp at or above 0.2.6",
-      "Security: remediated dependency advisories @regression @tier4 ADV-2: every axios entry in package-lock.json is at or above 1.18.0",
-      "Security: remediated dependency advisories @regression @tier4 ADV-2: every brace-expansion entry in package-lock.json is at or above 5.0.9",
-      "Security: remediated dependency advisories @regression @tier4 ADV-2: every fast-uri entry in package-lock.json is at or above 3.1.5",
-      "Security: remediated dependency advisories @regression @tier4 ADV-2: every form-data entry in package-lock.json is at or above 4.0.6",
-      "Security: remediated dependency advisories @regression @tier4 ADV-2: every ip-address entry in package-lock.json is at or above 10.3.1",
-      "Security: remediated dependency advisories @regression @tier4 ADV-2: every js-yaml entry in package-lock.json is at or above 4.3.1",
-      "Security: remediated dependency advisories @regression @tier4 ADV-2: every minimatch entry in package-lock.json is at or above 10.2.5",
-      "Security: remediated dependency advisories @regression @tier4 ADV-2: every serialize-javascript entry in package-lock.json is at or above 7.0.5",
-      "Security: remediated dependency advisories @regression @tier4 ADV-2: every shell-quote entry in package-lock.json is at or above 1.9.0",
-      "Security: remediated dependency advisories @regression @tier4 ADV-2: every tmp entry in package-lock.json is at or above 0.2.6",
-      "Security: remediated dependency advisories @regression @tier4 ADV-3: minimatch can still brace-expand through the overridden brace-expansion",
-      "Security: remediated dependency advisories @regression @tier4 ADV-4: brace-expansion survives the CVE-2026-14257 unbounded-length input",
-      "Security: remediated dependency advisories @regression @tier4 ADV-5: the installed axios reports a patched runtime version"
     ],
     "1018532d78b56a94": [
       "resource fault signal activation exports a frozen map with mainnet unarmed and testnet at its v0.24.0 heights",
@@ -230,6 +245,11 @@
       "block lifecycle without an executor endBlock sets the cache to null",
       "block lifecycle without an executor shutdown resolves undefined"
     ],
+    "19d797097008c817": [
+      "Toolkit ContractSimulator: XCALL callback mode rejects an invalid VM_XCALL_CALLBACK schedule value",
+      "Toolkit ContractSimulator: XCALL callback mode uses the callback ceiling and threads the originating hop count",
+      "Toolkit ContractSimulator: XCALL callback mode warns once when bare callback mode has no explicit gas limit"
+    ],
     "19e1675f1374fb8b": [
       "Toolkit ContractSimulator: deploy gate manifest leg accepts a conforming literal meta and a meta computed at module load",
       "Toolkit ContractSimulator: deploy gate manifest leg arms the meta rule on testnet at its flag time and keeps the policy rows ungated",
@@ -238,6 +258,9 @@
       "Toolkit ContractSimulator: deploy gate manifest leg rejects malformed permissions and maxTakeBps ahead of the meta rows",
       "Toolkit ContractSimulator: deploy gate manifest leg rejects meta rows in ladder order with the chain strings",
       "Toolkit ContractSimulator: deploy gate manifest leg resolves the activation per network, unknown networks like mainnet"
+    ],
+    "1abaf55dc1fa2298": [
+      "Toolkit simulator prototype-named state persists, snapshots, and seeds __proto__ as an ordinary state key"
     ],
     "1aee4eb799a32dbe": [
       "attestation provider envelope (VM literals vs the indexer registry) admits exactly the redundancy values every registered provider allows",
@@ -321,6 +344,20 @@
       "XCALL bounds single-sourcing parity (5db7dc60) index.js exports equal the protocol constants exactly",
       "XCALL bounds single-sourcing parity (5db7dc60) the enforcer (gateway-emit.js) declares every bound FROM PROTO, never as a literal"
     ],
+    "1faf11f9adf88892": [
+      "string builtin wall clock Number.parseFloat burns 1M gas within the probe worst case through armed meterCode",
+      "string builtin wall clock Number.parseFloat raises its per-call charge only behind the metering gate",
+      "string builtin wall clock Number.parseInt burns 1M gas within the probe worst case through armed meterCode",
+      "string builtin wall clock Number.parseInt raises its per-call charge only behind the metering gate",
+      "string builtin wall clock does not raise the charge for String trimStart or trimEnd",
+      "string builtin wall clock does not raise the charge for similarly named methods or shadowed parses",
+      "string builtin wall clock evaluates unrelated trim receivers and accessors once",
+      "string builtin wall clock installs the aliases only in the gated harness",
+      "string builtin wall clock trimLeft burns 1M gas within the probe worst case through armed meterCode",
+      "string builtin wall clock trimLeft raises its per-call charge only behind the metering gate",
+      "string builtin wall clock trimRight burns 1M gas within the probe worst case through armed meterCode",
+      "string builtin wall clock trimRight raises its per-call charge only behind the metering gate"
+    ],
     "230a6e94a790c059": [
       "Emit API non-object params default branch (dispenser / file / list / broadcast) broadcast: non-object params defaults to {}",
       "Emit API non-object params default branch (dispenser / file / list / broadcast) broadcast: null params defaults to {}",
@@ -360,10 +397,10 @@
       "GasTracker should throw GasExhaustedError with correct values",
       "GasTracker should track gas charges"
     ],
-    "2503ff852ed6c54e": [
-      "simulator network parity a default (regtest) simulation meters the iter/Set probe exactly when mainnet does not",
-      "simulator network parity simulate --network mainnet runs mainnet rules and prints the network",
-      "simulator network parity simulate refuses an unknown --network with exit 2"
+    "276d2fe69b046f8b": [
+      "shared regtest-genesis height gate activates regtest from genesis independently of the map and height",
+      "shared regtest-genesis height gate rejects invalid inputs and unknown networks",
+      "shared regtest-genesis height gate resolves armed boundaries, coercible heights and unarmed entries"
     ],
     "27c147e416a865eb": [
       "banned-with lint activation exports a frozen map with mainnet unarmed and every testnet chain armed",
@@ -373,13 +410,17 @@
       "banned-with lint activation rejects an unknown network, null coin and non-finite height",
       "banned-with lint activation resolves local armed thresholds and absent keys"
     ],
-    "2a98eb9becf717a0": [
-      "toString size meter activation arms deferred networks only at or after their gate",
-      "toString size meter activation arms regtest from genesis regardless of the supplied block time",
-      "toString size meter activation exports the deferred scalar and sealed network activation map",
-      "toString size meter activation rejects non-finite block times for deferred networks",
-      "toString size meter activation resolves known network gate times",
-      "toString size meter activation resolves unknown and missing networks like mainnet"
+    "2a821bc2243b9531": [
+      "a caller maxStackDepth cannot move the recursion bound gives every override the default VM result at depths 300 and 600",
+      "a caller maxStackDepth cannot move the recursion bound ignores maxStackDepth changed on vm.limits after construction",
+      "constructor emission cap back-fill a partial limits object no longer disables the emission cap",
+      "constructor limits back-fill (bac14514) a partial limits object no longer disables the execute-time code-size cap",
+      "constructor limits back-fill (bac14514) back-fills maxCodeSize/maxStateValueSize/maxStateKeys on a partial limits object",
+      "constructor limits back-fill (bac14514) leaves the no-limits default object unchanged",
+      "constructor limits back-fill (bac14514) preserves caller-supplied values (no clobbering)",
+      "resolveLimits back-fills the emission cap defaults maxEmissions to 50 on a partial limits object",
+      "resolveLimits back-fills the emission cap keeps a caller-supplied maxEmissions and the no-limits default",
+      "resolveLimits pins the recursion bound to the protocol constant reports MAX_STACK_DEPTH whatever maxStackDepth the caller supplies"
     ],
     "2b86dc85657ecc2c": [
       "optional-chain Math leg legacy corpus contains exactly six cases",
@@ -389,6 +430,10 @@
       "optional-chain Math leg legacy corpus preserves the pre-activation verdict for: const o = { Math: 1 }; const y = (o?.Math);",
       "optional-chain Math leg legacy corpus preserves the pre-activation verdict for: const p = ((globalThis?.globalThis)?.globalThis).Promise;",
       "optional-chain Math leg legacy corpus preserves the pre-activation verdict for: const x = (a?.globalThis).Promise;"
+    ],
+    "2cef3ddaeb7ecb80": [
+      "xchain-vm repository root self-link guard accepts a clean repository layout",
+      "xchain-vm repository root self-link guard rejects an xchain-vm symlink that resolves to the repository root"
     ],
     "2edebd9abdfa3bff": [
       "Syntax Validation acorn metering-pass reject path should reject code that V8 accepts but acorn cannot meter",
@@ -500,50 +545,11 @@
       "error results sanitizeError truncates messages to 256 characters",
       "error results sanitizeError uses the fallback for missing messages"
     ],
-    "3729d659506d7954": [
-      "lint parity (validateSyntax \u21c6 lintSource) + drift Move 2 rules NEVER change the deploy verdict (parity invariant) Move-2 warnings do not block deployment",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift Move 2 rules NEVER change the deploy verdict (parity invariant) crossCallable-not-array is a lint error but NOT deploy-blocking",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift Move 2 rules NEVER change the deploy verdict (parity invariant) every CONSENSUS_RULES member is an error-severity finding",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-async: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-generator: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-literal-bigint: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-literal-regex: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-math: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-rest: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-wasm: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-with: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message nesting-depth: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message reserved-alloc: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message reserved-gas: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message syntax-depth: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message unsupported-syntax: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) src/lint-core/ is present and non-empty, so its drift checks cannot pass vacuously",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) src/metering/ is present and non-empty, so its drift checks cannot pass vacuously",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core.js matches src/lint-core.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/ file set matches src/lint-core/",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/banned_globals.js matches src/lint-core/banned_globals.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/banned_syntax.js matches src/lint-core/banned_syntax.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/banned_with.js matches src/lint-core/banned_with.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/constants.js matches src/lint-core/constants.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/contract_analysis.js matches src/lint-core/contract_analysis.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/nesting_depth.js matches src/lint-core/nesting_depth.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/result_composition.js matches src/lint-core/result_composition.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/scope_analysis.js matches src/lint-core/scope_analysis.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/syntax_depth.js matches src/lint-core/syntax_depth.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering.js matches src/metering.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/ file set matches src/metering/",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/allocator_transform.js matches src/metering/allocator_transform.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/ast_builders.js matches src/metering/ast_builders.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/frame_weight.js matches src/metering/frame_weight.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/native_stack_catch.js matches src/metering/native_stack_catch.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/reserved_identifiers.js matches src/metering/reserved_identifiers.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/visitor_instrumentation.js matches src/metering/visitor_instrumentation.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/stripped-globals.js matches src/stripped-globals.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift every consensus rule is covered invalid-type: both engines reject a non-string (verdict only)",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift every consensus rule is covered the fixtures plus the verdict-only set are exactly CONSENSUS_RULES",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift every shipped contract source (<name>/<name>.js templates AND patterns/*.js) passes the authoritative validator xchain-contracts templates present",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift float warnings parity checkFloatWarnings === lintSource warning messages",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift good fixture valid under both validateSyntax and lintSource"
+    "38b074e5ba3b53cd": [
+      "Toolkit ContractSimulator: subprocess cross-chain seeding a seed made after deploy is readable in subprocess mode",
+      "Toolkit ContractSimulator: subprocess cross-chain seeding a setter never writes into the snapshot object an earlier call was handed",
+      "Toolkit ContractSimulator: subprocess cross-chain seeding repeated mid-block seeding is seen by every later subprocess call",
+      "Toolkit ContractSimulator: subprocess cross-chain seeding subprocess reads match in-process reads for the same seeding sequence"
     ],
     "3f955b81d2812a2e": [
       "deploy-lint: host stack overflow in the consensus scanners never turns a scanner overflow after a clean metering parse into a clean deploy verdict",
@@ -562,6 +568,16 @@
       "execute-time lint: syntax depth agrees with the deploy verdict for every shape on either side of the bound",
       "execute-time lint: syntax depth does not apply the bound on an unarmed network",
       "execute-time lint: syntax depth keys the verdict cache on the syntax-depth bit and forwards it exactly"
+    ],
+    "3fe76114437b4d25": [
+      "Toolkit ContractSimulator: stake read shape warning splits the paths on testnet between the call and guard instants",
+      "Toolkit ContractSimulator: stake read shape warning stays silent on a mainnet call with no seeded stakes",
+      "Toolkit ContractSimulator: stake read shape warning stays silent on a regtest call, where the call-path row is on from genesis",
+      "Toolkit ContractSimulator: stake read shape warning warns on a regtest callGuard unless the guard override arms the row",
+      "Toolkit ContractSimulator: stake read shape warning warns once on a mainnet call that reads seeded stakes, and still serves strings",
+      "Toolkit stake shape activation compares time rows as ProtocolChanges.isEnabled does",
+      "Toolkit stake shape rows agree with the indexer registry mirrors the call-path row on every network",
+      "Toolkit stake shape rows agree with the indexer registry mirrors the guard-path row, regtest override unset, zero and positive"
     ],
     "4016a3b9ca0dc5ad": [
       "lint consensus error order is pinned puts banned-rest ahead of banned-wasm when both fire",
@@ -639,6 +655,14 @@
       "Toolkit gate: contract identity (contract-meta) the text grammar, through the gate still blocks the literal half when another field is computed",
       "Toolkit gate: contract identity (contract-meta) the text grammar, through the gate treats a template literal as computed, not as a literal string"
     ],
+    "489040c8c55a43cc": [
+      "Toolkit ContractSimulator: contract snapshot scope does not warn about an unscoped seed with one contract",
+      "Toolkit ContractSimulator: contract snapshot scope gives initialize no stake or attestation snapshot",
+      "Toolkit ContractSimulator: contract snapshot scope keeps exact stake arithmetic inside a scoped bucket",
+      "Toolkit ContractSimulator: contract snapshot scope keeps unscoped seeds compatible and warns once with multiple contracts",
+      "Toolkit ContractSimulator: contract snapshot scope limits a scoped attestation response to its target contract",
+      "Toolkit ContractSimulator: contract snapshot scope limits a scoped stake snapshot to its target contract"
+    ],
     "4b55c534f53800ea": [
       "Toolkit authoring: gated BigInt surface strip every gated stripped global and DataView BigInt method reaches the rendered hard rules",
       "Toolkit authoring: gated BigInt surface strip teaches the gated stripped globals from the one shared definition",
@@ -662,6 +686,21 @@
     ],
     "52b3b66adadaefa1": [
       "toolkit: simulator optional-chain deploy gate passes the network activation verdict to validateSyntax"
+    ],
+    "532312351043b36c": [
+      "Toolkit ContractSimulator: reshaped params warning delivers a pipe-bearing constructor element as separate arguments",
+      "Toolkit ContractSimulator: reshaped params warning warns once when the arguments are reshaped and never for plain strings",
+      "Toolkit ContractSimulator: wire params parity delivers a numeric call argument as the string the chain delivers",
+      "Toolkit ContractSimulator: wire params parity delivers an empty-string call argument as no argument",
+      "Toolkit ContractSimulator: wire params parity keeps a pipe inside one callback argument on regtest, as the chain does",
+      "Toolkit ContractSimulator: wire params parity runs initialize with the split arguments of a string constructorParams",
+      "Toolkit ContractSimulator: wire params parity splits a callback argument before the testnet flag",
+      "Toolkit ContractSimulator: wire params parity splits a pipe-bearing call argument into the arguments the chain delivers",
+      "Toolkit callbackParams keeps a pipe inside one element once CALLBACK_ARGS_EXACT is armed",
+      "Toolkit callbackParams reports a reshape only when the delivered arguments differ from the given ones",
+      "Toolkit callbackParams runs on the wire form below the testnet flag and exact form on mainnet",
+      "Toolkit wireParams splits the joined wire string and reads empty as zero arguments",
+      "simulator callback gate agrees with the indexer registry row arms CALLBACK_ARGS_EXACT at the instants of the changes_5.js row"
     ],
     "532574fdfcf5a827": [
       "Emit API type validation throws (validateTypes) destroy: should throw on non-string tick",
@@ -757,6 +796,11 @@
       "packaging: engines.node ceiling keeps a written reason next to the ceiling",
       "packaging: engines.node ceiling still admits the pinned canonical runtime (.nvmrc: Node 22)",
       "packaging: engines.node ceiling still depends on isolated-vm, so the ceiling is still load-bearing"
+    ],
+    "5983d8ea241ff215": [
+      "worker cross-chain snapshot reference mismatch passes a plain snapshot and null through unchanged",
+      "worker cross-chain snapshot reference mismatch raises a stale snapshot reference as a host fault",
+      "worker snapshot mismatch through the process executor rejects a stale snapshot reference with a host fault instead of an error result"
     ],
     "599cc8ec812936ac": [
       "metering: frame weight does not charge sequential statements as if their temporaries were live together",
@@ -938,6 +982,12 @@
       "native stack activation: overflow recognition unarmed (testnet): a contract-built value never counts as a native overflow plain object on RangeError.prototype, caught, settles like its neutral twin",
       "native stack activation: overflow recognition unarmed (testnet): a contract-built value never counts as a native overflow plain object on RangeError.prototype, discarded by a finally, settles like its neutral twin"
     ],
+    "5ccef837b1ec0694": [
+      "Toolkit ContractSimulator: provider deadlines allows a per-call window override",
+      "Toolkit ContractSimulator: provider deadlines allows an explicit null constructor opt-out",
+      "Toolkit ContractSimulator: provider deadlines applies the default window to a deploy constructor",
+      "Toolkit ContractSimulator: provider deadlines enforces the registry windows by default"
+    ],
     "5ce9047e4e761aad": [
       "destructure lint threading execute lint resolves the contract coin and restores the private carrier",
       "destructure lint threading partitions the verdict cache independently from banned-with and forwards the exact boolean",
@@ -987,6 +1037,52 @@
       "Metering meterCode should meter module.exports patterns",
       "Metering meterCode should produce valid JavaScript output",
       "Metering wraps a nested call that sits in its parent call's argument array"
+    ],
+    "63c347df701104a3": [
+      "lint parity (validateSyntax \u21c6 lintSource) + drift Move 2 rules NEVER change the deploy verdict (parity invariant) Move-2 warnings do not block deployment",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift Move 2 rules NEVER change the deploy verdict (parity invariant) crossCallable-not-array is a lint error but NOT deploy-blocking",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift Move 2 rules NEVER change the deploy verdict (parity invariant) every CONSENSUS_RULES member is an error-severity finding",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-async: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-generator: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-literal-bigint: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-literal-regex: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-math: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-rest: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-wasm: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-with: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message nesting-depth: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message reserved-alloc: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message reserved-gas: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message syntax-depth: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message unsupported-syntax: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) src/lint-core/ is present and non-empty, so its drift checks cannot pass vacuously",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) src/metering/ is present and non-empty, so its drift checks cannot pass vacuously",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core.js matches src/lint-core.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/ file set matches src/lint-core/",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/banned_globals.js matches src/lint-core/banned_globals.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/banned_syntax.js matches src/lint-core/banned_syntax.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/banned_with.js matches src/lint-core/banned_with.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/constants.js matches src/lint-core/constants.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/contract_analysis.js matches src/lint-core/contract_analysis.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/nesting_depth.js matches src/lint-core/nesting_depth.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/regex_group_depth.js matches src/lint-core/regex_group_depth.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/result_composition.js matches src/lint-core/result_composition.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/scope_analysis.js matches src/lint-core/scope_analysis.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/syntax_depth.js matches src/lint-core/syntax_depth.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering.js matches src/metering.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/ file set matches src/metering/",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/allocator_transform.js matches src/metering/allocator_transform.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/ast_builders.js matches src/metering/ast_builders.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/frame_weight.js matches src/metering/frame_weight.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/native_stack_catch.js matches src/metering/native_stack_catch.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/reserved_identifiers.js matches src/metering/reserved_identifiers.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/visitor_instrumentation.js matches src/metering/visitor_instrumentation.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/stripped-globals.js matches src/stripped-globals.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift every consensus rule is covered invalid-type: both engines reject a non-string (verdict only)",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift every consensus rule is covered the fixtures plus the verdict-only set are exactly CONSENSUS_RULES",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift every shipped contract source (<name>/<name>.js templates AND patterns/*.js) passes the authoritative validator xchain-contracts templates present",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift float warnings parity checkFloatWarnings === lintSource warning messages",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift good fixture valid under both validateSyntax and lintSource"
     ],
     "651df68ac35ae890": [
       "Toolkit authoring: knowledge base KNOWLEDGE.contractShape is itself a gate-clean contract",
@@ -1042,6 +1138,22 @@
     "6a98924e584b903f": [
       "gas-ceiling success gate on the module surface exposes the activation map and predicate the tracker owns",
       "gas-ceiling success gate on the module surface resolves per network from the exported predicate"
+    ],
+    "6d08e3bac910480a": [
+      "Sandbox eval and Error stack neuters fail closed locks eval and Error stack output on a healthy isolate",
+      "Sandbox eval and Error stack neuters fail closed throws when either Error stack neuter was locked before setup",
+      "Sandbox eval and Error stack neuters fail closed throws when eval was locked before setup",
+      "Sandbox global and Object strips fail closed checks each Object trap neuter independently",
+      "Sandbox global and Object strips fail closed checks host globals and deterministic replacements",
+      "Sandbox global and Object strips fail closed enforces gated global removal without changing pre-gate behavior",
+      "Sandbox global and Object strips fail closed rejects an accessor that hides a stripped global",
+      "Sandbox global and Object strips fail closed strips the checked surfaces on a healthy isolate",
+      "Sandbox strip neuters fail closed neuters every listed proto method and constructor on this V8",
+      "Sandbox strip neuters fail closed throws when a BigInt surface method or constructor was locked, including as a getter",
+      "Sandbox strip neuters fail closed throws when a Function-family constructor was locked before setup",
+      "Sandbox strip neuters fail closed throws when a NEUTERED_PROTO_CONSTRUCTORS entry was locked before setup",
+      "Sandbox strip neuters fail closed throws when a STRIPPED_PROTO_METHODS entry was locked as a getter",
+      "Sandbox strip neuters fail closed throws when a STRIPPED_PROTO_METHODS entry was locked before setup"
     ],
     "6d15fb03288e2bb3": [
       "toolkit: simulator default block height leaves regtest and an explicit height alone, and starts testnet at its highest armed gate height",
@@ -1108,15 +1220,6 @@
       "Gateway (host-function surface) control flow require passes a true condition and throws on false",
       "Gateway (host-function surface) control flow revert defaults the reason and tolerates a missing execContext",
       "Gateway (host-function surface) control flow revert throws ContractRevertError and records the reason"
-    ],
-    "70dbb6a827939de4": [
-      "constructor emission cap back-fill a partial limits object no longer disables the emission cap",
-      "constructor limits back-fill (bac14514) a partial limits object no longer disables the execute-time code-size cap",
-      "constructor limits back-fill (bac14514) back-fills maxCodeSize/maxStateValueSize/maxStateKeys on a partial limits object",
-      "constructor limits back-fill (bac14514) leaves the no-limits default object unchanged",
-      "constructor limits back-fill (bac14514) preserves caller-supplied values (no clobbering)",
-      "resolveLimits back-fills the emission cap defaults maxEmissions to 50 on a partial limits object",
-      "resolveLimits back-fills the emission cap keeps a caller-supplied maxEmissions and the no-limits default"
     ],
     "748ec3d0ef54f60e": [
       "Emit API airdrop should fail on missing listActionIndex",
@@ -1185,18 +1288,9 @@
     "7b80a544ad80565e": [
       "Gateway (host-function surface) logging log stringifies and joins args; counters reflect collector"
     ],
-    "832a875ffe0e9683": [
-      "Toolkit authoring: authorContract harness accepts an injected gate override (deterministic, no isolate)",
-      "Toolkit authoring: authorContract harness from-solidity: captures the model differences notes on success",
-      "Toolkit authoring: authorContract harness gives up after maxRepairs and returns the last gate failure",
-      "Toolkit authoring: authorContract harness handles a reply with no code by asking again",
-      "Toolkit authoring: authorContract harness happy path: a clean first answer passes the gate in one attempt",
-      "Toolkit authoring: authorContract harness maxRepairs: 0 makes exactly one model call",
-      "Toolkit authoring: authorContract harness repair loop: a bad first answer is fixed on the second attempt",
-      "Toolkit authoring: authorContract harness repairs a model answer that omits meta, citing the consensus string",
-      "Toolkit authoring: authorContract harness reports a still-nameless contract as a gate failure after the retry budget",
-      "Toolkit authoring: authorContract harness strips TypeScript before gating when the model returns TS",
-      "Toolkit authoring: authorContract harness throws when no complete function is injected"
+    "82528e883a54d993": [
+      "snapshot send bench counts snapshot frames and execute frames carrying the snapshot, around beginBlock",
+      "snapshot send bench makeSnapshot builds settled and calls maps for each entry"
     ],
     "844d67fc48903daf": [
       "toolkit: E2E harness anchor parity charges the simulator schedule itself and its limits apart from the wall budget",
@@ -1288,6 +1382,13 @@
       "CONTRACT_WRAPPER control-binding closure move (5bff4687) post-gate manifest introspection still works (readManifest threads through the closure)",
       "CONTRACT_WRAPPER control-binding closure move (5bff4687) post-gate, exec-lint off (an unplaceable chain at the flag-day): bindings are starved there too",
       "CONTRACT_WRAPPER control-binding closure move (5bff4687) pre-gate (mainnet below the flag-day): legacy visibility preserved for replay parity"
+    ],
+    "964e8f48bd4e4cdf": [
+      "XChainVM gas schedule construction accepts a complete schedule with caller-owned keys",
+      "XChainVM gas schedule construction rejects a missing key before starting the in-process host",
+      "XChainVM gas schedule construction rejects a missing key before starting the subprocess host",
+      "XChainVM gas schedule construction rejects invalid values before starting the in-process host",
+      "XChainVM gas schedule construction rejects invalid values before starting the subprocess host"
     ],
     "9737d66ce32e0ced": [
       "LINT_DESTRUCTURE ObjectPattern flag composition composes aliases and optional chains only under their own flags",
@@ -1474,6 +1575,11 @@
       "VM_LINT_HARDENING lint rules gating surface findBannedMathCalls defaults to hardened",
       "VM_LINT_HARDENING lint rules gating surface lintSource defaults to hardened (author-facing callers always see the rules)"
     ],
+    "ac4abe4cfa044fb8": [
+      "Toolkit scaffold: deploy verdict against the simulator keeps initResult.success true for a contract the chain refuses, so only the verdict catches it",
+      "Toolkit scaffold: deploy verdict against the simulator passes the generated contract, JS and TS, with a true verdict",
+      "Toolkit scaffold: the generated test asserts the deploy verdict emits a deployGate.valid assertion in the JS and TS harness"
+    ],
     "ad92589aa01fc0d1": [
       "Consensus runtime pin checkConsensusDependencies checks the real installed dependency tree by default",
       "Consensus runtime pin checkConsensusDependencies reports drift and missing packages without throwing",
@@ -1497,6 +1603,16 @@
       "Toolkit ContractSimulator: guard mode + snapshots pins the exact execute() option key set call() and callGuard() build",
       "Toolkit ContractSimulator: guard mode + snapshots seeded attestation / poll / stake snapshots are readable; unseeded reads stay empty",
       "Toolkit ContractSimulator: guard mode + snapshots seeded cross-chain attestation / settled / call result are readable"
+    ],
+    "ae965266b3e63c3e": [
+      "toolkit: E2E harness rest-parameter gate accepts a rest parameter one second before the mainnet gate",
+      "toolkit: E2E harness rest-parameter gate rejects a rest parameter at the mainnet gate",
+      "toolkit: E2E harness rest-parameter gate rejects a rest parameter on testnet before the mainnet gate"
+    ],
+    "b19de13fcf843013": [
+      "execute-time lint option key set pins the exact option key set getLintVerdict hands validateSyntax",
+      "execute-time lint option key set reads the validateSyntax enforce key set off the real function",
+      "execute-time lint option key set ties each forwarded option to one flag parameter and one cache-key bit"
     ],
     "b34bc0b8c3f4c447": [
       "gate wiring: the preflight cannot be dropped silently every script that runs a skip-capable spec runs the preflight FIRST",
@@ -1607,24 +1723,8 @@
       "banned-with execute-time lint threading simulator deploy lint resolves the configured network and coin",
       "banned-with execute-time lint threading validateSyntax accepts below the gate and rejects at the gate"
     ],
-    "ba89d94f4239e18c": [
-      "wall-clock calibration probe: callback Array methods includes the Array-like forEach loop suspect vector",
-      "wall-clock calibration probe: callback Array methods includes the Sparse flatMap loop suspect vector",
-      "wall-clock calibration probe: callback Array methods includes the Sparse some loop suspect vector",
-      "wall-clock calibration probe: per-coin height tables lists every per-coin height table the VM exports",
-      "wall-clock calibration probe: per-coin height tables never counts a per-network table as a per-coin height table",
-      "wall-clock calibration probe: per-coin height tables passes the height gates on the default probe block with the shipped tables",
-      "wall-clock calibration probe: per-coin height tables refuses when a per-coin height table is missing from the list",
-      "wall-clock calibration probe: per-network activation tables folds an armed time later than every scalar gate into the probe block",
-      "wall-clock calibration probe: per-network activation tables lists every bare-network activation table the VM exports",
-      "wall-clock calibration probe: per-network activation tables measures past a real armed iterator/Set meter and refuses a block before it",
-      "wall-clock calibration probe: per-network activation tables passes on the default probe block with the shipped tables",
-      "wall-clock calibration probe: per-network activation tables refuses a probe block where an armed per-network gate is off",
-      "wall-clock calibration probe: per-network activation tables refuses when a per-network table is missing from the list",
-      "wall-clock calibration probe: rebound aliases includes the Number.parseFloat loop metered vector",
-      "wall-clock calibration probe: rebound aliases includes the Number.parseInt loop metered vector",
-      "wall-clock calibration probe: rebound aliases includes the String trimLeft loop metered vector",
-      "wall-clock calibration probe: rebound aliases includes the String trimRight loop metered vector"
+    "b9eb8d08efebc271": [
+      "process executor snapshot accessors preserves isSettled and getCallResult across snapshot-backed worker execution"
     ],
     "bb5f9e144115a926": [
       "differential-fuzz leg identity check check-legs exits non-zero on a missing leg and zero on a full set",
@@ -1679,6 +1779,16 @@
     ],
     "c32c0aef0f4ff518": [
       "optional-chain execute-time lint threading partitions the cache and forwards the exact boolean"
+    ],
+    "c57ae8eeb90a4c3c": [
+      "StateManager: keys beyond the column pass while the gate is off still bounds keys by the 1024-byte size guard",
+      "StateManager: keys beyond the column pass while the gate is off stores a 257-character key and an astral key exactly as before",
+      "StateManager: keys fit the state_key column once the gate is on accepts 256 characters, including 3-byte ones, and refuses 257",
+      "StateManager: keys fit the state_key column once the gate is on charges the state-write gas before the bound, as for every older key guard",
+      "StateManager: keys fit the state_key column once the gate is on keeps the older guards and their text ahead of the column bound",
+      "StateManager: keys fit the state_key column once the gate is on leaves get, has and a no-op delete of a long key unchanged",
+      "StateManager: keys fit the state_key column once the gate is on refuses any code point above U+FFFF, even in a short key",
+      "StateManager: keys fit the state_key column once the gate is on writes nothing for a refused key"
     ],
     "c715f5204c8902d3": [
       "BigInt surface strip execute threading isolates armed and unarmed decisions across parallel executions",
@@ -1776,6 +1886,10 @@
     "c9540e37a8e4be48": [
       "getSnapshotAge unit documentation gateway.d.ts documents getSnapshotAge as consensus seconds",
       "getSnapshotAge unit documentation readonly-accessors.js documents snapshotAge as consensus seconds"
+    ],
+    "c983ed6383f5440b": [
+      "vm-differential-fuzz path filters gives push and pull_request the same path list",
+      "vm-differential-fuzz path filters reaches every source file under src"
     ],
     "ca27577a03df8a4d": [
       "EmissionCollector should accept the 100th log and reject the 101st",
@@ -1905,6 +2019,41 @@
       "Read-only accessors empty-snapshot fallbacks (|| {} / || '' default branches) oracle accessor copes with an empty snapshot",
       "Read-only accessors resolveAccessors resolves all four fields, mixing snapshots and nulls"
     ],
+    "d335510c3c4fc8ba": [
+      "wall-clock calibration probe: callback Array methods includes the Array-like forEach loop suspect vector",
+      "wall-clock calibration probe: callback Array methods includes the Sparse flatMap loop suspect vector",
+      "wall-clock calibration probe: callback Array methods includes the Sparse some loop suspect vector",
+      "wall-clock calibration probe: coerced arguments to the size-metered globals arms the toString size meter from genesis on the probe network",
+      "wall-clock calibration probe: coerced arguments to the size-metered globals includes the decodeURIComponent boxed String loop suspect vector",
+      "wall-clock calibration probe: coerced arguments to the size-metered globals includes the decodeURIComponent toString object loop suspect vector",
+      "wall-clock calibration probe: coerced arguments to the size-metered globals includes the parseInt toString object loop suspect vector",
+      "wall-clock calibration probe: native callbacks and ToNumber coercion gives every vector a body that compiles as a contract module",
+      "wall-clock calibration probe: native callbacks and ToNumber coercion includes the Alternating unary plus numeric string loop suspect vector",
+      "wall-clock calibration probe: native callbacks and ToNumber coercion includes the Map forEach native callback loop suspect vector",
+      "wall-clock calibration probe: native callbacks and ToNumber coercion includes the Multiply numeric string loop suspect vector",
+      "wall-clock calibration probe: native callbacks and ToNumber coercion includes the Number(string) loop suspect vector",
+      "wall-clock calibration probe: native callbacks and ToNumber coercion includes the Set forEach native callback loop suspect vector",
+      "wall-clock calibration probe: native callbacks and ToNumber coercion includes the Sparse findIndex native callback loop suspect vector",
+      "wall-clock calibration probe: native callbacks and ToNumber coercion includes the Sparse findLast native callback loop suspect vector",
+      "wall-clock calibration probe: native callbacks and ToNumber coercion includes the TypedArray every native callback loop suspect vector",
+      "wall-clock calibration probe: native callbacks and ToNumber coercion includes the Unary plus numeric string loop suspect vector",
+      "wall-clock calibration probe: native callbacks and ToNumber coercion includes the isFinite(string) loop suspect vector",
+      "wall-clock calibration probe: native callbacks and ToNumber coercion includes the isNaN(string) loop suspect vector",
+      "wall-clock calibration probe: per-coin height tables lists every per-coin height table the VM exports",
+      "wall-clock calibration probe: per-coin height tables never counts a per-network table as a per-coin height table",
+      "wall-clock calibration probe: per-coin height tables passes the height gates on the default probe block with the shipped tables",
+      "wall-clock calibration probe: per-coin height tables refuses when a per-coin height table is missing from the list",
+      "wall-clock calibration probe: per-network activation tables folds an armed time later than every scalar gate into the probe block",
+      "wall-clock calibration probe: per-network activation tables lists every bare-network activation table the VM exports",
+      "wall-clock calibration probe: per-network activation tables measures past a real armed iterator/Set meter and refuses a block before it",
+      "wall-clock calibration probe: per-network activation tables passes on the default probe block with the shipped tables",
+      "wall-clock calibration probe: per-network activation tables refuses a probe block where an armed per-network gate is off",
+      "wall-clock calibration probe: per-network activation tables refuses when a per-network table is missing from the list",
+      "wall-clock calibration probe: rebound aliases includes the Number.parseFloat loop metered vector",
+      "wall-clock calibration probe: rebound aliases includes the Number.parseInt loop metered vector",
+      "wall-clock calibration probe: rebound aliases includes the String trimLeft loop metered vector",
+      "wall-clock calibration probe: rebound aliases includes the String trimRight loop metered vector"
+    ],
     "d39dc416db138409": [
       "optional-chain lint public exports exports the frozen activation map by identity",
       "optional-chain lint public exports exports the optional-chain activation resolver"
@@ -1952,6 +2101,28 @@
       "emit.execute (cross-contract call) validation should reject gasLimit above the remaining gas (explicit error, no charge)",
       "emit.execute (cross-contract call) validation should reject gasLimit below the protocol minimum"
     ],
+    "d7c7c48765bb7da4": [
+      "deploy-lint: gated regex group depth counts only unescaped group parens outside a character class",
+      "deploy-lint: gated regex group depth freezes the bound and activation table",
+      "deploy-lint: gated regex group depth keeps an earlier depth refusal ahead of a later deep regex",
+      "deploy-lint: gated regex group depth keeps await identifiers followed by division out of the regex bound",
+      "deploy-lint: gated regex group depth keeps the historical 65-group verdict before activation",
+      "deploy-lint: gated regex group depth maps a confirmed validation overflow only while the regex gate is active",
+      "deploy-lint: gated regex group depth recognizes regex literals at every expression-start goal boundary",
+      "deploy-lint: gated regex group depth refuses one level over the bound after activation",
+      "deploy-lint: gated regex group depth reports the regex line and ignores parens outside regex groups",
+      "deploy-lint: gated regex group depth returns the pinned refusal for a hostile regex following await",
+      "deploy-lint: gated regex group depth returns the pinned refusal instead of a host fault for a hostile body"
+    ],
+    "d7d882fae7b6052c": [
+      "toString size meter activation arms mainnet and its fallback networks from genesis",
+      "toString size meter activation arms regtest from genesis regardless of the supplied block time",
+      "toString size meter activation arms testnet only at or after its gate",
+      "toString size meter activation exports the armed scalar and sealed network activation map",
+      "toString size meter activation rejects non-finite block times for the scheduled testnet gate",
+      "toString size meter activation resolves known network gate times",
+      "toString size meter activation resolves unknown and missing networks like mainnet"
+    ],
     "d8d1e52267ea606f": [
       "cross-repo sibling coverage (what this run could NOT verify) declares every sibling it lists in .ci-siblings, so the venue ships them",
       "cross-repo sibling coverage (what this run could NOT verify) reports every sibling it looked for, so the list itself cannot rot silently",
@@ -1980,6 +2151,9 @@
       "bin/pin_identity grade reports one digest mismatch naming the file when one hex char changes",
       "bin/pin_identity notGradedFields lists prose and sdk fields but never canonical"
     ],
+    "de4b7e3480b6da81": [
+      "toolkit: simulator delimiter-nesting deploy gate enforces delimiter nesting at deploy only where the indexer has armed it"
+    ],
     "e19a722d7c1969d6": [
       "Toolkit gate: meta text code-point tables isBannedMetaCodePoint allows LF (U+000A) when allowLf is true",
       "Toolkit gate: meta text code-point tables isBannedMetaCodePoint bans LF (U+000A) when allowLf is false",
@@ -1995,10 +2169,30 @@
       "MockLedger.normalizeToTick rounding mode rounds HALF-UP, not half-even, at 8 decimals",
       "MockLedger.normalizeToTick rounding mode rounds away from zero on negatives (half-up, not half-down)"
     ],
+    "e6cb10f70dd121ce": [
+      "simulator network parity default regtest and mainnet simulations follow their iter/Set and apply activation rows",
+      "simulator network parity simulate --network mainnet runs mainnet rules and prints the network",
+      "simulator network parity simulate refuses an unknown --network with exit 2"
+    ],
+    "e6db604718beb7d6": [
+      "Toolkit simulator gas settlement cap caps a mainnet swallowed-exhaustion success and preserves the raw value",
+      "Toolkit simulator gas settlement cap does not add a raw field when an armed network returns out_of_gas",
+      "Toolkit simulator gas settlement cap leaves already-bounded results unchanged",
+      "Toolkit simulator gas settlement cap uses the effective requested ceiling and ignores invalid limits"
+    ],
     "e90c2b94f20364ed": [
       "Metering per-iteration gas cost (regression pin) ForStatement charges 2x VM_COMPUTATION per iteration (body + update)",
       "Metering per-iteration gas cost (regression pin) WhileStatement charges only 1x VM_COMPUTATION per iteration (no update slot)",
       "Metering per-iteration gas cost (regression pin) a for-loop with no update expression still charges 2x per iteration"
+    ],
+    "e91e3da9806629ec": [
+      "Read-only accessor own-key gate ACCESSOR_OWN_KEY_ACTIVATION arms testnet and regtest from genesis and leaves mainnet unarmed",
+      "Read-only accessor own-key gate ACCESSOR_OWN_KEY_ACTIVATION is frozen so no caller can arm mainnet at runtime",
+      "Read-only accessor own-key gate isAccessorOwnKeyActive is off on mainnet at every block time",
+      "Read-only accessor own-key gate isAccessorOwnKeyActive is on for testnet and regtest at every block time, including a missing one",
+      "Read-only accessor own-key gate isAccessorOwnKeyActive resolves an unknown network or an inherited property name like mainnet",
+      "Read-only accessor own-key gate the gate reaches the accessor lookups answers an inherited key as absent once the gate is armed",
+      "Read-only accessor own-key gate the gate reaches the accessor lookups keeps the plain index read below the gate so replay is unchanged"
     ],
     "e926cad004ac1ee7": [
       "Emit API emit.vote version 0 (create a poll) should queue VOTE with valid poll-creation params",
@@ -2046,6 +2240,20 @@
       "vm_worker (static contract) opens no network primitive (determinism guard)",
       "vm_worker (static contract) registers a process IPC message handler"
     ],
+    "eccbd83dcb4e2869": [
+      "Toolkit authoring: authorContract harness accepts an injected gate override (deterministic, no isolate)",
+      "Toolkit authoring: authorContract harness from-solidity: captures the model differences notes on success",
+      "Toolkit authoring: authorContract harness gives up after maxRepairs and returns the last gate failure",
+      "Toolkit authoring: authorContract harness handles a reply with no code by asking again",
+      "Toolkit authoring: authorContract harness happy path: a clean first answer passes the gate in one attempt",
+      "Toolkit authoring: authorContract harness maxRepairs: 0 makes exactly one model call",
+      "Toolkit authoring: authorContract harness repair loop: a bad first answer is fixed on the second attempt",
+      "Toolkit authoring: authorContract harness repairs a model answer that omits meta, citing the consensus string",
+      "Toolkit authoring: authorContract harness reports a still-nameless contract as a gate failure after the retry budget",
+      "Toolkit authoring: authorContract harness returns a null gate when the model never returns contract code",
+      "Toolkit authoring: authorContract harness strips TypeScript before gating when the model returns TS",
+      "Toolkit authoring: authorContract harness throws when no complete function is injected"
+    ],
     "f32ad0170eee57a0": [
       "execute-time lint throws below host-fault handling rejects unchanged on mainnet",
       "execute-time lint throws below host-fault handling rejects unchanged on testnet"
@@ -2089,6 +2297,15 @@
       "readManifest contract-meta report reports metaType undefined for a function export carrying no meta",
       "readManifest contract-meta report survives a THROWING meta getter without failing the read (permissions verdicts must not move)"
     ],
+    "f820a21fba418112": [
+      "process executor snapshot send baseline an execute frame has the keys type, id, token, opts in that order",
+      "process executor snapshot send baseline both executes succeed with the attested value",
+      "process executor snapshot send baseline each execute frame carries only the acknowledged snapshot reference",
+      "process executor snapshot send baseline only the snapshot frame contains the snapshot bytes",
+      "process executor snapshot send baseline sends exactly beginBlock, snapshot, execute, execute, endBlock",
+      "process executor snapshot send baseline the snapshot frame carries the full cross-chain snapshot",
+      "process executor snapshot send baseline the snapshot keys are attestations, settled and calls in that order"
+    ],
     "fb37b152eccb9fde": [
       "Gateway (host-function surface) contract.slash accepts up to 18 fractional digits when the precision gate is on",
       "Gateway (host-function surface) contract.slash charges the emission before the delimiter check (anti-spam ordering)",
@@ -2101,41 +2318,53 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 138,
-      "titleCount": 1818,
+      "fileCount": 164,
+      "titleCount": 1987,
       "files": {
         "test/preflight.test.js": "440bdc853048b5d0",
         "test/toolkit/authoring.test.js": "651df68ac35ae890",
         "test/toolkit/authoring.test/01_prompt_construction.test.js": "30a93b723f409828",
         "test/toolkit/authoring.test/02_response_extraction.test.js": "65c7a463390eaec0",
-        "test/toolkit/authoring.test/03_author_contract_harness.test.js": "832a875ffe0e9683",
+        "test/toolkit/authoring.test/03_author_contract_harness.test.js": "eccbd83dcb4e2869",
         "test/toolkit/authoring.test/04_identity_ask.test.js": "67fdbfae2f8e81e7",
         "test/toolkit/contract_meta_gate.test.js": "47924bd9c6fcadc7",
         "test/toolkit/create_xchain_contract_cli.test.js": "c904848390cb4701",
         "test/toolkit/e2e_harness_parity.test.js": "844d67fc48903daf",
+        "test/toolkit/e2e_harness_parity.test/rest_gate.test.js": "ae965266b3e63c3e",
         "test/toolkit/gate.test.js": "dd91a79914e256c1",
         "test/toolkit/gated_strip_parity.test.js": "4b55c534f53800ea",
         "test/toolkit/index_exports.test.js": "9b023abc1dfa7113",
         "test/toolkit/meta_validation_codepoints.test.js": "e19a722d7c1969d6",
         "test/toolkit/scaffold.test.js": "955d09a4e73d8b73",
+        "test/toolkit/scaffold_deploy_gate.test.js": "ac4abe4cfa044fb8",
         "test/toolkit/simulator.test.js": "9920707ce68b0be2",
         "test/toolkit/simulator.test/01_guard_mode_snapshots.test.js": "ae04384692a773c1",
         "test/toolkit/simulator.test/02_read_surface_scope.test.js": "5e4f2d45625bbb04",
         "test/toolkit/simulator.test/03_deploy_gate_manifest_leg.test.js": "19e1675f1374fb8b",
         "test/toolkit/simulator.test/04_stake_exact_math.test.js": "b6f7151655d05616",
         "test/toolkit/simulator.test/05_deploy_constructor_parity.test.js": "eb2eece9f0ff31be",
+        "test/toolkit/simulator.test/06_contract_snapshot_scope.test.js": "489040c8c55a43cc",
+        "test/toolkit/simulator.test/07_wire_params_parity.test.js": "532312351043b36c",
+        "test/toolkit/simulator.test/08_stake_shape_gate.test.js": "3fe76114437b4d25",
+        "test/toolkit/simulator.test/09_proto_state.test.js": "1abaf55dc1fa2298",
+        "test/toolkit/simulator.test/10_xcall_callback_ceiling.test.js": "19d797097008c817",
+        "test/toolkit/simulator.test/11_provider_deadlines.test.js": "5ccef837b1ec0694",
+        "test/toolkit/simulator.test/12_subprocess_crosschain_seeding.test.js": "38b074e5ba3b53cd",
         "test/toolkit/simulator_block_height.test.js": "6d15fb03288e2bb3",
         "test/toolkit/simulator_block_time.test.js": "329cb3b9c707501f",
+        "test/toolkit/simulator_gas_settlement_cap.test.js": "e6db604718beb7d6",
         "test/toolkit/simulator_height_gates.test.js": "8d56a443eae4f5c6",
+        "test/toolkit/simulator_nesting_depth_gate.test.js": "de4b7e3480b6da81",
         "test/toolkit/simulator_network_block_time.test.js": "4e4ba7bbcb9c6eb0",
-        "test/toolkit/simulator_network_parity.test.js": "2503ff852ed6c54e",
+        "test/toolkit/simulator_network_parity.test.js": "e6cb10f70dd121ce",
         "test/toolkit/simulator_optional_chain_gate.test.js": "52b3b66adadaefa1",
         "test/toolkit/transpile.test.js": "be0f159f6ba7cc35",
+        "test/unit/bench/snapshot_send_bench.test.js": "82528e883a54d993",
         "test/unit/consensus/consensus_runtime.test.js": "ad92589aa01fc0d1",
         "test/unit/consensus/consensus_wall_time.test.js": "4187b661120eb61e",
         "test/unit/consensus/engines_node_ceiling.test.js": "59694c41272df7c3",
         "test/unit/consensus/protocol_constants.test.js": "1c95acafc549c68d",
-        "test/unit/consensus/wall_clock_probe_network_gates.test.js": "ba89d94f4239e18c",
+        "test/unit/consensus/wall_clock_probe_network_gates.test.js": "d335510c3c4fc8ba",
         "test/unit/fuzz/differential_legs.test.js": "bb5f9e144115a926",
         "test/unit/gateway/attestation_envelope_drift.test.js": "1aee4eb799a32dbe",
         "test/unit/gateway/call_limits_parity.test.js": "46fa5a5c1c5a31d8",
@@ -2160,12 +2389,13 @@
         "test/unit/index/block_lifecycle.test.js": "1891b0de3d68114b",
         "test/unit/index/error_results.test.js": "34e545469cbeaa6a",
         "test/unit/index/string_result_meter.test.js": "d1d6d33a3962018e",
-        "test/unit/index/tostring_size_meter.test.js": "2a98eb9becf717a0",
+        "test/unit/index/tostring_size_meter.test.js": "d7d882fae7b6052c",
         "test/unit/lint/banned_with/lint_banned_with.test.js": "b7132166e24356d9",
         "test/unit/lint/banned_with/lint_banned_with_threading.test.js": "b88631b2878d99d7",
         "test/unit/lint/destructure/destructure_rules.test.js": "9737d66ce32e0ced",
         "test/unit/lint/destructure/heights.test.js": "34062e6f0221631e",
         "test/unit/lint/destructure/threading.test.js": "5ce9047e4e761aad",
+        "test/unit/lint/exec_lint/exec_lint_option_keyset.test.js": "b19de13fcf843013",
         "test/unit/lint/exec_lint_enforcement.test.js": "9ab1ccd76ac98e6c",
         "test/unit/lint/lint_banned_rest.test.js": "b849980efd278759",
         "test/unit/lint/lint_banned_with_heights.test.js": "27c147e416a865eb",
@@ -2181,13 +2411,14 @@
         "test/unit/lint/lint_optional_chain_legacy.test.js": "f4edfd35f3739b14",
         "test/unit/lint/lint_optional_chain_math_leg_legacy.test.js": "2b86dc85657ecc2c",
         "test/unit/lint/lint_optional_chain_threading.test.js": "c32c0aef0f4ff518",
-        "test/unit/lint/lint_parity.test.js": "3729d659506d7954",
+        "test/unit/lint/lint_parity.test.js": "63c347df701104a3",
         "test/unit/lint/lint_shared_rules.test.js": "c77bd66dbb559a2d",
         "test/unit/lint/nesting_depth/lint_nesting_depth.test.js": "c8869fae12206e25",
         "test/unit/lint/optional_chain_active_corpus_shape.test.js": "d18c621a06a2df14",
         "test/unit/lint/syntax.test.js": "2edebd9abdfa3bff",
         "test/unit/lint/syntax_depth/heights.test.js": "f79e3b60a2c1fe64",
         "test/unit/lint/syntax_depth/lint_syntax_depth.test.js": "3f955b81d2812a2e",
+        "test/unit/lint/syntax_depth/regex_group_depth.test.js": "d7c7c48765bb7da4",
         "test/unit/lint/syntax_optional_chain_forward.test.js": "705a7cd475ac0261",
         "test/unit/math/errors.test.js": "6a3580da0a46a632",
         "test/unit/math/math.test.js": "1ec905aa9509bdfe",
@@ -2215,6 +2446,12 @@
         "test/unit/metering/metering.test/08_deep_binary_expression_gas_injection.test.js": "a40f840d31d4d160",
         "test/unit/metering/native_builtin_meter.test.js": "cb2b05ca3d62e47d",
         "test/unit/metering/native_stack_metering.test.js": "599cc8ec812936ac",
+        "test/unit/metering/string_builtin_wall_clock.test.js": "1faf11f9adf88892",
+        "test/unit/process_executor_snapshot_accessors.test.js": "b9eb8d08efebc271",
+        "test/unit/process_executor_snapshot_ack.test.js": "002d9e92255f294f",
+        "test/unit/process_executor_snapshot_mismatch.test.js": "5983d8ea241ff215",
+        "test/unit/repo_guards/differential_fuzz_triggers.test.js": "c983ed6383f5440b",
+        "test/unit/repo_guards/no_root_self_link.test.js": "2cef3ddaeb7ecb80",
         "test/unit/repo_guards/sibling_checkout.test.js": "595bbb01e039e4ad",
         "test/unit/repo_guards/sibling_helper_adoption.test.js": "b3a3184e425614a6",
         "test/unit/runtime/classify_error_corroboration.test.js": "087d5dfc0b55292e",
@@ -2224,11 +2461,14 @@
         "test/unit/runtime/exec_lint_host_setup_step.test.js": "7069905b8e8054ae",
         "test/unit/runtime/exec_lint_throw_below_gate.test.js": "f32ad0170eee57a0",
         "test/unit/runtime/execution_mode.test.js": "ea57dc2e64912b2d",
-        "test/unit/runtime/limits_backfill.test.js": "70dbb6a827939de4",
+        "test/unit/runtime/gas_schedule_construction.test.js": "964e8f48bd4e4cdf",
+        "test/unit/runtime/limits_backfill.test.js": "2a821bc2243b9531",
         "test/unit/runtime/native_stack_overflow_recognition.test.js": "5ac78cf7be50b991",
         "test/unit/runtime/process_executor_replies.test.js": "68b552a5036df703",
+        "test/unit/runtime/process_executor_snapshot_send_baseline.test.js": "f820a21fba418112",
         "test/unit/runtime/prototype_method_descriptors.test.js": "9a50a9f71381e849",
         "test/unit/runtime/read_manifest.test.js": "6fd03d7e8ef88554",
+        "test/unit/runtime/regtest_genesis_height_gate.test.js": "276d2fe69b046f8b",
         "test/unit/runtime/resource_fault_signal.test.js": "595261b4befbcd4e",
         "test/unit/runtime/resource_fault_signal_heights.test.js": "1018532d78b56a94",
         "test/unit/runtime/wrapper_control_bindings.test.js": "9580326e21a45485",
@@ -2237,11 +2477,14 @@
         "test/unit/sandbox/bigint_surface_strip_threading.test.js": "c715f5204c8902d3",
         "test/unit/sandbox/isolate.test.js": "0c150e6761755a4f",
         "test/unit/sandbox/sandbox.test.js": "9a6638760ddfe268",
+        "test/unit/sandbox/strip_neuter_fail_closed.test.js": "6d08e3bac910480a",
         "test/unit/sandbox/vm_worker.test.js": "ec8dfc7579bdbfec",
-        "test/unit/security/configuration/dependency_advisories.test.js": "0f2abe37f99c5a17",
+        "test/unit/security/configuration/dependency_advisories.test.js": "02400528033dedc2",
         "test/unit/state/collector.test.js": "ca27577a03df8a4d",
+        "test/unit/state/readonly_accessor_own_key_gate.test.js": "e91e3da9806629ec",
         "test/unit/state/readonly_accessors.test.js": "d2a626a18d581197",
-        "test/unit/state/state.test.js": "c840d7d010371955"
+        "test/unit/state/state.test.js": "c840d7d010371955",
+        "test/unit/state/state_key_column_bound.test.js": "c57ae8eeb90a4c3c"
       }
     }
   }

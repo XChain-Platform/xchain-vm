@@ -53,13 +53,13 @@ const BINARY_ALLOC_GATE_BLOCK_TIME = 1786060800;
 // gas-identical on both sides of the flag day.
 //
 // Keep the scalar mainnet literal for existing consumers that pin or parse it.
-const JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME = 9999999999;
+const JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME = 0;
 
-// Mainnet stays unarmed, testnet arms at block time 1791061097 (2026-10-03 20:58:17 UTC)
-// and regtest exercises the rule from genesis.
+// Mainnet and regtest exercise the rule from genesis; testnet arms at block time
+// 1791061097 (2026-10-03 20:58:17 UTC).
 // Resolve unknown or missing networks like mainnet to retain replay-safe behaviour.
 const JSON_STRINGIFY_HOOK_ACTIVATION = Object.seal({
-    mainnet: JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME,
+    mainnet: 0,
     testnet: 1791061097,
     regtest: 0,
 });
@@ -238,7 +238,7 @@ function isRestPatternMeterActive(network, blockTime) {
 // (null leaves it unarmed, 0 runs it from genesis); the published Flag-Day Values page
 // carries each network's current status. Unknown or missing networks resolve like mainnet.
 const ITER_SET_METER_ACTIVATION = Object.seal({
-    mainnet: null,
+    mainnet: 0,
     testnet: 1791804379,
     regtest: 0,
 });
@@ -257,7 +257,7 @@ function isIterSetMeterActive(network, blockTime) {
 // from genesis); unknown or missing networks resolve like mainnet. The indexer twin is the
 // STATE_KEY_STORABLE registry row.
 const STATE_KEY_STORABLE_ACTIVATION = Object.seal({
-    mainnet: null,
+    mainnet: 0,
     testnet: 1794873600,
     regtest: 0,
 });
