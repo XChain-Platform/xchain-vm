@@ -51,34 +51,38 @@ const FAMILIES = {
 };
 
 // Gas the legacy tree (the parent commit, no per-element charge) reports for the same
-// bodies at N = 100, on mainnet and on regtest. Pinned so the unarmed path is proven to
+// bodies at N = 100, on pre-arm testnet and on regtest. Pinned so the unarmed path is proven to
 // be the legacy path, not merely equal to itself.
 const LEGACY_GAS = {
-    'iterator map + some (native callbacks)': { mainnet: 108, regtest: 111 },
-    'iterator filter (native callback)': { mainnet: 107, regtest: 110 },
-    'iterator take + some': { mainnet: 108, regtest: 111 },
-    'iterator drop + some': { mainnet: 108, regtest: 111 },
-    'iterator reduce (native callback)': { mainnet: 108, regtest: 111 },
-    'iterator every / find / forEach': { mainnet: 112, regtest: 115 },
-    'iterator flatMap + some': { mainnet: 112, regtest: 115 },
-    'Set union, set-like argument': { mainnet: 311, regtest: 314 },
-    'Set intersection, set-like argument': { mainnet: 308, regtest: 311 },
-    'Set difference, set-like argument': { mainnet: 308, regtest: 311 },
-    'Set symmetricDifference, set-like argument': { mainnet: 311, regtest: 314 },
-    'Set isDisjointFrom, set-like argument': { mainnet: 309, regtest: 312 },
-    'Set isSupersetOf, set-like argument': { mainnet: 408, regtest: 611 },
-    'String.raw empty segments': { mainnet: 105, regtest: 108 },
-    'object rest below 256 keys': { mainnet: 53, regtest: 56 },
-    'object spread below 256 keys': { mainnet: 53, regtest: 56 },
+    'iterator map + some (native callbacks)': { testnet: 108, regtest: 111 },
+    'iterator filter (native callback)': { testnet: 107, regtest: 110 },
+    'iterator take + some': { testnet: 108, regtest: 111 },
+    'iterator drop + some': { testnet: 108, regtest: 111 },
+    'iterator reduce (native callback)': { testnet: 108, regtest: 111 },
+    'iterator every / find / forEach': { testnet: 112, regtest: 115 },
+    'iterator flatMap + some': { testnet: 112, regtest: 115 },
+    'Set union, set-like argument': { testnet: 311, regtest: 314 },
+    'Set intersection, set-like argument': { testnet: 308, regtest: 311 },
+    'Set difference, set-like argument': { testnet: 308, regtest: 311 },
+    'Set symmetricDifference, set-like argument': { testnet: 311, regtest: 314 },
+    'Set isDisjointFrom, set-like argument': { testnet: 309, regtest: 312 },
+    'Set isSupersetOf, set-like argument': { testnet: 508, regtest: 611 },
+    'String.raw empty segments': { testnet: 105, regtest: 108 },
+    'object rest below 256 keys': { testnet: 53, regtest: 56 },
+    'object spread below 256 keys': { testnet: 53, regtest: 56 },
 };
 
-async function run(body, network) {
+async function run(body, network, blockContext = LATE) {
     const vm = createVM({ gasCeiling: 10000000, maxCpuTimeMs: 30000 });
     vm.beginBlock();
     try {
-        return await execute(vm, wrap(body), { method: 'default', network, blockContext: LATE });
+        return await execute(vm, wrap(body), { method: 'default', network, blockContext });
     } finally { if (vm.endBlock) vm.endBlock(); }
 }
+// The bare-natives reference: testnet one second before its iterator/Set meter instant,
+// which precedes its per-element instant, so neither wrapper is installed there.
+const runLegacy = (body) => run(body, 'testnet',
+    { ...LATE, timestamp: XChainVM.ITER_SET_METER_ACTIVATION.testnet - 1 });
 // Runs the body on regtest with only this gate switched off; every other regtest
 // gate stays as it is, so a gas difference belongs to this gate alone.
 async function runOff(body) {
@@ -95,15 +99,15 @@ async function pair(body) {
     return { on, off, delta: on.gasUsed - off.gasUsed };
 }
 
-// One family: armed gas grows exactly linearly with N; unarmed gas matches mainnet's result
+// One family: armed gas grows exactly linearly with N; unarmed gas matches the legacy result
 // and, where pinned, the legacy tree's gas.
 async function checkFamily(name, build, perElement) {
     const deltas = [];
     for (const n of SIZES) {
         const { on, off, delta } = await pair(build(n));
-        const mainnet = await run(build(n), 'mainnet');
-        assert.strictEqual(mainnet.success, true, mainnet.error);
-        assert.strictEqual(mainnet.returnValue, off.returnValue);
+        const legacy = await runLegacy(build(n));
+        assert.strictEqual(legacy.success, true, legacy.error);
+        assert.strictEqual(legacy.returnValue, off.returnValue);
         deltas.push(delta);
         assert.ok(delta >= perElement * n, `N=${n}: armed ${on.gasUsed}, unarmed ${off.gasUsed}`);
     }
@@ -111,8 +115,8 @@ async function checkFamily(name, build, perElement) {
     assert.strictEqual(deltas[2] - deltas[1], 2 * (deltas[1] - deltas[0]), `deltas ${deltas}`);
     if (LEGACY_GAS[name]) {
         const off = await runOff(build(100));
-        const mainnet = await run(build(100), 'mainnet');
-        assert.deepStrictEqual({ mainnet: mainnet.gasUsed, regtest: off.gasUsed }, LEGACY_GAS[name]);
+        const legacy = await runLegacy(build(100));
+        assert.deepStrictEqual({ testnet: legacy.gasUsed, regtest: off.gasUsed }, LEGACY_GAS[name]);
     }
 }
 
@@ -186,15 +190,15 @@ async function checkFamily(name, build, perElement) {
 });
 
 // Runs the body armed and unarmed on regtest and requires identical status, error and result.
-// mainnet runs the bare natives, so it is the reference for read order and errors. The
+// pre-arm testnet runs the bare natives, so it is the reference for read order and errors. The
 // unarmed regtest run is compared too unless the legacy testnet/regtest Set wrapper is
 // involved: that wrapper reads a set-like argument's size a second time, which the armed
 // path does not. A receiver of a regtest-wrapped collection class names itself differently
-// on mainnet, where that wrapper is off, so those cases compare to unarmed regtest only.
+// on pre-arm testnet, where that wrapper is off, so those cases compare to unarmed regtest only.
 async function both(body, opts) {
     const on = await run(body, 'regtest');
     const refs = [];
-    if (!(opts && opts.unarmedOnly)) refs.push(['mainnet', await run(body, 'mainnet')]);
+    if (!(opts && opts.unarmedOnly)) refs.push(['pre-arm testnet', await runLegacy(body)]);
     if (!(opts && opts.nativeOnly)) refs.push(['unarmed regtest', await runOff(body)]);
     for (const [label, ref] of refs) {
         assert.strictEqual(on.success, ref.success, `armed ${on.error} / ${label} ${ref.error}`);

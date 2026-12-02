@@ -69,10 +69,16 @@ const EXPECTED = JSON.stringify('9:0,0,0,1,1,10,10,2,2,3,3,3,4,4,5,5,6,6,7,7,7,8
         const vm = createVM();
         vm.beginBlock();
         assert.strictEqual(vm._harnessCachedData, null, 'harness cache must start empty');
-        await execute(vm, CODE, { contractIndex: 7 });
+        // Testnet below every harness rule's arm compiles the unarmed harness.
+        const preArm = { height: 156907, timestamp: 1790000000, hash: 'h' };
+        await execute(vm, CODE, { contractIndex: 7, network: 'testnet', blockContext: preArm });
         assert.ok(vm._harnessCachedData, 'harness cache must populate after the first execute (was dead)');
         assert.ok(vm._blockCache && vm._blockCache.size > 0,
             'per-block contract cache must hold at least one entry (was dead)');
+        // Mainnet arms harness rules, so its execution fills the armed harness cache instead.
+        await execute(vm, CODE, { contractIndex: 7, network: 'mainnet' });
+        assert.strictEqual(vm._armedHarnessCache.size, 1, 'armed harness cache must hold the mainnet mask');
+        assert.ok([...vm._armedHarnessCache.values()][0], 'armed harness cache data must populate (was dead)');
         vm.endBlock();
         assert.strictEqual(vm._blockCache, null, 'endBlock clears the per-block cache');
     });

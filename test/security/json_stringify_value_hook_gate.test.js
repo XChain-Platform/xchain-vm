@@ -34,12 +34,15 @@ const assert = require('assert');
 const { createVM, execute, XChainVM } = require('../fuzz/helpers/harness.js');
 
 const BINARY_ALLOC_GATE = (XChainVM && XChainVM.BINARY_ALLOC_GATE_BLOCK_TIME) || 1786060800;
-// Use the dedicated hook-gate export when it exists; fall back to the F-NR
-// guard's own activation gate (BINARY_ALLOC_GATE_BLOCK_TIME) otherwise, since
-// that is what currently arms __guardNativeDepth (__nrGuardOn).
+// Mainnet runs the hook rule from genesis, but the hook resolution rides the F-NR
+// native-depth guard (__nrGuardOn), which arms at BINARY_ALLOC_GATE_BLOCK_TIME, so
+// mainnet probes run at the later of the two instants.
 const HOOK_GATE = (XChainVM && typeof XChainVM.JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME === 'number')
-    ? XChainVM.JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME
+    ? Math.max(XChainVM.JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME, BINARY_ALLOC_GATE)
     : BINARY_ALLOC_GATE;
+// Testnet arms the hook rule at its own instant, after the native-depth guard, so the
+// gate crossing and the legacy hook-bearing outcome are measured there.
+const TESTNET_HOOK_GATE = (XChainVM && XChainVM.JSON_STRINGIFY_HOOK_ACTIVATION.testnet) || 1791061097;
 const DEPTH_LIMIT = (XChainVM && XChainVM.MAX_STACK_DEPTH_MUSL) || 256;
 
 const OUT_OF_STACK = 'out_of_stack: maximum call depth exceeded';
@@ -128,8 +131,8 @@ async function assertRegtestGenesisGate() {
     assert.strictEqual(XChainVM.jsonStringifyHookGateTime('regtest'), 0,
         'regtest must resolve to an active-since-genesis hook gate');
     const t = BINARY_ALLOC_GATE + 1;
-    assert.ok(t < XChainVM.JSON_STRINGIFY_HOOK_ACTIVATION.mainnet,
-        'regtest probe must remain below the mainnet hook gate');
+    assert.ok(t < XChainVM.JSON_STRINGIFY_HOOK_ACTIVATION.testnet,
+        'regtest probe must remain below the testnet hook gate');
     const r = await run(VALUE_HOOK_SPINE, t, 'regtest');
     assert.strictEqual(r.success, false,
         `regtest gate zero must be active above the binary-allocation gate; got ${r.returnValue}`);
@@ -139,18 +142,20 @@ async function assertRegtestGenesisGate() {
 async function assertNetworkGateIsolation() {
     const activation = XChainVM.JSON_STRINGIFY_HOOK_ACTIVATION;
     const original = activation.testnet;
-    const t = activation.mainnet - 1;
+    const t = BINARY_ALLOC_GATE + 1;
     assert.ok(t >= BINARY_ALLOC_GATE, 'isolation timestamp must arm the native-depth prerequisite');
-    assert.ok(t < activation.mainnet, 'isolation timestamp must precede mainnet activation');
+    assert.strictEqual(activation.mainnet, 0, 'mainnet runs the hook rule from genesis');
     try {
-        activation.testnet = t;
+        // Raise testnet's threshold one second past the probe: mainnet faults at its
+        // genesis gate while testnet keeps the legacy outcome below its own threshold.
+        activation.testnet = t + 1;
         const testnet = await run(VALUE_HOOK_SPINE, t, 'testnet');
         const mainnet = await run(VALUE_HOOK_SPINE, t, 'mainnet');
-        assert.strictEqual(testnet.success, false,
-            `testnet must activate at its own threshold; got ${testnet.returnValue}`);
-        assert.strictEqual(testnet.error, OUT_OF_STACK);
-        assert.strictEqual(mainnet.success, true,
-            `mainnet must remain below its own threshold; got ${mainnet.error}`);
+        assert.strictEqual(mainnet.success, false,
+            `mainnet must be active from its genesis gate; got ${mainnet.returnValue}`);
+        assert.strictEqual(mainnet.error, OUT_OF_STACK);
+        assert.strictEqual(testnet.success, true,
+            `testnet must remain below its own threshold; got ${testnet.error}`);
     } finally {
         activation.testnet = original;
     }
@@ -163,8 +168,8 @@ function registerGateTests() {
         const code = `module.exports = function(xchain) {
             return JSON.stringify({ a: [1, { b: 'value' }], c: true });
         };`;
-        const before = await run(code, HOOK_GATE - 1);
-        const after = await run(code, HOOK_GATE);
+        const before = await run(code, TESTNET_HOOK_GATE - 1, 'testnet');
+        const after = await run(code, TESTNET_HOOK_GATE, 'testnet');
         assert.strictEqual(before.success, true);
         assert.strictEqual(after.success, true);
         assert.strictEqual(after.returnValue, before.returnValue, 'serialized bytes must not move at the gate');
@@ -177,14 +182,14 @@ function registerGateTests() {
             var wrapped = { toJSON: function() { return spine; } };
             return JSON.stringify(wrapped);
         };`;
-        const r = await run(code, HOOK_GATE - 1);
+        const r = await run(code, TESTNET_HOOK_GATE - 1, 'testnet');
         assert.strictEqual(r.success, true,
             `the pre-gate value hook must keep the legacy successful outcome; got ${r.error}`);
     });
 
     it('activates regtest gate zero once the native-depth prerequisite is active',
         assertRegtestGenesisGate);
-    it('keeps mainnet inactive when a testnet threshold activates at the same time',
+    it('keeps testnet inactive below its own threshold while mainnet is active from genesis',
         assertNetworkGateIsolation);
 
     describe('direct spine', registerDirectSpineTests);

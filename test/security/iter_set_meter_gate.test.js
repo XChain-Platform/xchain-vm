@@ -71,7 +71,11 @@ function registerSwallowedExhaustionTest() {
     afterEach(function () { if (vm && vm.endBlock) vm.endBlock(); });
 
     const on = (code, extra) => execute(vm, wrap(code), { method: 'default', network: 'regtest', blockContext: LATE, ...extra });
-    const off = (code, extra) => execute(vm, wrap(code), { method: 'default', network: 'mainnet', blockContext: LATE, ...extra });
+    // Legacy reference: testnet one second before its iterator/Set and apply-length meter
+    // instants, where neither rule is armed (mainnet runs both from genesis).
+    const legacyBlock = () => ({ ...LATE, timestamp: Math.min(XChainVM.ITER_SET_METER_ACTIVATION.testnet,
+        XChainVM.APPLY_LENGTH_METER_ACTIVATION.testnet) - 1 });
+    const off = (code, extra) => execute(vm, wrap(code), { method: 'default', network: 'testnet', blockContext: legacyBlock(), ...extra });
 
     for (const id of Object.keys(VECTORS)) {
         it(`${id}: a hostile loop ends in out_of_gas well under the wall`, async function () {
@@ -110,20 +114,22 @@ function registerSwallowedExhaustionTest() {
         }
     });
 
-    it('mainnet, unknown and pre-arm testnet blocks are unarmed: a single call costs the legacy flat charge', async function () {
+    it('unknown networks and pre-arm testnet blocks are unarmed: a single call costs the legacy flat charge; mainnet meters', async function () {
         const body = `${ARR}a.values().toArray();return 1;`;
         const armed = await on(body);
         // One second before the armed testnet instant still runs the legacy rule.
         const early = { ...LATE, timestamp: XChainVM.ITER_SET_METER_ACTIVATION.testnet - 1 };
         const gas = {};
-        for (const network of ['mainnet', 'testnet', undefined, 'unknown']) {
+        for (const network of ['testnet', undefined, 'unknown']) {
             const blockContext = network === 'testnet' ? early : LATE;
             const r = await execute(vm, wrap(body), { method: 'default', network, blockContext });
             gas[String(network)] = r.gasUsed;
             assert.ok(armed.gasUsed >= r.gasUsed + K - 10, String(network));
         }
-        assert.strictEqual(gas.mainnet, gas.testnet);
         assert.strictEqual(gas.undefined, gas.unknown);
+        const mainnet = await execute(vm, wrap(body), { method: 'default', network: 'mainnet', blockContext: LATE });
+        assert.ok(mainnet.gasUsed >= gas.testnet + K - 10,
+            `mainnet runs the meter from genesis: ${mainnet.gasUsed} vs ${gas.testnet}`);
         const armedTestnet = await execute(vm, wrap(body), { method: 'default', network: 'testnet', blockContext: LATE });
         assert.strictEqual(armedTestnet.gasUsed, armed.gasUsed, 'testnet past its armed instant meters like regtest');
     });

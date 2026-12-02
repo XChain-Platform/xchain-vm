@@ -33,22 +33,26 @@ function registerGateIsolationTest(run) {
     it('disarming the shared apply and sparse-callback gate does not disarm iterator metering', async function () {
         const activation = runtime.APPLY_LENGTH_METER_ACTIVATION;
         const saved = activation.regtest;
+        // The legacy reference is testnet one second before both its apply-length and
+        // iterator/Set meter instants, where neither rule is armed yet.
+        const legacy = { blockContext: { ...LATE, timestamp: Math.min(activation.testnet,
+            runtime.ITER_SET_METER_ACTIVATION.testnet) - 1 } };
         activation.regtest = null;
         try {
             const applyBody = `${APPLY_ARR}Math.max.apply(null,a);return 1;`;
             const sparseBody = `var a=new Array(${K});a.some(function(){return false;});return 1;`;
             const iterBody = `${ARR}a.values().toArray();return 1;`;
             const applyRegtest = await run(applyBody, 'regtest');
-            const applyMainnet = await run(applyBody, 'mainnet');
+            const applyLegacy = await run(applyBody, 'testnet', legacy);
             const sparseRegtest = await run(sparseBody, 'regtest');
-            const sparseMainnet = await run(sparseBody, 'mainnet');
+            const sparseLegacy = await run(sparseBody, 'testnet', legacy);
             const iterRegtest = await run(iterBody, 'regtest', { gasCeiling: undefined });
-            const iterMainnet = await run(iterBody, 'mainnet');
-            assert.strictEqual(applyRegtest.gasUsed, applyMainnet.gasUsed,
+            const iterLegacy = await run(iterBody, 'testnet', legacy);
+            assert.strictEqual(applyRegtest.gasUsed, applyLegacy.gasUsed,
                 'apply must follow its own disabled gate');
-            assert.strictEqual(sparseRegtest.gasUsed, sparseMainnet.gasUsed,
+            assert.strictEqual(sparseRegtest.gasUsed, sparseLegacy.gasUsed,
                 'sparse callbacks must follow the shared disabled gate');
-            assert.ok(iterRegtest.gasUsed >= iterMainnet.gasUsed + K - 10,
+            assert.ok(iterRegtest.gasUsed >= iterLegacy.gasUsed + K - 10,
                 'iterator metering must remain controlled by ITER_SET_METER');
         } finally {
             activation.regtest = saved;
