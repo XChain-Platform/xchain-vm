@@ -85,6 +85,20 @@ async function assertParallelIsolation() {
     assert.deepStrictEqual(observed.map((o) => o.stripBigIntSurface).sort(), [false, true]);
 }
 
+async function assertMainnetArmedDecision() {
+    const { result, observed } = await executeWithStripOptions({
+        code: "module.exports = function(){ return typeof BigInt64Array; };",
+        state: {}, method: 'default', params: [], caller: 'bc1qcaller',
+        contractAddress: ADDRESS, contractIndex: 1, txHash: 'a'.repeat(64),
+        blockContext: CONTEXT, network: 'mainnet'
+    });
+
+    assert.strictEqual(result.success, true, result.error);
+    assert.strictEqual(result.returnValue, '"undefined"');
+    assert.strictEqual(observed.length, 1);
+    assert.strictEqual(observed[0].stripBigIntSurface, true);
+}
+
 function assertPinnedSdkVendorParity() {
     const entry = identityPin.files['src/stripped-globals.js'];
     assert.match(entry.sdkCommit, /^[0-9a-f]{40}$/);
@@ -117,19 +131,7 @@ describe('BigInt surface strip execute threading', function () {
         assert.strictEqual(observed[0].stripBigIntSurface, false);
     });
 
-    it('passes the armed map decision on mainnet from genesis', async function () {
-        const { result, observed } = await executeWithStripOptions({
-            code: "module.exports = function(){ return typeof BigInt64Array; };",
-            state: {}, method: 'default', params: [], caller: 'bc1qcaller',
-            contractAddress: ADDRESS, contractIndex: 1, txHash: 'a'.repeat(64),
-            blockContext: CONTEXT, network: 'mainnet'
-        });
-
-        assert.strictEqual(result.success, true, result.error);
-        assert.strictEqual(result.returnValue, '"undefined"');
-        assert.strictEqual(observed.length, 1);
-        assert.strictEqual(observed[0].stripBigIntSurface, true);
-    });
+    it('passes the armed map decision on mainnet from genesis', assertMainnetArmedDecision);
 
     it('strips the surface on regtest from genesis', async function () {
         const { result, observed } = await executeWithStripOptions({

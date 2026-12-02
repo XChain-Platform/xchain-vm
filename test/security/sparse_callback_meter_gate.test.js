@@ -24,8 +24,6 @@ const harnessPart5 = require('../../src/index/runtime/harness_part_5.js');
 const K = 100000;
 const WALL_MS = 30000;
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
-// Legacy reference: testnet one second before its apply-length instant (mainnet runs the
-// shared apply and sparse-callback meter from genesis).
 const preArm = (extra) => ({ ...extra, blockContext: { ...LATE, timestamp: runtime.APPLY_LENGTH_METER_ACTIVATION.testnet - 1 } });
 const wrap = (body) => `module.exports = function(xchain) { ${body} };`;
 const METHODS = [
@@ -105,19 +103,16 @@ function registerSparseScanCases(run) {
 function registerNetworkCases(run) {
     it('leaves the legacy flat charge on unknown and pre-arm testnet blocks and meters mainnet from genesis', async function () {
         const body = `var a=new Array(${K});a.some(function(){return false;});return 1;`;
-        const gas = {}, early = { ...LATE, timestamp: runtime.APPLY_LENGTH_METER_ACTIVATION.testnet - 1 };
-        for (const network of ['testnet', undefined, 'unknown']) {
-            const r = await run(body, network, { gasCeiling: undefined, ...(network === 'testnet' && { blockContext: early }) });
+        const gas = {};
+        for (const network of ['testnet', undefined, 'unknown', 'mainnet']) {
+            const r = await run(body, network, network === 'testnet' ? preArm({ gasCeiling: undefined }) : { gasCeiling: undefined });
             assert.strictEqual(r.success, true, `${network}: ${r.error}`);
             gas[String(network)] = r.gasUsed;
         }
         assert.strictEqual(gas.undefined, gas.unknown);
-        const mainnet = await run(body, 'mainnet', { gasCeiling: undefined });
-        assert.strictEqual(mainnet.success, true, mainnet.error);
-        assert.ok(mainnet.gasUsed >= gas.testnet + K - 10, `mainnet ${mainnet.gasUsed} vs ${gas.testnet}`);
+        assert.ok(gas.mainnet >= gas.testnet + K - 10, `mainnet ${gas.mainnet} vs ${gas.testnet}`);
     });
 }
-
 async function verifyFailedProbeCases(run) {
     for (const [receiver, setup, expected] of FAILED_PROBE_RECEIVERS) {
         for (const [method, args] of METHODS) {

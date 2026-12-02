@@ -70,14 +70,9 @@ describe('consensus parameters are frozen (track 8 guard)', function () {
         assert.deepStrictEqual(vm.APPLY_LENGTH_METER_ACTIVATION,
             { mainnet: 0, testnet: armed, regtest: 0 });
         assert.ok(Object.isSealed(vm.APPLY_LENGTH_METER_ACTIVATION));
-        assert.strictEqual(vm.isApplyLengthMeterActive('regtest', 0), true);
-        assert.strictEqual(vm.isApplyLengthMeterActive('mainnet', 0), true);
-        assert.strictEqual(vm.isApplyLengthMeterActive('mainnet', 4102444800), true);
-        for (const network of ['unknown', undefined]) {
-            assert.strictEqual(vm.isApplyLengthMeterActive(network, 4102444800), false);
-        }
-        assert.strictEqual(vm.isApplyLengthMeterActive('testnet', 1), false);
-        assert.strictEqual(vm.isApplyLengthMeterActive('testnet', armed), true);
+        for (const [network, t, on] of [['regtest', 0, true], ['mainnet', 0, true], ['mainnet', 4102444800, true],
+            ['unknown', 4102444800, false], [undefined, 4102444800, false], ['testnet', 1, false], ['testnet', armed, true]])
+            assert.strictEqual(vm.isApplyLengthMeterActive(network, t), on, `${network}@${t}`);
         assert.deepStrictEqual([vm.TOSTRING_SIZE_METER_GATE_BLOCK_TIME, Object.isSealed(vm.TOSTRING_SIZE_METER_ACTIVATION), vm.TOSTRING_SIZE_METER_ACTIVATION,
             vm.toStringSizeMeterGateTime('unknown'), vm.isToStringSizeMeterActive('regtest', 0), vm.isToStringSizeMeterActive('mainnet', 4000000000)],
             [0, true, { mainnet: 0, testnet: sizeArmed, regtest: 0 }, 0, true, true]);

@@ -57,6 +57,16 @@ async function deployAndCall(sim, code, opts) {
     return sim.call(dep.contractIndex, 'default', [], opts);
 }
 
+async function mainnetFailsSwallowedExhaustion() {
+    const sim = new ContractSimulator({ network: 'mainnet', gasCeiling: 5000 });
+    try {
+        const result = await deployAndCall(sim, SWALLOWED);
+        assert.strictEqual(result.success, false);
+        assert.match(result.error, /^out_of_gas:/, result.error);
+        assert.strictEqual(result.gasUsed, 5000);
+    } finally { await sim.close(); }
+}
+
 (ContractSimulator ? describe : describe.skip)('Toolkit simulator gas settlement cap', function() {
     this.timeout(30000);
 
@@ -70,15 +80,7 @@ async function deployAndCall(sim, code, opts) {
         } finally { await sim.close(); }
     });
 
-    it('fails a mainnet swallowed exhaustion out_of_gas at the ceiling', async function() {
-        const sim = new ContractSimulator({ network: 'mainnet', gasCeiling: 5000 });
-        try {
-            const result = await deployAndCall(sim, SWALLOWED);
-            assert.strictEqual(result.success, false);
-            assert.match(result.error, /^out_of_gas:/, result.error);
-            assert.strictEqual(result.gasUsed, 5000);
-        } finally { await sim.close(); }
-    });
+    it('fails a mainnet swallowed exhaustion out_of_gas at the ceiling', mainnetFailsSwallowedExhaustion);
 
     it('uses the effective requested ceiling and ignores invalid limits', async function() {
         const sim = legacySim();
