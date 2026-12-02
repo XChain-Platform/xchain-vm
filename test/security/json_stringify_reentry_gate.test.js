@@ -37,11 +37,15 @@ const PRE_ARM_TESTNET = { height: 156907, timestamp: 1792303199 };
 const contextFor = (network) => (network === 'testnet' ? { ...LATE, ...PRE_ARM_TESTNET } : LATE);
 const ADDRESS = 'C:BTC:7';
 
-async function run(body, network, gasCeiling) {
+// The native reference: testnet one second before its value-hook instant (1791061097), past
+// the binary-allocation gate, where JSON.stringify still reaches the native serializer.
+const NATIVE_TESTNET = { ...LATE, height: 100, timestamp: 1791061096 };
+
+async function run(body, network, gasCeiling, blockContext = contextFor(network)) {
     const vm = createVM(gasCeiling ? { gasCeiling } : undefined);
     vm.beginBlock();
     const code = 'module.exports = function(xchain) { ' + body + ' };';
-    const r = await execute(vm, code, { network, contractAddress: ADDRESS, blockContext: contextFor(network) });
+    const r = await execute(vm, code, { network, contractAddress: ADDRESS, blockContext });
     vm.endBlock();
     return r;
 }
@@ -144,8 +148,10 @@ function registerShapeTests() {
     for (const [name, shape] of Object.entries(SHAPES)) {
         describe(name, function () {
             it('armed, returns the native answer', async function () {
-                const native = await run(shape.body, 'mainnet');
+                const native = await run(shape.body, 'testnet', undefined, NATIVE_TESTNET);
                 const armed = await run(shape.body, 'regtest');
+                const mainnet = await run(shape.body, 'mainnet');
+                assert.strictEqual(mainnet.returnValue, native.returnValue, 'mainnet runs the fix from genesis');
                 assert.strictEqual(native.success, true, String(native.error));
                 assert.strictEqual(armed.success, true, String(armed.error));
                 assert.strictEqual(armed.returnValue, native.returnValue);
