@@ -21,7 +21,7 @@ const {
 } = require('../../../src/index/string_receiver_meter.js');
 const {
     OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION,
-} = require('../../../src/index/observable_native_input_meter.js');
+} = require('../../../src/index/height_gates/observable_native_input_meter.js');
 
 const K = 4000;
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };

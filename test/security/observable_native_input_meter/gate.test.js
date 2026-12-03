@@ -18,7 +18,7 @@ const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js')
 const {
     OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION,
     isObservableNativeInputMeterActive,
-} = require('../../../src/index/observable_native_input_meter.js');
+} = require('../../../src/index/height_gates/observable_native_input_meter.js');
 const { HARNESS_SOURCE } = require('../../../src/index/runtime/harness_source.js');
 const select = require('../../../src/index/armed_harness/select.js');
 

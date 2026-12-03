@@ -39,7 +39,7 @@ const { isJsonStringifyReentryActive } = require('../json_stringify_reentry_heig
 const { isPerElementMeterActive } = require('../per_element_meter.js');
 const { isStringReceiverMeterActive } = require('../string_receiver_meter.js');
 const { isToStringSizeMeterActive } = require('../tostring_size_meter.js');
-const { isObservableNativeInputMeterActive } = require('../observable_native_input_meter.js');
+const { isObservableNativeInputMeterActive } = require('../height_gates/observable_native_input_meter.js');
 
 // The rules in their fixed order; a rule's bit is 1 << its index. The native stack
 // rule is last so it can be dropped without moving any other bit.
