@@ -28,6 +28,7 @@ const { buildGateway } = require('../../gateway.js');
 const sandbox = require('../../sandbox.js');
 const { HostFaultError } = require('../../errors.js');
 const { isHostFaultHaltActive } = require('../host_fault_halt_heights.js');
+const { isFloatSurfaceStripActive } = require('../float_surface_strip/gate.js');
 const { resolveAccessors, isAccessorOwnKeyActive } = require('../../readonly-accessors.js');
 const {
     BINARY_ALLOC_GATE_BLOCK_TIME, isAsyncSurfaceActive,
@@ -46,7 +47,6 @@ const { makeGasReference } = require('./gas_reference.js');
 const { injectExecutionGlobals } = require('./isolate_globals.js');
 const { buildContractSource, extractReturnValue } = require('./contract_io.js');
 const { hostSetupStep } = require('./host_setup/host_setup_step.js');
-
 module.exports = {
     /**
      * Execute a smart contract method.
@@ -140,7 +140,6 @@ module.exports = {
         };
 
         let isolate = null;
-
         // Enforce max code size before any expensive work
         const __codeStr   = opts.code || '';
         const __codeBytes = Buffer.byteLength(__codeStr, 'utf8');
@@ -193,6 +192,7 @@ module.exports = {
             // pre-activation (Promise left in place) for any non-pre-launch network.
             const __asyncBlockTime = opts.blockContext && Number(opts.blockContext.timestamp);
             const stripPromise = isAsyncSurfaceActive(opts.network, __asyncBlockTime);
+            const stripFloatSurface = isFloatSurfaceStripActive(opts.network, __asyncBlockTime);
             // Package 3 VM-sandbox bundle activation, computed ONCE per execution and
             // reused for every leg (WebAssembly strip, Set/Map metering, musl depth
             // bound) so an execution can never partially activate the bundle. Gated
@@ -211,8 +211,8 @@ module.exports = {
                 stripPromise,
                 stripWasm: __pkg3SandboxOn,
                 stripBigIntSurface: __stripBigIntSurface,
+                stripFloatSurface,
             }));
-
             // Resolve read-only data into synchronous accessor objects. Accepts
             // either plain serializable snapshots (the canonical form, required by
             // subprocess mode) or legacy closure accessors (in-process back-compat).

@@ -102,6 +102,8 @@ const NETWORK_GATES = [
     { name: 'host-call-bounds', source: 'HOST_CALL_BOUNDS_ACTIVATION', active: XChainVM.isHostCallBoundsActive },
     { name: 'per-element-meter', source: 'PER_ELEMENT_METER_ACTIVATION', active: XChainVM.isPerElementMeterActive },
     { name: 'string-receiver-meter', source: 'STRING_RECEIVER_METER_ACTIVATION', active: XChainVM.isStringReceiverMeterActive },
+    { name: 'observable-native-input-meter', source: 'OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION', active: XChainVM.isObservableNativeInputMeterActive },
+    { name: 'float-surface-strip', source: 'FLOAT_SURFACE_STRIP_ACTIVATION', active: XChainVM.isFloatSurfaceStripActive },
     { name: 'string-result-meter', source: 'STRING_RESULT_METER_ACTIVATION', active: XChainVM.isStringResultMeterActive },
     { name: 'tostring-size-meter', source: 'TOSTRING_SIZE_METER_ACTIVATION', active: XChainVM.isToStringSizeMeterActive },
     { name: 'gas-ceiling-success', source: 'GAS_CEILING_SUCCESS_ACTIVATION', active: XChainVM.isGasCeilingSuccessActive },

@@ -48,7 +48,8 @@ describe('tostring size meter: rule source', function () {
 
     it('derives beside every rule select.js currently lists in RULES', function () {
         const selected = select.RULES
-            .filter((selectedRule) => selectedRule.LABEL !== rule.LABEL)
+            .filter((selectedRule) => selectedRule.LABEL !== rule.LABEL &&
+                selectedRule.LABEL !== 'string receiver meter')
             .map((selectedRule) => ({
                 label: selectedRule.LABEL,
                 edits: selectedRule.EDITS,

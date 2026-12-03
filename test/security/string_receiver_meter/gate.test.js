@@ -19,6 +19,9 @@ const {
     STRING_RECEIVER_METER_ACTIVATION,
     isStringReceiverMeterActive,
 } = require('../../../src/index/string_receiver_meter.js');
+const {
+    OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION,
+} = require('../../../src/index/observable_native_input_meter.js');
 
 const K = 4000;
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
@@ -39,11 +42,15 @@ async function run(body, network, blockContext = LATE) {
     } finally { if (vm.endBlock) vm.endBlock(); }
 }
 
+// Hold the observable native-input meter off for both runs so the armed half
+// exercises the live string receiver rule rather than the rule that replaces it.
 async function pair(body) {
-    const on = await run(body, 'regtest');
     const saved = STRING_RECEIVER_METER_ACTIVATION.regtest;
-    STRING_RECEIVER_METER_ACTIVATION.regtest = null;
+    const savedObservable = OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION.regtest;
+    OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION.regtest = null;
     try {
+        const on = await run(body, 'regtest');
+        STRING_RECEIVER_METER_ACTIVATION.regtest = null;
         const off = await run(body, 'regtest');
         assert.strictEqual(on.success, true, 'armed: ' + on.error);
         assert.strictEqual(off.success, true, 'unarmed: ' + off.error);
@@ -51,6 +58,7 @@ async function pair(body) {
         return { on, off };
     } finally {
         STRING_RECEIVER_METER_ACTIVATION.regtest = saved;
+        OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION.regtest = savedObservable;
     }
 }
 

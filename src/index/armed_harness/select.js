@@ -31,6 +31,7 @@ const stringifyReentry = require('./json_stringify_reentry.js');
 const perElementMeter = require('./per_element_meter.js');
 const stringReceiverMeter = require('./string_receiver_meter.js');
 const toStringSizeMeter = require('./tostring_size_meter.js');
+const observableNativeInputMeter = require('./observable_native_input_meter.js');
 const nativeStackTerminal = require('../native_stack/harness_rule.js');
 const { isHostErrorStackStripActive } = require('../host_error_stack_strip_heights.js');
 const { isHostCallBoundsActive } = require('../host_call_bounds.js');
@@ -38,11 +39,12 @@ const { isJsonStringifyReentryActive } = require('../json_stringify_reentry_heig
 const { isPerElementMeterActive } = require('../per_element_meter.js');
 const { isStringReceiverMeterActive } = require('../string_receiver_meter.js');
 const { isToStringSizeMeterActive } = require('../tostring_size_meter.js');
+const { isObservableNativeInputMeterActive } = require('../observable_native_input_meter.js');
 
 // The rules in their fixed order; a rule's bit is 1 << its index. The native stack
 // rule is last so it can be dropped without moving any other bit.
 const RULES = [resourceFaultSignal, hostErrorStackStrip, hostCallBounds, stringifyReentry, perElementMeter,
-    stringReceiverMeter, toStringSizeMeter, nativeStackTerminal];
+    stringReceiverMeter, toStringSizeMeter, observableNativeInputMeter, nativeStackTerminal];
 const bitOf = (rule) => 1 << RULES.indexOf(rule);
 
 // Replace one exact span of a rule's helper text, refusing a text it no longer matches.
@@ -79,7 +81,9 @@ const COUPLINGS = [
 
 function rulesFor(mask) {
     const armed = RULES.filter((rule) => (mask & bitOf(rule)) !== 0);
-    return armed.map((rule) => {
+    const selected = armed.includes(observableNativeInputMeter)
+        ? armed.filter((rule) => rule !== stringReceiverMeter) : armed;
+    return selected.map((rule) => {
         let helpers = rule.HELPERS;
         for (const c of COUPLINGS)
             if (c.rule === rule && armed.includes(c.with)) helpers = c.apply(helpers);
@@ -113,6 +117,7 @@ function harnessMask(gates) {
         (gates.perElementMeter ? bitOf(perElementMeter) : 0) |
         (gates.stringReceiverMeter ? bitOf(stringReceiverMeter) : 0) |
         (gates.toStringSizeMeter ? bitOf(toStringSizeMeter) : 0) |
+        (gates.observableNativeInputMeter ? bitOf(observableNativeInputMeter) : 0) |
         (gates.nativeStackTerminal ? bitOf(nativeStackTerminal) : 0);
 }
 
@@ -130,6 +135,7 @@ function executionHarnessMask(opts, coin, height, resourceFaultSignalOn, nativeS
         perElementMeter: isPerElementMeterActive(opts.network, blockTime),
         stringReceiverMeter: isStringReceiverMeterActive(opts.network, blockTime),
         toStringSizeMeter: isToStringSizeMeterActive(opts.network, blockTime),
+        observableNativeInputMeter: isObservableNativeInputMeterActive(opts.network, blockTime),
         nativeStackTerminal: nativeStackTerminalOn === true,
     });
 }

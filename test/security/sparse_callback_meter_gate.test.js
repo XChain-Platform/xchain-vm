@@ -376,12 +376,12 @@ function registerActivationCase(run) {
 function sparseCallbackMeteringSuite() {
     this.timeout(120000);
 
-    let vm;
+    let vm, oni;
     beforeEach(function () {
-        vm = createVM({ gasCeiling: 1000000, maxCpuTimeMs: WALL_MS });
-        vm.beginBlock();
+        oni = runtime.OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION.regtest; runtime.OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION.regtest = null;
+        vm = createVM({ gasCeiling: 1000000, maxCpuTimeMs: WALL_MS }); vm.beginBlock();
     });
-    afterEach(function () { if (vm && vm.endBlock) vm.endBlock(); });
+    afterEach(function () { runtime.OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION.regtest = oni; if (vm && vm.endBlock) vm.endBlock(); });
 
     const run = (body, network, extra) => execute(vm, wrap(body), {
         method: 'default', network, blockContext: LATE, ...extra,

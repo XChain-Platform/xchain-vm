@@ -89,7 +89,8 @@ describe('consensus parameters are frozen (track 8 guard)', function () {
     it('armed harness rule order is frozen', function () {
         assert.deepStrictEqual(armedHarness.RULES.map(({ LABEL }) => LABEL), [
             'resource fault signal', 'host error stack strip', 'host-call bounds', 'stringify re-entry',
-            'per-element meter', 'string receiver meter', 'tostring size meter', 'native stack terminal'
+            'per-element meter', 'string receiver meter', 'tostring size meter',
+            'observable native input meter', 'native stack terminal'
         ]);
     });
 });

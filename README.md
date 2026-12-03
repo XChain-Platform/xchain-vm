@@ -197,12 +197,46 @@ native method performs its work on `String(receiver)`. A receiver could
 therefore report a short or absent `length` while coercing to a long string.
 
 From the `STRING_RECEIVER_METER_ACTIVATION` block time on each network
-(regtest from genesis; testnet from block time 1792454400; mainnet unarmed),
+(regtest and mainnet from genesis; testnet from block time 1792454400),
 `repeat`, `concat`,
 `replace`, `replaceAll`, and the string methods installed through
 `__meterLen` charge against `String(receiver).length`. Array methods installed
 through the shared helper retain their element-count charge. The activation
 map and `isStringReceiverMeterActive` resolver are exported from `xchain-vm`.
+
+### Observable native input charges (`OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION`)
+
+Native Array, String, collection, iterator, and TypedArray operations must work
+from the same stable value that their gas charge uses. When this gate is armed,
+a `length` or `size` resolves the way the native reads it: TypedArray methods
+and typed copy sources charge their internal length, generic methods read the
+property and run only the built-in TypedArray, Set and Map getters, and any
+other accessor fails closed before native work, as does a `Symbol.iterator`
+accessor on a copy source. Where contract code runs inside the native (an
+iterator, a species constructor, a spreadable or element getter), any result
+beyond the precharge is charged when the native returns. String receivers and
+numeric count arguments are converted once, and sparse scans charge before
+they start. `join` and `flat` charge a receiver that is not an Array (an
+`arguments` object, a typed array or another array-like) for its length before
+the native walk, on top of the result charge; an Array keeps the width and
+result charges it pays when the gate is off.
+
+The activation is on from genesis on regtest. Mainnet and testnet remain
+unarmed until a coordinated release assigns block times. The sealed activation
+map and `isObservableNativeInputMeterActive` resolver are exported from
+`xchain-vm`.
+
+### Float typed-array strip (`FLOAT_SURFACE_STRIP_ACTIVATION`)
+
+The bytes of a NaN produced by float arithmetic differ between amd64 and arm64,
+and a typed-array view over the same buffer reads them. When this gate is armed,
+`Float16Array`, `Float32Array`, `Float64Array` and the `DataView` float getters
+and setters are removed from the contract isolate, so no contract can read float
+bits.
+
+The activation is on from genesis on regtest. Mainnet and testnet remain
+unarmed until a coordinated release assigns block times. The sealed activation
+map and `isFloatSurfaceStripActive` resolver are exported from `xchain-vm`.
 
 ### Global string conversion charges (`TOSTRING_SIZE_METER_ACTIVATION`)
 

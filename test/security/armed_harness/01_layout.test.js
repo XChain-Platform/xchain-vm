@@ -59,9 +59,9 @@ describe('armed harness selection: layout', function () {
             const armed = lines(source);
             assert.ok(armed.length >= base.length, 'mask ' + mask);
             assert.deepStrictEqual(armed.slice(-2), base.slice(-2), 'mask ' + mask + ' closing line');
-            const want = [];
-            single.forEach((set, i) => { if (mask & (1 << i)) want.push(...set); });
-            assert.deepStrictEqual(editedLines(source), want.sort((a, b) => a - b), 'mask ' + mask);
+            const want = new Set();
+            single.forEach((set, i) => { if (mask & (1 << i)) for (const line of set) want.add(line); });
+            assert.deepStrictEqual(editedLines(source), [...want].sort((a, b) => a - b), 'mask ' + mask);
         }
     });
 

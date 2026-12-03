@@ -49,6 +49,8 @@ const { APPLY_LENGTH_METER_ACTIVATION, isApplyLengthMeterActive } = require('../
 const { HOST_CALL_BOUNDS_ACTIVATION, isHostCallBoundsActive } = require('../host_call_bounds.js');
 const { PER_ELEMENT_METER_ACTIVATION, isPerElementMeterActive } = require('../per_element_meter.js');
 const { STRING_RECEIVER_METER_ACTIVATION, isStringReceiverMeterActive } = require('../string_receiver_meter.js');
+const { FLOAT_SURFACE_STRIP_ACTIVATION, isFloatSurfaceStripActive } = require('../float_surface_strip/gate.js');
+const { OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION, isObservableNativeInputMeterActive } = require('../observable_native_input_meter.js');
 const { STRING_RESULT_METER_ACTIVATION, isStringResultMeterActive } = require('../string_result_meter.js');
 const {
     TOSTRING_SIZE_METER_GATE_BLOCK_TIME, TOSTRING_SIZE_METER_ACTIVATION,
@@ -243,6 +245,8 @@ function attachStatics(target) {
         HOST_CALL_BOUNDS_ACTIVATION: { value: HOST_CALL_BOUNDS_ACTIVATION }, isHostCallBoundsActive: { value: isHostCallBoundsActive },
         PER_ELEMENT_METER_ACTIVATION: { value: PER_ELEMENT_METER_ACTIVATION }, isPerElementMeterActive: { value: isPerElementMeterActive },
         STRING_RECEIVER_METER_ACTIVATION: { value: STRING_RECEIVER_METER_ACTIVATION }, isStringReceiverMeterActive: { value: isStringReceiverMeterActive },
+        OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION: { value: OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION }, isObservableNativeInputMeterActive: { value: isObservableNativeInputMeterActive },
+        FLOAT_SURFACE_STRIP_ACTIVATION: { value: FLOAT_SURFACE_STRIP_ACTIVATION }, isFloatSurfaceStripActive: { value: isFloatSurfaceStripActive },
         STRING_RESULT_METER_ACTIVATION: { value: STRING_RESULT_METER_ACTIVATION }, isStringResultMeterActive: { value: isStringResultMeterActive },
         TOSTRING_SIZE_METER_GATE_BLOCK_TIME: { value: TOSTRING_SIZE_METER_GATE_BLOCK_TIME },
         TOSTRING_SIZE_METER_ACTIVATION: { value: TOSTRING_SIZE_METER_ACTIVATION },
