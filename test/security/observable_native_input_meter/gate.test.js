@@ -138,9 +138,8 @@ describe('observable native-input meter activation', function () {
     }
 });
 
-(XChainVM ? describe : describe.skip)('observable native-input meter charge order', function () {
-    this.timeout(60000);
-
+// Register one charge-order case per native walk that reads elements by index.
+function registerChargeOrderCases() {
     // A data length with an inherited element getter at index 0: the getter burns
     // gas only if the native walk starts before the length is charged, so a charge
     // placed first reports the same gas used whether or not the getter burns. The
@@ -171,6 +170,12 @@ describe('observable native-input meter activation', function () {
             }
         });
     }
+}
+
+(XChainVM ? describe : describe.skip)('observable native-input meter charge order', function () {
+    this.timeout(60000);
+
+    registerChargeOrderCases();
 
     it('join and flat on a plain data length are charged before the walk', async function () {
         for (const call of ["Array.prototype.join.call({length:2000000},'')", 'Array.prototype.flat.call({length:2000000})']) {
