@@ -211,6 +211,9 @@ const TIME_NETWORK_GATES = Object.freeze([
     { label: 'observable native-input meter', source: 'OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION',
         resolve: (network) => (Object.hasOwn(XChainVM.OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION, network)
             ? XChainVM.OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION[network] : null) },
+    { label: 'parse argument meter', source: 'PARSE_ARGUMENT_METER_ACTIVATION',
+        resolve: (network) => (Object.hasOwn(XChainVM.PARSE_ARGUMENT_METER_ACTIVATION, network)
+            ? XChainVM.PARSE_ARGUMENT_METER_ACTIVATION[network] : null) },
     { label: 'string-result meter', source: 'STRING_RESULT_METER_ACTIVATION',
         resolve: (network) => (Object.hasOwn(XChainVM.STRING_RESULT_METER_ACTIVATION, network)
             ? XChainVM.STRING_RESULT_METER_ACTIVATION[network] : null) },

@@ -33,8 +33,10 @@ describe('armed harness selection: per execution', function () {
     it('selects every rule on mainnet and regtest and the unarmed harness on pre-arm testnet', function () {
         const far = { blockContext: { height: 1e9, timestamp: 4102444800 } };
         const all = (1 << select.RULES.length) - 1;
-        const regtestOnly = select.RULES.find(({ LABEL }) => LABEL === 'observable native input meter');
-        const mainnet = all & ~(1 << select.RULES.indexOf(regtestOnly));
+        const regtestOnly = select.RULES.filter(({ LABEL }) =>
+            LABEL === 'observable native input meter' || LABEL === 'parse argument meter');
+        assert.strictEqual(regtestOnly.length, 2);
+        const mainnet = regtestOnly.reduce((mask, rule) => mask & ~(1 << select.RULES.indexOf(rule)), all);
         assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'mainnet' }, far), 'BTC', 1e9, true, true), mainnet, 'mainnet');
         // Testnet below its v0.24.0 arms (BTC 156908, change instant 1792303200) still selects the unarmed harness.
         const preArm = { network: 'testnet', blockContext: { height: 156907, timestamp: 1792303199 } };

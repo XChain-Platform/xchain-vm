@@ -32,6 +32,7 @@ const perElementMeter = require('./per_element_meter.js');
 const stringReceiverMeter = require('./string_receiver_meter.js');
 const toStringSizeMeter = require('./tostring_size_meter.js');
 const observableNativeInputMeter = require('./observable_native_input_meter.js');
+const parseArgumentMeter = require('./parse_argument_meter.js');
 const nativeStackTerminal = require('../native_stack/harness_rule.js');
 const { isHostErrorStackStripActive } = require('../host_error_stack_strip_heights.js');
 const { isHostCallBoundsActive } = require('../host_call_bounds.js');
@@ -40,11 +41,12 @@ const { isPerElementMeterActive } = require('../per_element_meter.js');
 const { isStringReceiverMeterActive } = require('../string_receiver_meter.js');
 const { isToStringSizeMeterActive } = require('../tostring_size_meter.js');
 const { isObservableNativeInputMeterActive } = require('../height_gates/observable_native_input_meter.js');
+const { isParseArgumentMeterActive } = require('../height_gates/parse_argument_meter.js');
 
 // The rules in their fixed order; a rule's bit is 1 << its index. The native stack
 // rule is last so it can be dropped without moving any other bit.
 const RULES = [resourceFaultSignal, hostErrorStackStrip, hostCallBounds, stringifyReentry, perElementMeter,
-    stringReceiverMeter, toStringSizeMeter, observableNativeInputMeter, nativeStackTerminal];
+    stringReceiverMeter, toStringSizeMeter, observableNativeInputMeter, parseArgumentMeter, nativeStackTerminal];
 const bitOf = (rule) => 1 << RULES.indexOf(rule);
 
 // Replace one exact span of a rule's helper text, refusing a text it no longer matches.
@@ -79,6 +81,15 @@ const COUPLINGS = [
     },
 ];
 
+// List the rules whose edit text depends on another armed rule. The parse argument
+// meter edits no line of its own; armed beside a meter that wraps parseInt and
+// parseFloat, it replaces that meter's flat parse charge with the priced one,
+// repriced once here so every combination shares one edit list.
+const EDIT_COUPLINGS = [stringReceiverMeter, observableNativeInputMeter].map((rule) => ({
+    rule, with: parseArgumentMeter,
+    edits: parseArgumentMeter.repriceParseEdits(rule.LABEL, rule.EDITS),
+}));
+
 function rulesFor(mask) {
     const armed = RULES.filter((rule) => (mask & bitOf(rule)) !== 0);
     const selected = armed.includes(observableNativeInputMeter)
@@ -87,16 +98,24 @@ function rulesFor(mask) {
         let helpers = rule.HELPERS;
         for (const c of COUPLINGS)
             if (c.rule === rule && armed.includes(c.with)) helpers = c.apply(helpers);
-        return { label: rule.LABEL, edits: rule.EDITS, helpers };
+        let edits = rule.EDITS;
+        for (const c of EDIT_COUPLINGS)
+            if (c.rule === rule && armed.includes(c.with)) edits = c.edits;
+        return { label: rule.LABEL, edits, helpers };
     });
 }
 
 const SOURCES = new Map([[0, HARNESS_SOURCE]]);
 
+// Derive the harness for one combination afresh, without keeping it.
+function deriveHarnessFor(mask) {
+    return deriveHarness(HARNESS_SOURCE, rulesFor(mask));
+}
+
 function harnessSourceFor(mask) {
     let source = SOURCES.get(mask);
     if (source === undefined) {
-        source = deriveHarness(HARNESS_SOURCE, rulesFor(mask));
+        source = deriveHarnessFor(mask);
         SOURCES.set(mask, source);
     }
     return source;
@@ -105,7 +124,7 @@ function harnessSourceFor(mask) {
 // Load-time proof over every combination: each one derives (no two rules edit the
 // same harness line, every edit and coupling still matches), and the empty one is
 // the unarmed harness itself. Only the combinations an execution asks for are kept.
-for (let mask = 1; mask < 1 << RULES.length; mask++) deriveHarness(HARNESS_SOURCE, rulesFor(mask));
+for (let mask = 1; mask < 1 << RULES.length; mask++) deriveHarnessFor(mask);
 if (deriveHarness(HARNESS_SOURCE, []) !== HARNESS_SOURCE) throw new Error('xchain-vm: the unarmed harness is not HARNESS_SOURCE');
 
 // One bit per rule, from the gates the execution resolved.
@@ -118,6 +137,7 @@ function harnessMask(gates) {
         (gates.stringReceiverMeter ? bitOf(stringReceiverMeter) : 0) |
         (gates.toStringSizeMeter ? bitOf(toStringSizeMeter) : 0) |
         (gates.observableNativeInputMeter ? bitOf(observableNativeInputMeter) : 0) |
+        (gates.parseArgumentMeter ? bitOf(parseArgumentMeter) : 0) |
         (gates.nativeStackTerminal ? bitOf(nativeStackTerminal) : 0);
 }
 
@@ -136,6 +156,7 @@ function executionHarnessMask(opts, coin, height, resourceFaultSignalOn, nativeS
         stringReceiverMeter: isStringReceiverMeterActive(opts.network, blockTime),
         toStringSizeMeter: isToStringSizeMeterActive(opts.network, blockTime),
         observableNativeInputMeter: isObservableNativeInputMeterActive(opts.network, blockTime),
+        parseArgumentMeter: isParseArgumentMeterActive(opts.network, blockTime),
         nativeStackTerminal: nativeStackTerminalOn === true,
     });
 }
@@ -160,4 +181,7 @@ function compileHarness(vm, isolate, mask) {
     return script;
 }
 
-module.exports = { RULES, COUPLINGS, harnessSourceFor, harnessMask, executionHarnessMask, compileHarness };
+module.exports = {
+    RULES, COUPLINGS, EDIT_COUPLINGS, deriveHarnessFor, harnessSourceFor, harnessMask, executionHarnessMask,
+    compileHarness,
+};

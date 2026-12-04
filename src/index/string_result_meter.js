@@ -113,9 +113,10 @@ function installStringResultMeterCompiler(selector) {
         return source;
     };
     // Prove every rule combination at module load, matching the selector's own
-    // refusal to start when an exact edit no longer matches.
+    // refusal to start when an exact edit no longer matches. The proof keeps no
+    // source; an execution derives and keeps the ones it uses.
     for (let mask = 0; mask < 1 << selector.RULES.length; mask++)
-        buildStringResultMeterHarness(selector.harnessSourceFor(mask));
+        buildStringResultMeterHarness(selector.deriveHarnessFor(mask));
     const compileHarness = function(vm, isolate, mask) {
         const cache = mask === 0 ? vm._harnessCachedData :
             (vm._armedHarnessCache && vm._armedHarnessCache.get(mask)) || null;

@@ -226,6 +226,21 @@ unarmed until a coordinated release assigns block times. The sealed activation
 map and `isObservableNativeInputMeterActive` resolver are exported from
 `xchain-vm`.
 
+### Parse argument charges (`PARSE_ARGUMENT_METER_ACTIVATION`)
+
+The string receiver and observable native input meters charge `parseInt` and
+`parseFloat` (and their `Number` aliases) a flat 100,000 gas per call. When this
+gate is armed beside either meter, a parse instead charges a base of 100 gas,
+and an argument that is not a string is converted once and charged its
+converted length at one gas per character; a string argument already pays its
+length in the global wrapper. The converted string is what the native parses,
+so results, coercion order and errors match the bare built-in, and a
+`toString` that answers differently on a second call cannot widen the parse.
+
+The activation is on from genesis on regtest. Mainnet and testnet remain
+unarmed until a coordinated release assigns block times. The sealed activation
+map and `isParseArgumentMeterActive` resolver are exported from `xchain-vm`.
+
 ### Float typed-array strip (`FLOAT_SURFACE_STRIP_ACTIVATION`)
 
 The bytes of a NaN produced by float arithmetic differ between amd64 and arm64,
