@@ -29,7 +29,7 @@ process.on('uncaughtException', (e) => { uncaught = e; });
     const queued = H.track(exec.execute(H.quick(3)));
     H.forkHook.throwErr = H.enomem();
     exec._child.kill('SIGABRT');
-    await H.waitFor(() => queued.state !== 'pending' && victim.state !== 'pending', 5000);
+    await Promise.all([queued.settled, victim.settled]);
     H.forkHook.throwErr = null;
     console.log(JSON.stringify({
         uncaught: uncaught && (uncaught.code || uncaught.message),

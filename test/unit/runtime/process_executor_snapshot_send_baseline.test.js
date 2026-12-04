@@ -34,9 +34,10 @@ function newExec() {
     return new ProcessExecutor({ gasSchedule: S.GAS_SCHEDULE, gasCeiling: S.GAS_CEILING, limits: S.LIMITS });
 }
 
+// Wait for ready, the broken latch or shutdown; the executor's ready timeout bounds the wait.
 async function waitReady(exec) {
-    const end = Date.now() + 15000;
-    while (!exec._sawReady && Date.now() < end) await new Promise((r) => setTimeout(r, 10));
+    while (!exec._sawReady && !exec._broken && !exec._shuttingDown)
+        await new Promise((r) => setTimeout(r, 10));
     assert.ok(exec._sawReady, 'worker never became ready');
 }
 

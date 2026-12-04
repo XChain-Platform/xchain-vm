@@ -42,9 +42,9 @@ describe('worker cross-chain snapshot reference mismatch', function () {
 
 let exec;
 
+// Wait for ready, the broken latch or shutdown; the executor's ready timeout bounds the wait.
 async function waitReady() {
-    const end = Date.now() + 15000;
-    while (!exec._sawReady && Date.now() < end)
+    while (!exec._sawReady && !exec._broken && !exec._shuttingDown)
         await new Promise((resolve) => setTimeout(resolve, 10));
     assert.ok(exec._sawReady, 'worker never became ready');
 }

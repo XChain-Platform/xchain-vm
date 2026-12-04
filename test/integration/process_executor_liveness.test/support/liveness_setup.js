@@ -85,20 +85,47 @@ async function waitFor(pred, ms, step) {
     return pred();
 }
 
-// Records how a promise settled without awaiting it.
+// Record how a promise settled and expose an event-driven settlement wait.
 function track(p) {
     const t = { state: 'pending', value: undefined };
-    p.then((v) => { t.state = 'resolved'; t.value = v; }, (e) => { t.state = 'rejected'; t.value = e; });
+    t.settled = p.then(
+        (v) => { t.state = 'resolved'; t.value = v; return t; },
+        (e) => { t.state = 'rejected'; t.value = e; return t; }
+    );
     return t;
 }
 
-// Kill the current never-ready worker n times, waiting for each replacement.
+// Wait until flush dispatches the next queued execution.
+function waitForDispatch(exec) {
+    if (exec._pending.size === 1) return Promise.resolve();
+    return new Promise((resolve) => {
+        const flush = exec.flush;
+        exec.flush = function (...args) {
+            const result = flush.apply(this, args);
+            if (this._pending.size === 1) {
+                this.flush = flush;
+                resolve();
+            }
+            return result;
+        };
+        exec.flush();
+    });
+}
+
+// Kill a recorded worker and wait for its exact exit event.
+async function killWorker(child, signal) {
+    const exited = new Promise((resolve) => child.once('exit', resolve));
+    child.kill(signal);
+    await exited;
+}
+
+// Kill the current never-ready worker n times, waiting for each exit.
 async function killPreReady(exec, n) {
     for (let k = 0; k < n; k++) {
         const c = exec._child;
         S.assert.ok(c && !exec._sawReady, 'worker must be pre-ready at kill ' + k);
-        c.kill('SIGKILL');
-        await waitFor(() => exec._child !== c || exec._broken, 3000, 2);
+        await killWorker(c, 'SIGKILL');
+        S.assert.ok(exec._child !== c || exec._broken, 'worker exit must be handled at kill ' + k);
     }
 }
 
@@ -112,5 +139,6 @@ function isHostFault(e) {
 
 module.exports = Object.assign({}, S, {
     ProcessExecutor, HostFaultError, MISSING_NODE, forkHook, loadHookedExecutor, enomem, newExec,
-    withExecPath, withPreload, sleep, waitFor, track, killPreReady, quick, busy, isHostFault
+    withExecPath, withPreload, sleep, waitFor, track, waitForDispatch, killWorker,
+    killPreReady, quick, busy, isHostFault
 });

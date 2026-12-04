@@ -30,7 +30,7 @@ const fake = (mode, fn) => H.withPreload('fake_reply_preload.js', { XVM_TEST_FAK
 async function runQuick(exec, n) {
     const ts = [];
     for (let i = 0; i < n; i++) ts.push(H.track(exec.execute(H.quick(i))));
-    await H.waitFor(() => ts.every((t) => t.state !== 'pending'), 20000, 20);
+    await Promise.all(ts.map((t) => t.settled));
     return ts;
 }
 
