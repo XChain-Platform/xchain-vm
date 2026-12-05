@@ -15,12 +15,12 @@
  ********************************************************************/
 // @ts-nocheck
 
-// Live from genesis on mainnet; testnet arms at block time 1796522400, sized
+// Live from genesis on mainnet; testnet arms at block time 1796558400, sized
 // 2026-12-05 from the 01:37Z capture: a 16 h roll plus 6 h margin plus a 1.95 h
 // testnet header lead, rounded up to the hour; regtest runs from genesis.
 const FLOAT_SURFACE_STRIP_ACTIVATION = Object.seal({
     mainnet: 0,
-    testnet: 1796522400,
+    testnet: 1796558400,
     regtest: 0,
 });
 
