@@ -37,7 +37,8 @@ const { lintSource, CONSENSUS_RULES, findBannedStrippedGlobals,
 const { siblingCheckout, skipOrFail } = require('../../helpers/sibling_checkout.js');
 
 const VM_SRC_DIR     = path.join(__dirname, '..', '..', '..', 'src');
-const SDK_VENDOR_DIR = path.join(__dirname, '..', '..', '..', '..', 'xchain-sdk', 'src', 'contract');
+const SDK_ROOT       = process.env.XCHAIN_SDK_DIR || path.join(__dirname, '..', '..', '..', '..', 'xchain-sdk');
+const SDK_VENDOR_DIR = path.join(SDK_ROOT, 'src', 'contract');
 const CONTRACTS_DIR  = path.join(__dirname, '..', '..', '..', '..', 'xchain-contracts');
 // stripped-globals.js is in the vendor set because lint-core.js requires it by a
 // path that must resolve at BOTH vendored depths, so the copy has to travel with

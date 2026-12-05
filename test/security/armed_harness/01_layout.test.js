@@ -28,6 +28,7 @@ const stringifyReentry = require('../../../src/index/armed_harness/json_stringif
 const perElementMeter = require('../../../src/index/armed_harness/per_element_meter.js');
 const hostErrorStackStrip = require('../../../src/index/armed_harness/host_error_stack_strip.js');
 const toStringSizeMeter = require('../../../src/index/armed_harness/tostring_size_meter.js');
+const toNumberSizeMeter = require('../../../src/index/armed_harness/tonumber_size_meter.js');
 
 // HARNESS_SOURCE as released: line count and sha256.
 const RELEASED_LINES = 1631;
@@ -71,6 +72,8 @@ describe('armed harness selection: layout', function () {
         assert.strictEqual(select.harnessSourceFor(bit(perElementMeter)), perElementMeter.HARNESS_SOURCE_PER_ELEMENT_METER);
         assert.strictEqual(select.harnessSourceFor(bit(toStringSizeMeter)),
             toStringSizeMeter.HARNESS_SOURCE_TOSTRING_SIZE_METER);
+        assert.strictEqual(select.harnessSourceFor(bit(toNumberSizeMeter)),
+            toNumberSizeMeter.HARNESS_SOURCE_TONUMBER_SIZE_METER);
     });
 
     it('the host-call bounds allowance reaches the re-entrant stringify wrapper and __wrapArmed only beside it', function () {

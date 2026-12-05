@@ -30,14 +30,14 @@ module.exports = {
      * Return the gas-metered form of `code`, from the metered-source cache when
      * possible. meterCode() is a pure AST transform (acorn parse + AST walk +
      * astring regen over up to maxCodeSize bytes), the single most expensive step
-     * of a warm execute, and its output depends ONLY on `code` and the two
+     * of a warm execute, and its output depends ONLY on `code` and the
      * consensus gate flags, all folded into the cache key. A hit therefore returns
      * byte-identical metered source to a fresh meterCode() call, so the cache is
      * invisible to consensus (same key -> same transform) and only removes
      * redundant per-execute parsing.
      *
      * The key hashes the source with sha256 so a 64KB body is compared in 32 bytes
-     * and appends the three gate bits (evalOrder, callSpread, restPattern). The cache persists
+     * and appends every gate bit. The cache persists
      * across blocks (unlike _blockCache, the V8 cachedData store cleared by
      * endBlock): a contract re-executing block after block re-meters at most once
      * per (source, gate-flags) pair. Bounded by maxMeteredCacheSize with FIFO
@@ -55,19 +55,24 @@ module.exports = {
      *        Omitting it recomputes the identical digest, so the key is unchanged.
      * @param {boolean} [nativeStackTerminal] - native stack activation; a fourth key bit,
      *        so armed and unarmed executions never share a metered source
+     * @param {boolean} [meterToNumber] - ToNumber size-meter activation
      * @returns {string} metered source
      */
-    getMeteredCode(code, specEvalOrder, meterCallSpread, meterRestPattern, codeHash, nativeStackTerminal) {
+    getMeteredCode(code, specEvalOrder, meterCallSpread, meterRestPattern, codeHash,
+        nativeStackTerminal) {
+        const meterToNumber = arguments[6] === true;
         const key = (codeHash || crypto.createHash('sha256').update(code).digest('hex')) +
             ':' + (specEvalOrder ? '1' : '0') + (meterCallSpread ? '1' : '0') +
-            (meterRestPattern ? '1' : '0') + (nativeStackTerminal ? '1' : '0');
+            (meterRestPattern ? '1' : '0') + (nativeStackTerminal ? '1' : '0') +
+            (meterToNumber ? '1' : '0');
         const hit = this._meteredCache.get(key);
         if (hit !== undefined) return hit;
         const metered = meterCode(code, {
             specEvalOrder: specEvalOrder,
             meterCallSpread: meterCallSpread,
             meterRestPattern: meterRestPattern,
-            nativeStackTerminal: !!nativeStackTerminal
+            nativeStackTerminal: !!nativeStackTerminal,
+            meterToNumber: !!meterToNumber
         });
         // FIFO-evict the oldest entry at capacity (Map preserves insertion order).
         // This cache never feeds consensus, so the eviction policy is a pure

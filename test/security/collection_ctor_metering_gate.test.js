@@ -47,8 +47,10 @@ const oneSet = `module.exports = function(xchain){ var a=[]; for(var i=0;i<500;i
 // blow the 500k ceiling -> deterministic out_of_gas.
 const setLoop = `module.exports = function(xchain){ var a=[]; for(var i=0;i<1000;i++){a.push(i);} for(var r=0;r<2000;r++){ var s=new Set(a); } return 'done'; };`;
 
+// Give the node CPU limit headroom: below the flag-day it is the only wall-clock
+// bound, and a slow musl runner reached it before the 500k gas ceiling.
 const runAt = (code, height, network, coin, ceiling) => {
-    const vm = createVM({ gasCeiling: ceiling || 1000000 });
+    const vm = createVM({ gasCeiling: ceiling || 1000000, maxCpuTimeMs: 25000 });
     vm.beginBlock();
     return execute(vm, code, {
         method: 'default',

@@ -13,8 +13,8 @@
  **********************************************************************
  * Function source parity across the syntax-depth activation: a contract can read
  * String(fn) of anything it reaches, and that text and the gas to build it land in
- * hashed state. The activation changes only lint verdicts, never the metered source,
- * so these readings, taken from develop before it existed, must hold on every network.
+ * hashed state. The activation changes only lint verdicts, never the metered source.
+ * Later metering activations may change that source, so every armed form stays pinned.
  ********************************************************************/
 'use strict';
 
