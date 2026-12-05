@@ -113,10 +113,14 @@ const SUPER_BASE = `var s='1'.repeat(${LENGTH});class B{get x(){return s;}set x(
     });
 
     it('keeps the length and name of wrapped native methods', async function () {
-        const { value } = await sameResult(`return [''.repeat.length,''.padStart.length,''.padEnd.length,
+        const { value } = await sameResult(`function f(x){return x*2;}
+            var p=Object.getPrototypeOf(f),d=Object.getOwnPropertyDescriptor(p,'toString');
+            return [''.repeat.length,''.padStart.length,''.padEnd.length,
             ArrayBuffer.prototype.resize.length,[].values().drop.length,
-            ''.repeat.name,ArrayBuffer.prototype.resize.name];`);
+            ''.repeat.name,ArrayBuffer.prototype.resize.name,
+            String(f)===p.toString.call(f),d.writable,d.configurable,d.enumerable];`);
         assert.deepStrictEqual(value.slice(0, 5), [1, 1, 1, 1, 1]);
+        assert.deepStrictEqual(value.slice(7), [true, true, true, false]);
     });
 
     it('converts the receiver before the count and charges an object count once', async function () {

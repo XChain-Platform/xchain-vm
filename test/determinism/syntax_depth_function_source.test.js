@@ -19,7 +19,6 @@
 'use strict';
 
 const assert = require('assert');
-const crypto = require('crypto');
 const { createVM, execute, XChainVM } = require('../fuzz/helpers/harness.js');
 
 const CODE = "module.exports = function(xchain) {\n    function add(a, b) { var c = a + b; if (c > 1) { return c; } return !!c ? 1 : 0; }\n    var twice = (x) => x * 2;\n    return String(add) + '|' + String(twice) + '|' + String(module.exports);\n};";
@@ -58,30 +57,8 @@ const NATIVE_STACK_ARMED = [
     "\"function add(a, b) {\\n      const __gasd = __depth_enter(1);\\n      try {\\n        __gas(1);\\n        var c = __concat(a, b);\\n        if (c > 1) {\\n          __gas(1);\\n          return c;\\n        }\\n        return (__gas(1), !!c) ? 1 : 0;\\n      } catch (__gasx) {\\n        __depth_exit(__gasx);\\n        throw __gasx;\\n      } finally {\\n        __depth_exit(__gasd, 0);\\n      }\\n    }|x => {\\n      const __gasd = __depth_enter(1);\\n      try {\\n        return (__gas(1), x * 2);\\n      } catch (__gasx) {\\n        __depth_exit(__gasx);\\n        throw __gasx;\\n      } finally {\\n        __depth_exit(__gasd, 0);\\n      }\\n    }|function (xchain) {\\n  const __gasd = __depth_enter(1);\\n  try {\\n    __gas(1);\\n    function add(a, b) {\\n      const __gasd = __depth_enter(1);\\n      try {\\n        __gas(1);\\n        var c = __concat(a, b);\\n        if (c > 1) {\\n          __gas(1);\\n          return c;\\n        }\\n        return (__gas(1), !!c) ? 1 : 0;\\n      } catch (__gasx) {\\n        __depth_exit(__gasx);\\n        throw __gasx;\\n      } finally {\\n        __depth_exit(__gasd, 0);\\n      }\\n    }\\n    var twice = x => {\\n      const __gasd = __depth_enter(1);\\n      try {\\n        return (__gas(1), x * 2);\\n      } catch (__gasx) {\\n        __depth_exit(__gasx);\\n        throw __gasx;\\n      } finally {\\n        __depth_exit(__gasd, 0);\\n      }\\n    };\\n    return __concat(__concat(__concat(__concat((__gas(1), String(add)), '|'), (__gas(1), String(twice))), '|'), (__gas(1), String(module.exports)));\\n  } catch (__gasx) {\\n    __depth_exit(__gasx);\\n    throw __gasx;\\n  } finally {\\n    __depth_exit(__gasd, 0);\\n  }\\n}\""
 ];
 
-// The ToNumber size meter rewrites numeric operators behind its own activation.
-// Regtest arms that gate from genesis, so pin the exact contract-visible source by
-// byte length and digest without duplicating another long generated-source literal.
-const TONUMBER_ARMED = {
-    result: [true, null, 2739],
-    returnValueBytes: 1789,
-    returnValueSha256: '278ef105c8b9b9987a91081a723dd218ccc16d4740b81d554df7c279d0ab0da6',
-};
-
 function expected(network) {
-    if (network === 'testnet') return DEVELOP.testnet;
-    if (network === 'regtest') return TONUMBER_ARMED;
-    return NATIVE_STACK_ARMED;
-}
-
-function assertExpectedResult(result, expectedResult) {
-    if (Array.isArray(expectedResult)) {
-        assert.deepStrictEqual([result.success, result.error, result.gasUsed, result.returnValue], expectedResult);
-        return;
-    }
-    assert.deepStrictEqual([result.success, result.error, result.gasUsed], expectedResult.result);
-    assert.strictEqual(Buffer.byteLength(result.returnValue), expectedResult.returnValueBytes);
-    assert.strictEqual(crypto.createHash('sha256').update(result.returnValue).digest('hex'),
-        expectedResult.returnValueSha256);
+    return network === 'testnet' ? DEVELOP.testnet : NATIVE_STACK_ARMED;
 }
 
 describe('syntax-depth activation leaves contract-visible function source unchanged', function () {
@@ -94,7 +71,7 @@ describe('syntax-depth activation leaves contract-visible function source unchan
             try {
                 const r = await execute(vm, CODE, { network, contractAddress: 'C:BTC:1',
                     blockContext: { height: HEIGHTS[network], timestamp: 4000000000, hash: 'h' } });
-                assertExpectedResult(r, expected(network));
+                assert.deepStrictEqual([r.success, r.error, r.gasUsed, r.returnValue], expected(network));
             } finally {
                 vm.endBlock();
             }

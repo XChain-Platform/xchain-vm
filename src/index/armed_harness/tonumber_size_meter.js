@@ -21,6 +21,10 @@ const { deriveHarness } = require('./derivation.js');
 
 const EDITS = [
     [
+        '    var __meterCollectionMutator = function(nm, method) {',
+        '    var __tnRawMap = Map, __tnRawMapSet = Map.prototype.set; var __meterCollectionMutator = function(nm, method) {',
+    ],
+    [
         '    var __lockMethod = function(obj, name, fn) {\n' +
         '        try { __defProp(obj, name, { value: fn, writable: false, configurable: false, enumerable: false }); } catch(e) {}\n' +
         '    };',
@@ -76,7 +80,7 @@ const EDITS = [
     ],
     [
         "    __lockGlobal('__objspreadmeter', function(val) {\n        if (val != null) {",
-        "    __lockGlobal('__objspreadmeter', function(val, kind) {\n        if (kind === 1) return __tnInput(val); if (val != null) {",
+        "    __lockGlobal('__objspreadmeter', function(val, kind) {\n        if (kind === 1) return __tnInput(val); if (kind === 2) { __tnRememberSources(val); return val; } if (val != null) {",
     ],
 ];
 
@@ -111,6 +115,21 @@ const HELPERS = `    // ----- ToNumber size meter (armed harness only) -----
         throw new TypeError('Cannot convert object to primitive value');
     }
     var __tnCall = __getProto(__tnPrimitive).call.bind(__getProto(__tnPrimitive).call);
+    var __tnFnProto = __getProto(__tnPrimitive);
+    var __tnFnToString = __tnFnProto.toString;
+    var __tnFnToStringDesc = __getOwnDesc(__tnFnProto, 'toString');
+    var __tnSourceMap = new __tnRawMap();
+    var __tnSourceGet = Map.prototype.get;
+    var __tnSourceSet = __tnRawMapSet;
+    var __tnRememberSources = function(pairs) {
+        for (var i = 0; i < pairs.length; i++)
+            __tnCall(__tnSourceSet, __tnSourceMap, pairs[i][0], pairs[i][1]);
+    };
+    var __tnFunctionToString = function() {
+        var source = __tnCall(__tnFnToString, this);
+        var preserved = __tnCall(__tnSourceGet, __tnSourceMap, source);
+        return preserved === undefined ? source : preserved;
+    };
     function __tnCharge(value) { if (typeof value === 'string') __allocGas(value.length); return value; }
     function __tnInput(value) { return __tnCharge(__tnPrimitive(value, 'number')); }
     // Hand a native its argument unconverted: the native's own ToPrimitive call
@@ -184,6 +203,8 @@ const HELPERS = `    // ----- ToNumber size meter (armed harness only) -----
         if (length) __defProp(wrapped, 'length', length);
         return wrapped;
     };
+    __tnFnToStringDesc.value = __tnCopyCallShape(__tnFunctionToString, __tnFnToString);
+    __defProp(__tnFnProto, 'toString', __tnFnToStringDesc);
     __tnWrappedNumber.prototype = __tnNumber.prototype;
     __adoptStatics(__tnWrappedNumber, __tnNumber);
     __tnCopyCallShape(__tnWrappedNumber, __tnNumber);
