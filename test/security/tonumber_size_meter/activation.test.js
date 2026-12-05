@@ -19,6 +19,8 @@ const select = require('../../../src/index/armed_harness/select.js');
 const { meterCode } = require('../../../src/metering.js');
 const { createVM } = require('../../fuzz/helpers/harness.js');
 
+const TESTNET_ARMED = 1796558400;
+
 describe('ToNumber size meter activation', function () {
     it('exports a sealed gate that is unarmed off regtest', function () {
         assert.strictEqual(XChainVM.TONUMBER_SIZE_METER_ACTIVATION,
@@ -26,12 +28,16 @@ describe('ToNumber size meter activation', function () {
         assert.strictEqual(XChainVM.isToNumberSizeMeterActive, activation.isToNumberSizeMeterActive);
         assert.ok(Object.isSealed(XChainVM.TONUMBER_SIZE_METER_ACTIVATION));
         assert.deepStrictEqual(XChainVM.TONUMBER_SIZE_METER_ACTIVATION, {
-            mainnet: null, testnet: null, regtest: 0,
+            mainnet: 0, testnet: TESTNET_ARMED, regtest: 0,
         });
-        assert.strictEqual(XChainVM.isToNumberSizeMeterActive('mainnet', 4000000000), false);
-        assert.strictEqual(XChainVM.isToNumberSizeMeterActive('testnet', 4000000000), false);
         assert.strictEqual(XChainVM.isToNumberSizeMeterActive('regtest', NaN), true);
         assert.strictEqual(XChainVM.isToNumberSizeMeterActive('unknown', 4000000000), false);
+    });
+
+    it('arms mainnet from genesis and testnet at the release instant', function () {
+        assert.strictEqual(XChainVM.isToNumberSizeMeterActive('mainnet', 1), true);
+        assert.strictEqual(XChainVM.isToNumberSizeMeterActive('testnet', TESTNET_ARMED - 1), false);
+        assert.strictEqual(XChainVM.isToNumberSizeMeterActive('testnet', TESTNET_ARMED), true);
     });
 
     it('selects its own harness bit before the terminal rule', function () {

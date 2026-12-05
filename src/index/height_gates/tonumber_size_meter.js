@@ -13,11 +13,11 @@
  ********************************************************************/
 // @ts-nocheck
 
-// Charge numeric coercion by the length of the string it converts. Null leaves a
-// network unarmed; 0 arms it from genesis; unknown networks resolve as unarmed.
+// Arm numeric coercion metering from genesis on mainnet and at the release
+// instant on testnet; keep unknown networks unarmed and regtest at genesis.
 const TONUMBER_SIZE_METER_ACTIVATION = Object.seal({
-    mainnet: null,
-    testnet: null,
+    mainnet: 0,
+    testnet: 1796558400,
     regtest: 0,
 });
 

@@ -281,10 +281,10 @@ over, and result lengths read after a type check. A network
 arms it only at or after the observable native input, string receiver,
 per-element and ToString size meters, whose stable length reads it relies on.
 
-The activation is on from genesis on regtest. Mainnet and testnet remain
-unarmed until a coordinated release assigns block times. The sealed
-`TONUMBER_SIZE_METER_ACTIVATION` map and `isToNumberSizeMeterActive` resolver are
-exported from `xchain-vm`; unknown networks remain unarmed.
+The activation is on from genesis on mainnet and regtest, and on testnet from
+block time 1796558400. The sealed `TONUMBER_SIZE_METER_ACTIVATION` map and
+`isToNumberSizeMeterActive` resolver are exported from `xchain-vm`; unknown
+networks remain unarmed.
 
 ## Developer Toolkit (`xchain-foundry`)
 

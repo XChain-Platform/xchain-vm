@@ -42,7 +42,7 @@ const ARMED = {
     indexOf: '84ba955d2e6ed9b50af6a98a54e518de88531daf23f0f4fca027235737095546',
 };
 const FULLY_ARMED = {
-    repeat: '2bdb994197005501c37bbc385c6ef75ff5b4cee8f05a4d12c3208c5cdb46a932',
+    repeat: 'dcad95572efec66b3c0422765c6ab4d1348861ab92ceb22fcdce732e2bdc7205',
     concat: '877b6769c397f033042cddabd3f2921af24c12404d8e9ef5f5a92e559065e940',
     replace: '2cb73739997ce4c70945f003cad44b4732ad48c2adee1bb1b687f28468e5eb9f',
     replaceAll: '2cb73739997ce4c70945f003cad44b4732ad48c2adee1bb1b687f28468e5eb9f',
