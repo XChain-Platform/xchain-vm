@@ -53,6 +53,7 @@ const { FLOAT_SURFACE_STRIP_ACTIVATION, isFloatSurfaceStripActive } = require('.
 const { OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION, isObservableNativeInputMeterActive } = require('../height_gates/observable_native_input_meter.js');
 const { PARSE_ARGUMENT_METER_ACTIVATION, isParseArgumentMeterActive } = require('../height_gates/parse_argument_meter.js');
 const { STRING_RESULT_METER_ACTIVATION, isStringResultMeterActive } = require('../string_result_meter.js');
+const { TONUMBER_SIZE_METER_ACTIVATION, isToNumberSizeMeterActive } = require('../height_gates/tonumber_size_meter.js');
 const {
     TOSTRING_SIZE_METER_GATE_BLOCK_TIME, TOSTRING_SIZE_METER_ACTIVATION,
     toStringSizeMeterGateTime, isToStringSizeMeterActive,
@@ -250,6 +251,7 @@ function attachStatics(target) {
         PARSE_ARGUMENT_METER_ACTIVATION: { value: PARSE_ARGUMENT_METER_ACTIVATION }, isParseArgumentMeterActive: { value: isParseArgumentMeterActive },
         FLOAT_SURFACE_STRIP_ACTIVATION: { value: FLOAT_SURFACE_STRIP_ACTIVATION }, isFloatSurfaceStripActive: { value: isFloatSurfaceStripActive },
         STRING_RESULT_METER_ACTIVATION: { value: STRING_RESULT_METER_ACTIVATION }, isStringResultMeterActive: { value: isStringResultMeterActive },
+        TONUMBER_SIZE_METER_ACTIVATION: { value: TONUMBER_SIZE_METER_ACTIVATION }, isToNumberSizeMeterActive: { value: isToNumberSizeMeterActive },
         TOSTRING_SIZE_METER_GATE_BLOCK_TIME: { value: TOSTRING_SIZE_METER_GATE_BLOCK_TIME },
         TOSTRING_SIZE_METER_ACTIVATION: { value: TOSTRING_SIZE_METER_ACTIVATION },
         toStringSizeMeterGateTime: { value: toStringSizeMeterGateTime },

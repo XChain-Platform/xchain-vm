@@ -267,6 +267,26 @@ release assigns a live block time. `TOSTRING_SIZE_METER_GATE_BLOCK_TIME`, the se
 `isToStringSizeMeterActive` are exported from `xchain-vm`. Unknown networks
 resolve like mainnet and therefore remain unarmed.
 
+### Numeric conversion charges (`TONUMBER_SIZE_METER_ACTIVATION`)
+
+JavaScript numeric coercion can scan a long string inside a native operator or
+built-in while paying only the flat call-site charge. The ToNumber size meter
+converts object operands once, charges the resulting string length, and passes
+that primitive to numeric operators, compound assignments, updates, `Number`,
+global `isNaN` and `isFinite`, and the deterministic `Math` subset. Conversion
+order, prefix and postfix results, member reads and writes, and comparison hints
+remain unchanged. Harness code charges the same way wherever it converts a value
+a contract controls: the allocation charge input, array-like lengths read by
+`Function.prototype.apply`, the list lengths the template and spread helpers loop
+over, and result lengths read after a type check. A network
+arms it only at or after the observable native input, string receiver,
+per-element and ToString size meters, whose stable length reads it relies on.
+
+The activation is on from genesis on regtest. Mainnet and testnet remain
+unarmed until a coordinated release assigns block times. The sealed
+`TONUMBER_SIZE_METER_ACTIVATION` map and `isToNumberSizeMeterActive` resolver are
+exported from `xchain-vm`; unknown networks remain unarmed.
+
 ## Developer Toolkit (`xchain-foundry`)
 
 A local on-ramp for authoring XChain contracts: write, lint, gas-profile, and

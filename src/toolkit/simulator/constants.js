@@ -219,6 +219,9 @@ const TIME_NETWORK_GATES = Object.freeze([
             ? XChainVM.STRING_RESULT_METER_ACTIVATION[network] : null) },
     { label: 'toString size meter', source: 'TOSTRING_SIZE_METER_ACTIVATION',
         resolve: (network) => XChainVM.toStringSizeMeterGateTime(network) },
+    { label: 'ToNumber size meter', source: 'TONUMBER_SIZE_METER_ACTIVATION',
+        resolve: (network) => (Object.hasOwn(XChainVM.TONUMBER_SIZE_METER_ACTIVATION, network)
+            ? XChainVM.TONUMBER_SIZE_METER_ACTIVATION[network] : null) },
     // Storable state keys; a network the map does not name is unarmed, as in its predicate.
     { label: 'storable state keys', source: 'STATE_KEY_STORABLE_ACTIVATION',
         resolve: (network) => (Object.hasOwn(XChainVM.STATE_KEY_STORABLE_ACTIVATION, network)

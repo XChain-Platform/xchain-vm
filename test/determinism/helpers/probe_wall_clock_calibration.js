@@ -29,8 +29,8 @@
  * terminal, gas-ceiling exhaustion, JSON.stringify re-entry, host error stack
  * strip, host-fault halt), and the per-network activation tables listed in NETWORK_GATES
  * (iterator/Set meter, apply-length meter, host-call bounds, per-element meter,
- * string-receiver meter, string-result meter, toString size meter, gas-ceiling
- * success, JSON.stringify hook; null is off, 0 is on from genesis),
+ * string-receiver meter, string-result meter, toString size meter, ToNumber size
+ * meter, gas-ceiling success, JSON.stringify hook; null is off, 0 is on from genesis),
  * whose latest armed time is folded into the probe block. The height gates only
  * resolve on a named network, so the probe passes NETWORK explicitly, and it
  * refuses to run when an armed gate is not active at the probe block or when a
@@ -107,6 +107,7 @@ const NETWORK_GATES = [
     { name: 'float-surface-strip', source: 'FLOAT_SURFACE_STRIP_ACTIVATION', active: XChainVM.isFloatSurfaceStripActive },
     { name: 'string-result-meter', source: 'STRING_RESULT_METER_ACTIVATION', active: XChainVM.isStringResultMeterActive },
     { name: 'tostring-size-meter', source: 'TOSTRING_SIZE_METER_ACTIVATION', active: XChainVM.isToStringSizeMeterActive },
+    { name: 'tonumber-size-meter', source: 'TONUMBER_SIZE_METER_ACTIVATION', active: XChainVM.isToNumberSizeMeterActive },
     { name: 'gas-ceiling-success', source: 'GAS_CEILING_SUCCESS_ACTIVATION', active: XChainVM.isGasCeilingSuccessActive },
     { name: 'state-key-storable', source: 'STATE_KEY_STORABLE_ACTIVATION', active: XChainVM.isStateKeyStorableActive },
     // No is-active export exists for this one; the in-isolate check compares against the gate time.
@@ -160,6 +161,11 @@ const VECTORS = [
     { group: 'unmetered-suspect', id: 'isFinite(string) loop', body: `var s=('1').repeat(${K});var t=0;for(;;){if(isFinite(s))t++;}` },
     { group: 'unmetered-suspect', id: 'Multiply numeric string loop', body: `var s=('1').repeat(${K});var t=0;for(;;){t+=s*1;}` },
     { group: 'unmetered-suspect', id: 'Alternating unary plus numeric string loop', body: `var s1=('1').repeat(${K}),s2=('2').repeat(${K});var t=0,i=0;for(;;){t+=+(i++&1?s1:s2);}` },
+    // A native that coerces a position, count or element argument scans the same string
+    // outside the ToNumber meter, which covers operators and the harness-wrapped methods only.
+    { group: 'unmetered-suspect', id: 'String charAt numeric string position loop', body: `var s1=('1').repeat(${K}),s2=('2').repeat(${K});var t=0,i=0;for(;;){t+='x'.charAt(i++&1?s1:s2).length;}` },
+    { group: 'unmetered-suspect', id: 'String.fromCharCode numeric string loop', body: `var s1=('1').repeat(${K}),s2=('2').repeat(${K});var t=0,i=0;for(;;){t+=String.fromCharCode(i++&1?s1:s2).length;}` },
+    { group: 'unmetered-suspect', id: 'Typed array element numeric string write loop', body: `var s1=('1').repeat(${K}),s2=('2').repeat(${K});var a=new Uint8Array(1);var t=0,i=0;for(;;){a[0]=i++&1?s1:s2;t+=a[0];}` },
     { group: 'unmetered-suspect', id: 'Iterator toArray loop', body: `${ARR}var t=0;for(;;){t+=a.values().toArray().length;}` },
     { group: 'unmetered-suspect', id: 'Iterator drop loop', body: `${ARR}var t=0;for(;;){t+=a.values().drop(${K}-1).next().value;}` },
     { group: 'unmetered-suspect', id: 'String isWellFormed loop', body: `${TWO_BYTE}var t=0;for(;;){if(s.isWellFormed())t++;}` },
