@@ -41,6 +41,13 @@ const ARMED = {
     replaceAll: 'ec4215b23f4101a320580f14062994a6a63b18d058707a45f95ad46ece8f2b5b',
     indexOf: '84ba955d2e6ed9b50af6a98a54e518de88531daf23f0f4fca027235737095546',
 };
+const FULLY_ARMED = {
+    repeat: '2bdb994197005501c37bbc385c6ef75ff5b4cee8f05a4d12c3208c5cdb46a932',
+    concat: '877b6769c397f033042cddabd3f2921af24c12404d8e9ef5f5a92e559065e940',
+    replace: '2cb73739997ce4c70945f003cad44b4732ad48c2adee1bb1b687f28468e5eb9f',
+    replaceAll: '2cb73739997ce4c70945f003cad44b4732ad48c2adee1bb1b687f28468e5eb9f',
+    indexOf: 'ca8e4fc9a1d1d032d3cc8b639aca55a7db07a276b1113c86cca4d6d474cad211',
+};
 
 const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
 
@@ -66,7 +73,7 @@ describe('string receiver meter: harness source pin', function () {
     this.timeout(60000);
 
     for (const [title, network, timestamp, pins] of [
-        ["mainnet carries every wrapper's armed String(fn)", 'mainnet', LATE.timestamp, ARMED],
+        ["mainnet carries every wrapper's armed String(fn)", 'mainnet', LATE.timestamp, FULLY_ARMED],
         ["testnet before its v0.25.0 instant retains every wrapper's released String(fn)",
             'testnet', TESTNET_ARMED - 1, PINNED],
         ["testnet from its v0.25.0 instant carries every wrapper's armed String(fn)",

@@ -29,6 +29,8 @@ const {
 } = require('../../../src/index/armed_harness/observable_native_input_meter.js');
 
 const LATE = { height: 100, timestamp: 4000000000, hash: 'parse-meter' };
+const TESTNET_ARMED = 1796522400;
+const TESTNET_BEFORE = { ...LATE, timestamp: TESTNET_ARMED - 1 };
 const FLAT_PARSE_GAS = 100000;
 const TABLE_GAS_CEILING = 50000000;
 const ENTRY_POINTS = ['parseInt(s)', 'parseFloat(s)', 'Number.parseInt(s, 10)', 'Number.parseFloat(s)'];
@@ -39,12 +41,12 @@ const METERS = [
     ['observable native input meter', HARNESS_SOURCE_OBSERVABLE_NATIVE_INPUT_METER],
 ];
 
-async function run(body, network, gasCeiling = 1000000) {
+async function run(body, network, gasCeiling = 1000000, blockContext = LATE) {
     const vm = createVM({ gasCeiling, maxCpuTimeMs: 30000 });
     vm.beginBlock();
     try {
         return await execute(vm, `module.exports = function() { ${body} };`,
-            { method: 'default', network, blockContext: LATE });
+            { method: 'default', network, blockContext });
     } finally { if (vm.endBlock) vm.endBlock(); }
 }
 
@@ -62,9 +64,10 @@ const parseOff = (fn) => withGate(PARSE_ARGUMENT_METER_ACTIVATION, 'regtest', nu
 const toStringMeterOff = (fn) => withGate(TOSTRING_SIZE_METER_ACTIVATION, 'regtest', LATE.timestamp + 1, fn);
 
 // Measure the gas one parse call adds to a body that only builds its argument.
-async function parseGas(prefix, call, network = 'regtest') {
-    const bare = await run(prefix + 'return 1;', network);
-    const parsed = await run(prefix + 'var r = ' + call + '; return typeof r;', network);
+async function parseGas(prefix, call, network = 'regtest', blockContext = LATE) {
+    const bare = await run(prefix + 'return 1;', network, 1000000, blockContext);
+    const parsed = await run(prefix + 'var r = ' + call + '; return typeof r;',
+        network, 1000000, blockContext);
     assert.strictEqual(bare.success, true, 'bare: ' + bare.error);
     assert.strictEqual(parsed.success, true, call + ': ' + parsed.error);
     assert.strictEqual(JSON.parse(parsed.returnValue), 'number', call);
@@ -75,17 +78,21 @@ const numeral = (n) => `var s = '7'.repeat(${n}); `;
 const numeralObject = (n) => numeral(n) + 'var o = { toString: function() { return s; } }; ';
 
 describe('parse argument meter activation', function () {
-    it('is sealed, exported and armed on regtest only', function () {
-        assert.deepStrictEqual(PARSE_ARGUMENT_METER_ACTIVATION, { mainnet: null, testnet: null, regtest: 0 });
+    it('is sealed, exported and armed at each network instant', function () {
+        assert.deepStrictEqual(PARSE_ARGUMENT_METER_ACTIVATION,
+            { mainnet: 0, testnet: TESTNET_ARMED, regtest: 0 });
         assert.strictEqual(Object.isSealed(PARSE_ARGUMENT_METER_ACTIVATION), true);
         assert.strictEqual(XChainVM.PARSE_ARGUMENT_METER_ACTIVATION, PARSE_ARGUMENT_METER_ACTIVATION);
         assert.strictEqual(XChainVM.isParseArgumentMeterActive, isParseArgumentMeterActive);
         assert.strictEqual(isParseArgumentMeterActive('regtest', 0), true);
-        for (const network of ['mainnet', 'testnet', 'unknown', undefined])
+        assert.strictEqual(isParseArgumentMeterActive('mainnet', 0), true);
+        assert.strictEqual(isParseArgumentMeterActive('testnet', TESTNET_ARMED - 1), false);
+        assert.strictEqual(isParseArgumentMeterActive('testnet', TESTNET_ARMED), true);
+        for (const network of ['unknown', undefined])
             assert.strictEqual(isParseArgumentMeterActive(network, LATE.timestamp), false);
         const mask = (network) => select.executionHarnessMask({ network, blockContext: LATE }, 'BTC', 1e9, true, true);
-        assert.strictEqual(mask('mainnet') & PARSE_BIT, 0);
-        assert.strictEqual(mask('testnet') & PARSE_BIT, 0);
+        assert.strictEqual(mask('mainnet') & PARSE_BIT, PARSE_BIT);
+        assert.strictEqual(mask('testnet') & PARSE_BIT, PARSE_BIT);
         assert.strictEqual(mask('regtest') & PARSE_BIT, PARSE_BIT);
     });
 
@@ -121,12 +128,14 @@ describe('parse argument meter activation', function () {
 (XChainVM ? describe : describe.skip)('parse argument meter gas', function () {
     this.timeout(120000);
 
-    it('keeps the flat charge on mainnet and with the gate off', async function () {
+    it('keeps the flat charge with the gate off and before the testnet instant', async function () {
         const armed = await parseGas(numeral(1), 'parseInt(s)');
         const off = await parseOff(() => parseGas(numeral(1), 'parseInt(s)'));
+        const before = await parseGas(numeral(1), 'parseInt(s)', 'testnet', TESTNET_BEFORE);
         const mainnet = await parseGas(numeral(1), 'parseInt(s)', 'mainnet');
         assert.ok(off >= FLAT_PARSE_GAS, String(off));
-        assert.strictEqual(mainnet, off);
+        assert.strictEqual(before, off);
+        assert.strictEqual(mainnet, armed);
         assert.strictEqual(off - armed, FLAT_PARSE_GAS - parseRule.PARSE_BASE_GAS);
     });
 

@@ -221,10 +221,9 @@ they start. `join` and `flat` charge a receiver that is not an Array (an
 the native walk, on top of the result charge; an Array keeps the width and
 result charges it pays when the gate is off.
 
-The activation is on from genesis on regtest. Mainnet and testnet remain
-unarmed until a coordinated release assigns block times. The sealed activation
-map and `isObservableNativeInputMeterActive` resolver are exported from
-`xchain-vm`.
+The activation is live from genesis on mainnet, arms on testnet at its own
+instant, and runs from genesis on regtest. The sealed activation map and
+`isObservableNativeInputMeterActive` resolver are exported from `xchain-vm`.
 
 ### Parse argument charges (`PARSE_ARGUMENT_METER_ACTIVATION`)
 
@@ -237,9 +236,9 @@ length in the global wrapper. The converted string is what the native parses,
 so results, coercion order and errors match the bare built-in, and a
 `toString` that answers differently on a second call cannot widen the parse.
 
-The activation is on from genesis on regtest. Mainnet and testnet remain
-unarmed until a coordinated release assigns block times. The sealed activation
-map and `isParseArgumentMeterActive` resolver are exported from `xchain-vm`.
+The activation is live from genesis on mainnet, arms on testnet at its own
+instant, and runs from genesis on regtest. The sealed activation map and
+`isParseArgumentMeterActive` resolver are exported from `xchain-vm`.
 
 ### Float typed-array strip (`FLOAT_SURFACE_STRIP_ACTIVATION`)
 
@@ -249,9 +248,9 @@ and a typed-array view over the same buffer reads them. When this gate is armed,
 and setters are removed from the contract isolate, so no contract can read float
 bits.
 
-The activation is on from genesis on regtest. Mainnet and testnet remain
-unarmed until a coordinated release assigns block times. The sealed activation
-map and `isFloatSurfaceStripActive` resolver are exported from `xchain-vm`.
+The activation is live from genesis on mainnet, arms on testnet at its own
+instant, and runs from genesis on regtest. The sealed activation map and
+`isFloatSurfaceStripActive` resolver are exported from `xchain-vm`.
 
 ### Global string conversion charges (`TOSTRING_SIZE_METER_ACTIVATION`)
 
