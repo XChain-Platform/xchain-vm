@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
+### Added
+- The mainnet activation gates are armed from genesis.
+- The three VM time gates are armed on mainnet from genesis and on testnet with this release.
+- The remaining VM mainnet tables match the indexer.
+
+### Changed
+- A registry-enumerated guard covers metered native walks and parse arguments.
+- A repository guard test covers root self-links.
+- The staging sibling link replacement is documented.
+
+### Fixed
+- Parse arguments are priced by length behind a sealed activation.
+- The observable native input meter gate moves to its height gates file.
+- Liveness tests await executor events instead of fixed deadlines.
+
+### Security
+- Costly string alias metering is bounded.
+- New VM refusals sit behind unarmed activations until their heights.
+
 ## [0.28.2] - 2026-11-25
 
 ### Fixed
