@@ -25,7 +25,7 @@ const {
 } = require('../../../src/index/float_surface_strip/gate.js');
 
 const CONTEXT = { height: 100, timestamp: 0, hash: 'abc123' };
-const TESTNET_ARMED = 1796558400;
+const TESTNET_ARMED = 1796644800;
 const EXPLOIT = `module.exports = function(xchain) {
     var f = new Float32Array(1);
     var u8 = new Uint8Array(f.buffer);

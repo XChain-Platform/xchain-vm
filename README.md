@@ -282,7 +282,7 @@ arms it only at or after the observable native input, string receiver,
 per-element and ToString size meters, whose stable length reads it relies on.
 
 The activation is on from genesis on mainnet and regtest, and on testnet from
-block time 1796558400. The sealed `TONUMBER_SIZE_METER_ACTIVATION` map and
+block time 1796644800. The sealed `TONUMBER_SIZE_METER_ACTIVATION` map and
 `isToNumberSizeMeterActive` resolver are exported from `xchain-vm`; unknown
 networks remain unarmed.
 

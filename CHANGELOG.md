@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The mainnet activation gates are armed from genesis.
 - The three VM time gates are armed on mainnet from genesis and on testnet with this release.
 - The remaining VM mainnet tables match the indexer.
+- The ToNumber size meter is armed at mainnet genesis and at the release testnet activation time.
 
 ### Changed
 - A registry-enumerated guard covers metered native walks and parse arguments.
@@ -23,10 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Parse arguments are priced by length behind a sealed activation.
 - The observable native input meter gate moves to its height gates file.
 - Liveness tests await executor events instead of fixed deadlines.
+- A contract's own function source stays unchanged under the ToNumber meter.
 
 ### Security
 - Costly string alias metering is bounded.
-- New VM refusals sit behind unarmed activations until their heights.
+- New VM refusals are armed at mainnet genesis and at their testnet heights.
+- String-to-number coercions charge gas according to input size.
 
 ## [0.28.2] - 2026-11-25
 

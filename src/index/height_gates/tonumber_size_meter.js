@@ -17,7 +17,7 @@
 // instant on testnet; keep unknown networks unarmed and regtest at genesis.
 const TONUMBER_SIZE_METER_ACTIVATION = Object.seal({
     mainnet: 0,
-    testnet: 1796558400,
+    testnet: 1796644800,
     regtest: 0,
 });
 
