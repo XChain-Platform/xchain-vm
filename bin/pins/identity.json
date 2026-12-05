@@ -13,7 +13,7 @@
       "sdkPathAtOrigin": "xchain-sdk/src/contract/lint_core.js"
     },
     "src/metering.js": {
-      "canonical": "efa544966094ab037a81b28230b7909fc6e7c2b556e63d42a69a1eae562ca551",
+      "canonical": "d898e954f38a56a210c7183ee26656fcaee52679e2629fcd764c90d366d2afa4",
       "vendoredInSdk": "efa544966094ab037a81b28230b7909fc6e7c2b556e63d42a69a1eae562ca551",
       "sdkPath": "xchain-sdk/src/contract/metering.js",
       "sdkPathAtOrigin": "xchain-sdk/src/contract/metering.js"
