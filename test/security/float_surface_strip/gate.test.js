@@ -25,6 +25,7 @@ const {
 } = require('../../../src/index/float_surface_strip/gate.js');
 
 const CONTEXT = { height: 100, timestamp: 0, hash: 'abc123' };
+const TESTNET_ARMED = 1796522400;
 const EXPLOIT = `module.exports = function(xchain) {
     var f = new Float32Array(1);
     var u8 = new Uint8Array(f.buffer);
@@ -90,13 +91,16 @@ describe('float surface strip: sandbox', function () {
 });
 
 describe('float surface strip: activation', function () {
-    it('is unarmed on live networks and active on regtest from genesis', function () {
+    it('is active from genesis on mainnet and regtest and at the testnet instant', function () {
         assert.deepStrictEqual(FLOAT_SURFACE_STRIP_ACTIVATION, {
-            mainnet: null, testnet: null, regtest: 0,
+            mainnet: 0, testnet: TESTNET_ARMED, regtest: 0,
         });
         assert.strictEqual(Object.isSealed(FLOAT_SURFACE_STRIP_ACTIVATION), true);
         assert.strictEqual(isFloatSurfaceStripActive('regtest', 0), true);
-        for (const network of ['mainnet', 'testnet', 'unknown', undefined])
+        assert.strictEqual(isFloatSurfaceStripActive('mainnet', 0), true);
+        assert.strictEqual(isFloatSurfaceStripActive('testnet', TESTNET_ARMED - 1), false);
+        assert.strictEqual(isFloatSurfaceStripActive('testnet', TESTNET_ARMED), true);
+        for (const network of ['unknown', undefined])
             assert.strictEqual(isFloatSurfaceStripActive(network, Number.MAX_SAFE_INTEGER), false);
     });
 
@@ -110,9 +114,9 @@ describe('float surface strip: activation', function () {
 (XChainVM ? describe : describe.skip)('float surface strip: execution', function () {
     this.timeout(30000);
 
-    it('preserves the pre-activation result on mainnet', async function () {
+    it('preserves the pre-activation result before the testnet instant', async function () {
         const result = await execute(createVM(), EXPLOIT, {
-            network: 'mainnet', blockContext: CONTEXT,
+            network: 'testnet', blockContext: CONTEXT,
         });
         assert.strictEqual(result.success, true, result.error);
         assert.strictEqual(result.stateChanges.length, 1);

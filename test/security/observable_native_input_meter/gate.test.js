@@ -23,6 +23,7 @@ const { HARNESS_SOURCE } = require('../../../src/index/runtime/harness_source.js
 const select = require('../../../src/index/armed_harness/select.js');
 
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
+const TESTNET_ARMED = 1796522400;
 const wrap = (body) => `module.exports = function() { ${body} };`;
 
 async function run(body) {
@@ -44,9 +45,9 @@ async function pair(body) {
 }
 
 describe('observable native-input meter activation', function () {
-    it('is sealed and regtest-only', function () {
+    it('is sealed and armed at each network instant', function () {
         assert.deepStrictEqual(OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION, {
-            mainnet: null, testnet: null, regtest: 0,
+            mainnet: 0, testnet: TESTNET_ARMED, regtest: 0,
         });
         assert.strictEqual(Object.isSealed(OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION), true);
         assert.strictEqual(XChainVM.OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION,
@@ -54,7 +55,10 @@ describe('observable native-input meter activation', function () {
         assert.strictEqual(XChainVM.isObservableNativeInputMeterActive,
             isObservableNativeInputMeterActive);
         assert.strictEqual(isObservableNativeInputMeterActive('regtest', 0), true);
-        for (const network of ['mainnet', 'testnet', 'unknown', undefined])
+        assert.strictEqual(isObservableNativeInputMeterActive('mainnet', 0), true);
+        assert.strictEqual(isObservableNativeInputMeterActive('testnet', TESTNET_ARMED - 1), false);
+        assert.strictEqual(isObservableNativeInputMeterActive('testnet', TESTNET_ARMED), true);
+        for (const network of ['unknown', undefined])
             assert.strictEqual(isObservableNativeInputMeterActive(network, LATE.timestamp), false);
     });
 
