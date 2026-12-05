@@ -106,23 +106,14 @@ describe('string receiver meter: activation', function () {
         const armed = await run(body, 'regtest');
         const mainnet = await run(body, 'mainnet');
         const testnet = await run(body, 'testnet', TESTNET_BEFORE);
-        const saved = STRING_RECEIVER_METER_ACTIVATION.mainnet;
-        let legacyMainnet;
-        STRING_RECEIVER_METER_ACTIVATION.mainnet = null;
-        try {
-            legacyMainnet = await run(body, 'mainnet');
-        } finally {
-            STRING_RECEIVER_METER_ACTIVATION.mainnet = saved;
-        }
         assert.strictEqual(armed.success, true, armed.error);
         assert.strictEqual(mainnet.success, true, mainnet.error);
         assert.strictEqual(testnet.success, true, testnet.error);
-        assert.strictEqual(legacyMainnet.success, true, legacyMainnet.error);
         assert.strictEqual(armed.returnValue, mainnet.returnValue);
         assert.strictEqual(mainnet.returnValue, testnet.returnValue);
-        assert.ok(mainnet.gasUsed >= legacyMainnet.gasUsed + K,
-            `${mainnet.gasUsed} vs ${legacyMainnet.gasUsed}`);
-        assert.ok(armed.gasUsed >= testnet.gasUsed + K);
+        assert.ok(mainnet.gasUsed >= testnet.gasUsed + K,
+            `${mainnet.gasUsed} vs ${testnet.gasUsed}`);
+        assert.strictEqual(armed.gasUsed, mainnet.gasUsed);
     });
 
     it('testnet charges the coerced receiver from its v0.25.0 instant', async function () {

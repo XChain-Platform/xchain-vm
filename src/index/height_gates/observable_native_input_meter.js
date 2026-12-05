@@ -13,11 +13,12 @@
  ********************************************************************/
 // @ts-nocheck
 
-// Charge native work from stable inputs. Mainnet and testnet require a
-// coordinated flag day; regtest keeps the armed behavior continuously tested.
+// Live from genesis on mainnet; testnet arms at block time 1796522400, sized
+// 2026-12-05 from the 01:37Z capture: a 16 h roll plus 6 h margin plus a 1.95 h
+// testnet header lead, rounded up to the hour; regtest runs from genesis.
 const OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION = Object.seal({
-    mainnet: null,
-    testnet: null,
+    mainnet: 0,
+    testnet: 1796522400,
     regtest: 0,
 });
 
