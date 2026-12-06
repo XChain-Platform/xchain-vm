@@ -21,8 +21,8 @@
 // with a neutral message. A real memory-limit disposal settles as
 // out_of_memory instead of timeout.
 //
-// Below the activation (mainnet and testnet today) every case settles exactly
-// as it did before the activation existed.
+// Mainnet runs the activation from genesis, like regtest. Below it (testnet under its
+// v0.24.0 heights) every case settles exactly as it did before the activation existed.
 
 'use strict';
 
@@ -99,12 +99,12 @@ async function run(code, mode) {
     return { error: r.error, gasUsed: r.gasUsed, success: r.success, signals: seenSignals };
 }
 
-function describeArmedSpoofs() {
-    describe('armed (regtest): a thrown value cannot choose out_of_stack', function () {
+function describeArmedSpoofs(label = 'regtest', mode = ARMED) {
+    describe(`armed (${label}): a thrown value cannot choose out_of_stack`, function () {
         for (const s of SPOOFS) {
             it(`${s.id} settles like its neutral twin`, async function () {
-                const spoof = await run(wrap(s.build(lit(s.msg))), ARMED);
-                const twin  = await run(wrap(s.build(neutral(s.msg))), ARMED);
+                const spoof = await run(wrap(s.build(lit(s.msg))), mode);
+                const twin  = await run(wrap(s.build(neutral(s.msg))), mode);
                 assert.ok(String(twin.error).startsWith('error: '), 'twin: ' + twin.error);
                 assert.ok(String(spoof.error).startsWith('error: '), 'spoof settled as ' + spoof.error);
                 assert.strictEqual(spoof.gasUsed, twin.gasUsed);
@@ -166,6 +166,6 @@ function describeUnarmed(label, mode) {
     this.timeout(120000);
     describeArmedSpoofs();
     describeArmedRealFaults();
-    describeUnarmed('mainnet', MAINNET);
+    describeArmedSpoofs('mainnet', MAINNET);
     describeUnarmed('testnet', TESTNET);
 });

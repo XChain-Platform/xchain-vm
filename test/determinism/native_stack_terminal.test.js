@@ -30,7 +30,8 @@
  * walk alone needs about 200 KB, a cost of the structural-depth bound and
  * not of this rule.
  *
- * Unarmed (mainnet, testnet), every contract-reachable function source, the
+ * Unarmed (testnet below its arm; mainnet runs the rule from genesis), every
+ * contract-reachable function source, the
  * metering output and the settle of a probe that reads them must stay
  * byte-identical to the pre-activation values pinned below.
  ********************************************************************/
@@ -83,7 +84,6 @@ const PROBE = 'module.exports = function(xchain) {\n' +
     '};';
 // Captured from the pre-activation tree: gasUsed and sha256 of the returned text.
 const PINNED = {
-    mainnet: { height: 970000, gasUsed: 6088, sha256: 'aa90801bb2b0b0ecb54b98f24c41869c87321c8fb30c4448e86b5c0696280064' },
     // Just below the v0.24.0 testnet arms (BTC 156908, change instant 1792303200); every earlier testnet gate is armed here.
     testnet: { height: 156907, timestamp: 1792303199, gasUsed: 6450, sha256: 'b4aa21d6a9181a3c2a43546cb7bb0741660f597cebedf653117b854f262ba1f7' },
 };
@@ -145,7 +145,7 @@ describe('determinism: native stack overflow is terminal at every stack size (ar
     });
 });
 
-describe('determinism: native stack activation unarmed (mainnet, testnet) leaves contract-visible source unchanged', function () {
+describe('determinism: native stack activation unarmed (testnet) leaves contract-visible source unchanged', function () {
     this.timeout(120000);
 
     for (const network of Object.keys(PINNED)) {
@@ -179,18 +179,20 @@ describe('consensus parameters: native stack terminal activation', function () {
         assert.strictEqual(XChainVM.MAX_STACK_DEPTH_MUSL, 256);
     });
 
-    it('NATIVE_STACK_TERMINAL_ACTIVATION is frozen, unarmed on mainnet, and armed on testnet at its v0.24.0 heights', function () {
+    it('NATIVE_STACK_TERMINAL_ACTIVATION is frozen, armed on mainnet from genesis, and armed on testnet at its v0.24.0 heights', function () {
         assert.deepStrictEqual(XChainVM.NATIVE_STACK_TERMINAL_ACTIVATION, {
-            'BTC:mainnet': null,
-            'LTC:mainnet': null,
-            'DOGE:mainnet': null,
+            'BTC:mainnet': 0,
+            'LTC:mainnet': 0,
+            'DOGE:mainnet': 0,
             'BTC:testnet': 156908,
             'LTC:testnet': 4927400,
             'DOGE:testnet': 68005165,
         });
         assert.ok(Object.isFrozen(XChainVM.NATIVE_STACK_TERMINAL_ACTIVATION));
         assert.strictEqual(XChainVM.isNativeStackTerminalActive('regtest', 'BTC', 0), true);
-        for (const network of ['mainnet', 'unknown', undefined]) {
+        assert.strictEqual(XChainVM.isNativeStackTerminalActive('mainnet', 'BTC', 0), true, 'mainnet at genesis');
+        assert.strictEqual(XChainVM.isNativeStackTerminalActive('mainnet', 'BTC', 99999999), true, 'mainnet');
+        for (const network of ['unknown', undefined]) {
             assert.strictEqual(XChainVM.isNativeStackTerminalActive(network, 'BTC', 99999999), false, String(network));
         }
         assert.strictEqual(XChainVM.isNativeStackTerminalActive('testnet', 'BTC', 156907), false, 'testnet below');

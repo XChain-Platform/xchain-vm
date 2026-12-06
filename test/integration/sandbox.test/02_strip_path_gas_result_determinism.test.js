@@ -114,7 +114,7 @@ function executeCode(vm, code, execution = {}) {
     let vm;
     before(function() { vm = createVM(); });
 
-    it('host-injected Pkg 3 flag strips the BigInt native surface', async function() {
+    it('strips the BigInt native surface on mainnet on both sides of the Pkg 3 height once the strip runs from genesis', async function() {
         const code = `module.exports = function(xchain) {
             return [typeof BigInt64Array, typeof BigUint64Array,
                 typeof DataView.prototype.getBigInt64,
@@ -132,8 +132,10 @@ function executeCode(vm, code, execution = {}) {
         });
         assert.strictEqual(before.success, true, before.error);
         assert.strictEqual(after.success, true, after.error);
+        // BIGINT_SURFACE_STRIP_ACTIVATION runs on mainnet from genesis, so the surface is
+        // already gone below 961000; no network still exposes it.
         assert.strictEqual(JSON.parse(before.returnValue),
-            'function,function,function,function,function,function');
+            'undefined,undefined,undefined,undefined,undefined,undefined');
         assert.strictEqual(JSON.parse(after.returnValue),
             'undefined,undefined,undefined,undefined,undefined,undefined');
     });

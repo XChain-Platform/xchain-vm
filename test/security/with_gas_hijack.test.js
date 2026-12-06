@@ -41,16 +41,19 @@ function run(network) {
 (XChainVM ? describe : describe.skip)('with-object gas callback hijack', function () {
     this.timeout(30000);
 
-    it('preserves the historical bypass while the banned-with gate is unarmed', async function () {
-        const result = await run('mainnet');
+    it('preserves the historical bypass on testnet below its banned-with height', async function () {
+        // Height 1 is below every testnet banned-with height; mainnet runs the ban from genesis.
+        const result = await run('testnet');
         assert.strictEqual(result.success, true, result.error);
         assert.strictEqual(JSON.parse(result.returnValue), 10000);
         assert.ok(result.gasUsed < 1000);
     });
 
     it('rejects the Math.abs-keyed with object when the gate is active', async function () {
-        const result = await run('regtest');
-        assert.strictEqual(result.success, false);
-        assert.match(result.error, /^error: banned syntax: banned statement: with at line 3;/);
+        for (const network of ['regtest', 'mainnet']) {
+            const result = await run(network);
+            assert.strictEqual(result.success, false, network);
+            assert.match(result.error, /^error: banned syntax: banned statement: with at line 3;/, network);
+        }
     });
 });

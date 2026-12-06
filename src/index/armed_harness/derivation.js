@@ -33,26 +33,41 @@ const CLOSING = '})();\n';
 
 const lineBreaks = (s) => s.split('\n').length - 1;
 
-// 0-based source line of a character offset.
+// Return the 0-based source line of a character offset: the line breaks before it.
 function lineAt(source, offset) {
-    return lineBreaks(source.slice(0, offset));
+    let line = 0;
+    for (let i = source.indexOf('\n'); i !== -1 && i < offset; i = source.indexOf('\n', i + 1)) line++;
+    return line;
 }
 
 // Locate one rule's edits in the unarmed source. Each result carries the source span
 // it replaces and the set of source lines that span covers.
 function locateEdits(source, label, edits) {
     return edits.map(([from, to]) => {
-        const hits = source.split(from).length - 1;
+        // Count every match only when a second one may exist; one search settles the rest.
+        const start = source.indexOf(from);
+        const hits = start < 0 ? 0 : source.indexOf(from, start + 1) < 0 ? 1 : source.split(from).length - 1;
         if (hits !== 1)
             throw new Error('xchain-vm: ' + label + ' harness edit matched ' + hits + ' times: ' + from.trim());
         if (lineBreaks(from) !== lineBreaks(to))
             throw new Error('xchain-vm: ' + label + ' harness edit moves lines: ' + from.trim());
-        const start = source.indexOf(from);
         const first = lineAt(source, start);
         const lines = [];
         for (let l = first; l <= first + lineBreaks(from.replace(/\n$/, '')); l++) lines.push(l);
         return { label, start, end: start + from.length, to, lines };
     });
+}
+
+// Keep located edits per edit list. Locating reads only the source and the list, so a
+// list located once in a source serves every rule combination that lists it.
+const LOCATED = new WeakMap();
+
+function locateOnce(source, label, edits) {
+    const hit = LOCATED.get(edits);
+    if (hit && hit.source === source && hit.label === label) return hit.located;
+    const located = locateEdits(source, label, edits);
+    LOCATED.set(edits, { source, label, located });
+    return located;
 }
 
 // Derive the armed harness for an ordered list of rules, each { label, edits, helpers }.
@@ -63,7 +78,7 @@ function deriveHarness(source, rules) {
     const located = [];
     const owner = new Map();
     for (const rule of rules) {
-        for (const edit of locateEdits(source, rule.label, rule.edits)) {
+        for (const edit of locateOnce(source, rule.label, rule.edits)) {
             for (const line of edit.lines) {
                 if (owner.has(line))
                     throw new Error('xchain-vm: harness line ' + (line + 1) + ' is edited by both ' +
@@ -73,9 +88,17 @@ function deriveHarness(source, rules) {
             located.push(edit);
         }
     }
-    located.sort((a, b) => b.start - a.start);
-    let out = source;
-    for (const edit of located) out = out.slice(0, edit.start) + edit.to + out.slice(edit.end);
+    // Rebuild the text in one pass in source order with each span replaced, copying
+    // the harness once instead of once per edit; spans on disjoint lines never overlap.
+    located.sort((a, b) => a.start - b.start);
+    const pieces = [];
+    let at = 0;
+    for (const edit of located) {
+        pieces.push(source.slice(at, edit.start), edit.to);
+        at = edit.end;
+    }
+    pieces.push(source.slice(at));
+    const out = pieces.join('');
     const helpers = rules.map((rule) => rule.helpers).join('');
     return out.slice(0, out.length - CLOSING.length) + helpers + CLOSING;
 }

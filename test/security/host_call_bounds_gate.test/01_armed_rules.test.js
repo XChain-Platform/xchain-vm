@@ -51,9 +51,10 @@ const run = (body, network, extra) => execute(vm, fn(body), {
 });
 // regtest with the gate disarmed: the legacy rule on the same network.
 const runLegacy = (body) => withGate('regtest', null, () => run(body, 'regtest'));
-// mainnet with the gate armed: the plain value guard path, since the
-// JSON.stringify value-hook gate is unarmed on mainnet.
-const runGuardPath = (body) => withGate('mainnet', 0, () => run(body, 'mainnet'));
+// testnet with the gate armed, one second before its JSON.stringify value-hook instant: the
+// plain value guard path (mainnet runs the value hook from genesis, so it no longer has one).
+const runGuardPath = (body) => withGate('testnet', 0, () => run(body, 'testnet',
+    { blockContext: { ...LATE, timestamp: runtime.JSON_STRINGIFY_HOOK_ACTIVATION.testnet - 1 } }));
 
 function registerCapTests() {
     describe('emission cap is checked before the charge', function () {

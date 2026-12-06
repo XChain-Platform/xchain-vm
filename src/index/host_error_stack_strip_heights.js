@@ -30,9 +30,9 @@
 const { resolveRegtestGenesisHeightGate } = require('./height_gates/regtest_genesis.js');
 
 const HOST_ERROR_STACK_STRIP_ACTIVATION = Object.freeze({
-    'BTC:mainnet':  null,
-    'LTC:mainnet':  null,
-    'DOGE:mainnet': null,
+    'BTC:mainnet':  0,
+    'LTC:mainnet':  0,
+    'DOGE:mainnet': 0,
     'BTC:testnet':  156908,
     'LTC:testnet':  4927400,
     'DOGE:testnet': 68005165,

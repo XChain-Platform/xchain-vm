@@ -33,7 +33,7 @@ const { assert } = H;
             exec = H.newExec();
             exec.beginBlock();
             const t = H.track(exec.execute(H.quick(1)));
-            await H.waitFor(() => t.state !== 'pending', 5000);
+            await t.settled;
             assert.strictEqual(t.state, 'rejected', 'a failed fork must settle the queued run, not wedge it');
             assert.ok(H.isHostFault(t.value), 'must be a host fault (halt and retry), got ' + t.value);
             assert.match(t.value.message, /ENOENT/, 'the spawn errno should reach the reason: ' + t.value.message);
@@ -41,8 +41,8 @@ const { assert } = H;
             assert.strictEqual(exec._queue.length, 0);
         });
         try {
-            // The host recovers: after the backoff a probe spawns a real worker.
-            await H.sleep(2100);
+            // Expire the backoff so the host recovers: the next execute probes a spawn of a real worker.
+            exec._lastBrokenRetryAt = 0;
             const r = await exec.execute(H.quick(2));
             assert.strictEqual(r.returnValue, '"r2"');
             assert.strictEqual(exec._broken, false);
@@ -55,10 +55,9 @@ const { assert } = H;
         await H.withExecPath(H.MISSING_NODE, async () => { exec = H.newExec(); });
         try {
             exec.beginBlock();
-            const t = H.track(exec.execute(H.quick(3)));
-            await H.waitFor(() => t.state !== 'pending', 5000);
-            assert.strictEqual(t.state, 'resolved', 'the queued run must not stay wedged behind the failed fork');
-            assert.strictEqual(t.value.returnValue, '"r3"');
+            const result = await exec.execute(H.quick(3));
+            assert.strictEqual(result.returnValue, '"r3"',
+                'the queued run must not stay wedged behind the failed fork');
             assert.strictEqual(exec._consecutiveSpawnFailures, 0, 'a ready worker resets the counter');
             assert.strictEqual(exec._broken, false);
         } finally { await exec.shutdown(); }
@@ -69,14 +68,14 @@ const { assert } = H;
         try {
             await H.killPreReady(exec, 3);
             assert.strictEqual(exec._broken, true);
-            await H.sleep(2100); // past the backoff, so execute() probes a spawn
+            exec._lastBrokenRetryAt = 0; // expire the backoff, so execute() probes a spawn
             await H.withExecPath(H.MISSING_NODE, async () => {
                 const probe = H.track(exec.execute(H.quick(4)));
-                await H.waitFor(() => probe.state !== 'pending', 5000);
+                await probe.settled;
                 assert.strictEqual(probe.state, 'rejected', 'the probe run must settle');
                 assert.ok(H.isHostFault(probe.value), 'got ' + probe.value);
                 const later = H.track(exec.execute(H.quick(5)));
-                await H.waitFor(() => later.state !== 'pending', 1000);
+                await later.settled;
                 assert.strictEqual(later.state, 'rejected', 'later work must not queue behind a dead probe');
                 assert.ok(H.isHostFault(later.value), 'got ' + later.value);
             });

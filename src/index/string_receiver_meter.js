@@ -12,7 +12,7 @@
 // @ts-nocheck
 
 const STRING_RECEIVER_METER_ACTIVATION = Object.seal({
-    mainnet: null,
+    mainnet: 0,
     testnet: 1792454400,
     regtest: 0,
 });

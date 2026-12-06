@@ -24,6 +24,7 @@ const harnessPart5 = require('../../src/index/runtime/harness_part_5.js');
 const K = 100000;
 const WALL_MS = 30000;
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
+const preArm = (extra) => ({ ...extra, blockContext: { ...LATE, timestamp: runtime.APPLY_LENGTH_METER_ACTIVATION.testnet - 1 } });
 const wrap = (body) => `module.exports = function(xchain) { ${body} };`;
 const METHODS = [
     ['every', 'function(){return true;}'],
@@ -55,7 +56,7 @@ async function sparse_callback_methods_are_charged_after_the_call(run, receiver)
     for (const [method, args] of METHODS) {
         const body = `${receiver}Array.prototype.${method}.call(a,${args});return 1;`;
         const armed = await run(body, 'regtest', { gasCeiling: undefined });
-        const unarmed = await run(body, 'mainnet', { gasCeiling: undefined });
+        const unarmed = await run(body, 'testnet', preArm({ gasCeiling: undefined }));
         assert.strictEqual(armed.success, true, `${method}: ${armed.error}`);
         assert.strictEqual(unarmed.success, true, `${method}: ${unarmed.error}`);
         assert.ok(armed.gasUsed >= unarmed.gasUsed + K - 10,
@@ -100,26 +101,25 @@ function registerSparseScanCases(run) {
 }
 
 function registerNetworkCases(run) {
-    it('leaves the legacy flat charge on unarmed, unknown and pre-arm testnet blocks', async function () {
+    it('leaves the legacy flat charge on unknown and pre-arm testnet blocks and meters mainnet from genesis', async function () {
         const body = `var a=new Array(${K});a.some(function(){return false;});return 1;`;
-        const gas = {}, early = { ...LATE, timestamp: runtime.APPLY_LENGTH_METER_ACTIVATION.testnet - 1 };
-        for (const network of ['mainnet', 'testnet', undefined, 'unknown']) {
-            const r = await run(body, network, { gasCeiling: undefined, ...(network === 'testnet' && { blockContext: early }) });
+        const gas = {};
+        for (const network of ['testnet', undefined, 'unknown', 'mainnet']) {
+            const r = await run(body, network, network === 'testnet' ? preArm({ gasCeiling: undefined }) : { gasCeiling: undefined });
             assert.strictEqual(r.success, true, `${network}: ${r.error}`);
             gas[String(network)] = r.gasUsed;
         }
-        assert.strictEqual(gas.mainnet, gas.testnet);
         assert.strictEqual(gas.undefined, gas.unknown);
+        assert.ok(gas.mainnet >= gas.testnet + K - 10, `mainnet ${gas.mainnet} vs ${gas.testnet}`);
     });
 }
-
 async function verifyFailedProbeCases(run) {
     for (const [receiver, setup, expected] of FAILED_PROBE_RECEIVERS) {
         for (const [method, args] of METHODS) {
             const body = `${setup}var result=Array.prototype.${method}.call(a,${args});
                 return [reads,coercions,Array.isArray(result)?result.length:result];`;
             const armed = await run(body, 'regtest');
-            const unarmed = await run(body, 'mainnet');
+            const unarmed = await run(body, 'testnet', preArm());
             assert.strictEqual(armed.success, false, `${receiver} ${method}`);
             assert.match(armed.error, /^out_of_gas:/, `${receiver} ${method}: ${armed.error}`);
             assert.strictEqual(unarmed.success, true, `${receiver} ${method}: ${unarmed.error}`);
@@ -325,7 +325,7 @@ function registerActivationCase(run) {
                 a={get length(){reads++;return size;}};
                 Array.prototype.${method}.call(a,${args});return [reads,coercions];`;
             const armed = await run(body, 'regtest');
-            const unarmed = await run(body, 'mainnet');
+            const unarmed = await run(body, 'testnet', preArm());
             assert.strictEqual(armed.success, true, `${method}: ${armed.error}`);
             assert.strictEqual(unarmed.success, true, `${method}: ${unarmed.error}`);
             assert.deepStrictEqual(JSON.parse(armed.returnValue), [1, 1], method);
@@ -340,7 +340,7 @@ function registerActivationCase(run) {
             var value=Array.prototype.map.call(a,function(v){return [v,a.length,reads];})[0];
             return [reads,value];`;
         const armed = await run(body, 'regtest');
-        const unarmed = await run(body, 'mainnet');
+        const unarmed = await run(body, 'testnet', preArm());
         assert.strictEqual(armed.success, true, armed.error);
         assert.deepStrictEqual(JSON.parse(armed.returnValue), [2, [7, 1, 2]]);
         assert.strictEqual(armed.returnValue, unarmed.returnValue);
@@ -353,7 +353,7 @@ function registerActivationCase(run) {
             a.reduce(function(s,v){return s+v;},0)
         ];`;
         const armed = await run(body, 'regtest');
-        const unarmed = await run(body, 'mainnet');
+        const unarmed = await run(body, 'testnet', preArm());
         assert.strictEqual(armed.success, true, armed.error);
         assert.deepStrictEqual(JSON.parse(armed.returnValue), [',,8,', '7', 7]);
         assert.deepStrictEqual(armed.returnValue, unarmed.returnValue);
@@ -365,7 +365,7 @@ function registerActivationCase(run) {
             const disabled = await run(`var a=new Array(${K});a.some(function(){return false;});return 1;`,
                 'regtest', { gasCeiling: undefined });
             const legacy = await run(`var a=new Array(${K});a.some(function(){return false;});return 1;`,
-                'mainnet', { gasCeiling: undefined });
+                'testnet', preArm({ gasCeiling: undefined }));
             assert.strictEqual(disabled.gasUsed, legacy.gasUsed);
         } finally {
             activation.regtest = saved;
@@ -376,12 +376,12 @@ function registerActivationCase(run) {
 function sparseCallbackMeteringSuite() {
     this.timeout(120000);
 
-    let vm;
+    let vm, oni;
     beforeEach(function () {
-        vm = createVM({ gasCeiling: 1000000, maxCpuTimeMs: WALL_MS });
-        vm.beginBlock();
+        oni = runtime.OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION.regtest; runtime.OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION.regtest = null;
+        vm = createVM({ gasCeiling: 1000000, maxCpuTimeMs: WALL_MS }); vm.beginBlock();
     });
-    afterEach(function () { if (vm && vm.endBlock) vm.endBlock(); });
+    afterEach(function () { runtime.OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION.regtest = oni; if (vm && vm.endBlock) vm.endBlock(); });
 
     const run = (body, network, extra) => execute(vm, wrap(body), {
         method: 'default', network, blockContext: LATE, ...extra,

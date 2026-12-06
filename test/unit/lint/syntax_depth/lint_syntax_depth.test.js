@@ -47,6 +47,8 @@ const SHAPES = {
 };
 const REGTEST = { network: 'regtest', contractAddress: 'C:BTC:1', blockContext: { height: 100, timestamp: 4000000000, hash: 'h' } };
 const MAINNET = { network: 'mainnet', contractAddress: 'C:BTC:1', blockContext: { height: 961000, timestamp: 4000000000, hash: 'h' } };
+// One block below the BTC testnet syntax-depth arm (156908); mainnet runs the rule from genesis.
+const PRE_ARM_TESTNET = { network: 'testnet', contractAddress: 'C:BTC:1', blockContext: { height: 156907, timestamp: 4000000000, hash: 'h' } };
 // The flags actions/deploy/lint.js resolves on regtest, where every row is active.
 const REGTEST_DEPLOY = { enforceLintNestingDepth: true, enforceLintSyntaxDepth: true };
 // Deploy flags while the syntax-depth row is unarmed and the nesting row is too.
@@ -227,7 +229,13 @@ describe('execute-time lint: syntax depth', function () {
     });
 
     it('does not apply the bound on an unarmed network', async function () {
-        const run = await execute(vm, wrap(SHAPES.not(250)), MAINNET);
+        const run = await execute(vm, wrap(SHAPES.not(250)), PRE_ARM_TESTNET);
         assert.ok(run.success || !/syntax depth/.test(String(run.error)), String(run.error));
+    });
+
+    it('applies the bound on mainnet from genesis', async function () {
+        const run = await execute(vm, wrap(SHAPES.not(250)), MAINNET);
+        assert.strictEqual(run.success, false);
+        assert.match(String(run.error), /syntax depth exceeds limit/);
     });
 });

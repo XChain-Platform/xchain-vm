@@ -55,6 +55,7 @@ async function withProbe(deployOpts, fn) {
 async function echo(params, callOpts, simOpts) {
     return withProbe({}, async (sim, dep) => {
         if (simOpts) sim.network = simOpts.network;
+        if (simOpts && simOpts.timestamp !== undefined) sim.block.timestamp = simOpts.timestamp;
         const res = await sim.call(dep.contractIndex, 'echo', params, callOpts || {});
         assert.strictEqual(res.success, true, res.error);
         return JSON.parse(res.returnValue);
@@ -83,10 +84,10 @@ describe('Toolkit callbackParams', function() {
         assert.deepStrictEqual(callbackParams([], 'regtest', 0), []);
     });
 
-    it('runs on the wire form below the flag and on mainnet, where it is unarmed', function() {
+    it('runs on the wire form below the testnet flag and exact form on mainnet', function() {
         assert.deepStrictEqual(callbackParams(['a|b'], 'testnet', AFTER - 1), ['a', 'b']);
-        assert.deepStrictEqual(callbackParams(['a|b'], 'mainnet', AFTER), ['a', 'b']);
-        assert.deepStrictEqual(callbackParams(['a|b'], 'unnamed', AFTER), ['a', 'b']);
+        assert.deepStrictEqual(callbackParams(['a|b'], 'mainnet', 0), ['a|b']);
+        assert.deepStrictEqual(callbackParams(['a|b'], 'unnamed', 0), ['a|b']);
         assert.strictEqual(isCallbackArgsExactActive('regtest', 0), true);
         assert.strictEqual(isCallbackArgsExactActive('testnet', AFTER - 1), false);
     });
@@ -151,8 +152,9 @@ describe('simulator callback gate agrees with the indexer registry row', functio
         assert.deepStrictEqual(out.slice(0, 2), [['string', 'a|b'], ['string', 'c']]);
     });
 
-    it('splits a callback argument on a network where the flag is unarmed', async function() {
-        const out = await echo(['a|b'], { callback: true }, { network: 'mainnet' });
+    it('splits a callback argument before the testnet flag', async function() {
+        const out = await echo(['a|b'], { callback: true },
+            { network: 'testnet', timestamp: CALLBACK_ARGS_EXACT_TIMES.testnet - 1 });
         assert.deepStrictEqual(out.slice(0, 2), [['string', 'a'], ['string', 'b']]);
     });
 });

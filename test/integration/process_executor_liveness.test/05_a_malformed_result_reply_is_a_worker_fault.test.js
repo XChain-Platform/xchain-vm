@@ -30,7 +30,7 @@ const { assert } = H;
             exec.beginBlock();
             try {
                 const t = H.track(exec.execute(H.quick(1)));
-                await H.waitFor(() => t.state !== 'pending', 10000);
+                await t.settled;
                 assert.strictEqual(t.state, 'rejected', 'a reply without a result must not resolve');
                 assert.ok(H.isHostFault(t.value), 'got ' + t.value);
             } finally { await exec.shutdown(); }
@@ -44,23 +44,27 @@ const { assert } = H;
             await exec.execute(H.quick(0));
             const bads = [undefined, null, 42, 'str', { success: true },
                 { success: true, error: null, gasUsed: -1, stateChanges: [], stateDeletes: [], emittedActions: [], logs: [] }];
-            for (const bad of bads) {
-                const p = H.track(exec.execute(H.busy(7)));
-                await H.waitFor(() => exec._pending.size === 1, 5000);
-                const [id, entry] = [...exec._pending.entries()][0];
-                const frame = { type: 'result', id, token: entry.token };
-                if (bad !== undefined) frame.result = bad;
-                exec.onMessage(frame);
-                await H.waitFor(() => p.state !== 'pending', 2000);
-                assert.strictEqual(p.state, 'rejected', 'payload ' + JSON.stringify(bad) + ' resolved as a result');
-                assert.ok(H.isHostFault(p.value), 'got ' + p.value);
-            }
-            // Ignored, not faults: nothing in flight matches them.
-            exec.onMessage(null);
-            exec.onMessage({ type: 'nonsense', id: 1 });
-            exec.onMessage({ type: 'result' });
-            const r = await exec.execute(H.quick(9));
-            assert.strictEqual(r.returnValue, '"r9"', 'the replacement worker serves the next run');
+            // Load the isolate-free VM in the replacements each bad reply forces, so
+            // six respawns cost six forks instead of six full VM loads.
+            await H.withPreload('fake_vm_preload.js', { XVM_TEST_FAKE_VM: '1' }, async () => {
+                for (const bad of bads) {
+                    const p = H.track(exec.execute(H.busy(7)));
+                    await H.waitForDispatch(exec);
+                    const [id, entry] = [...exec._pending.entries()][0];
+                    const frame = { type: 'result', id, token: entry.token };
+                    if (bad !== undefined) frame.result = bad;
+                    exec.onMessage(frame);
+                    await p.settled;
+                    assert.strictEqual(p.state, 'rejected', 'payload ' + JSON.stringify(bad) + ' resolved as a result');
+                    assert.ok(H.isHostFault(p.value), 'got ' + p.value);
+                }
+                // Ignored, not faults: nothing in flight matches them.
+                exec.onMessage(null);
+                exec.onMessage({ type: 'nonsense', id: 1 });
+                exec.onMessage({ type: 'result' });
+                const r = await exec.execute(H.quick(9));
+                assert.strictEqual(r.returnValue, '"r9"', 'the replacement worker serves the next run');
+            });
             assert.strictEqual(exec._broken, false, 'a bad reply from a ready worker is not a spawn failure');
         } finally { await exec.shutdown(); }
     });

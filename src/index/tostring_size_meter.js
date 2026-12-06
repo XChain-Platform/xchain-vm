@@ -11,12 +11,12 @@
  ********************************************************************/
 // @ts-nocheck
 
-// Activation for the toString size meter. Mainnet stays deferred on the unarmed
-// sentinel, testnet arms at the block time in its row below, and regtest runs the
-// rule from genesis. Unknown networks resolve like mainnet so cannot arm it early.
-const TOSTRING_SIZE_METER_GATE_BLOCK_TIME = 9999999999;
+// Activation for the toString size meter. Mainnet and regtest run the rule from
+// genesis, while testnet arms at the block time in its row below. Unknown networks
+// resolve like mainnet.
+const TOSTRING_SIZE_METER_GATE_BLOCK_TIME = 0;
 const TOSTRING_SIZE_METER_ACTIVATION = Object.seal({
-    mainnet: TOSTRING_SIZE_METER_GATE_BLOCK_TIME,
+    mainnet: 0,
     testnet: 1792454400,
     regtest: 0,
 });

@@ -25,6 +25,27 @@ const { execFileSync } = require('child_process');
 const H = require('./support/liveness_setup.js');
 const { assert } = H;
 
+// Run the respawn case in a child host, since an uncaught exception there must not end this runner.
+function respawnThrowIsNoUncaught() {
+    const script = path.join(__dirname, 'support', 'respawn_throw_child.js');
+    // Give the child's workers the isolate-free VM preload; the respawn under
+    // test is the parent's, so the worker's VM never matters here.
+    const preload = path.join(__dirname, 'support', 'fake_vm_preload.js');
+    const env = Object.assign({}, process.env, { XVM_TEST_FAKE_VM: '1' });
+    let out, status = 0;
+    try { out = execFileSync(process.execPath, ['--require', preload, script], { encoding: 'utf8', timeout: 20000, env }); }
+    catch (e) { out = e.stdout || ''; status = e.status; }
+    const line = String(out).trim().split('\n').pop();
+    const res = JSON.parse(line);
+    assert.strictEqual(status, 0, 'the host saw an uncaught exception: ' + line);
+    assert.strictEqual(res.uncaught, null);
+    assert.strictEqual(res.victim, 'resolved', 'the crashing contract still resolves its clamp: ' + line);
+    assert.match(String(res.victimError), /^out_of_resource: execution host terminated/);
+    assert.strictEqual(res.queued, 'rejected', 'queued work settles as a host fault: ' + line);
+    assert.strictEqual(res.queuedHostFault, true);
+    assert.strictEqual(res.broken, true);
+}
+
 (H.HAVE_IVM ? describe : describe.skip)('process_executor liveness: a throwing fork', function () {
     this.timeout(30000);
 
@@ -36,20 +57,20 @@ const { assert } = H;
         try {
             await H.killPreReady(exec, 3);
             assert.strictEqual(exec._broken, true);
-            await H.sleep(2100); // past the backoff, so execute() probes a spawn
+            exec._lastBrokenRetryAt = 0; // expire the backoff, so execute() probes a spawn
             H.forkHook.throwErr = H.enomem();
             let syncThrow = null, probe = null;
             try { probe = H.track(exec.execute(H.quick(1))); } catch (e) { syncThrow = e; }
             assert.strictEqual(syncThrow, null, 'execute() must return a rejected promise, not throw');
             const later = H.track(exec.execute(H.quick(2)));
-            await H.waitFor(() => probe.state !== 'pending' && later.state !== 'pending', 3000);
+            await Promise.all([probe.settled, later.settled]);
             assert.strictEqual(probe.state, 'rejected');
             assert.ok(H.isHostFault(probe.value), 'got ' + probe.value);
             assert.match(probe.value.message, /ENOMEM/);
             assert.strictEqual(later.state, 'rejected', 'later work must not wedge');
             assert.strictEqual(exec._broken, true);
             H.forkHook.throwErr = null;
-            await H.sleep(2100);
+            exec._lastBrokenRetryAt = 0;
             const r = await exec.execute(H.quick(3));
             assert.strictEqual(r.returnValue, '"r3"', 'the executor self-heals once fork works again');
         } finally { await exec.shutdown(); }
@@ -67,19 +88,5 @@ const { assert } = H;
         } finally { H.forkHook.throwErr = null; await exec.shutdown(); }
     });
 
-    it('a throwing fork in the respawn after a contract crash is no uncaught exception', function () {
-        const script = path.join(__dirname, 'support', 'respawn_throw_child.js');
-        let out, status = 0;
-        try { out = execFileSync(process.execPath, [script], { encoding: 'utf8', timeout: 20000 }); }
-        catch (e) { out = e.stdout || ''; status = e.status; }
-        const line = String(out).trim().split('\n').pop();
-        const res = JSON.parse(line);
-        assert.strictEqual(status, 0, 'the host saw an uncaught exception: ' + line);
-        assert.strictEqual(res.uncaught, null);
-        assert.strictEqual(res.victim, 'resolved', 'the crashing contract still resolves its clamp: ' + line);
-        assert.match(String(res.victimError), /^out_of_resource: execution host terminated/);
-        assert.strictEqual(res.queued, 'rejected', 'queued work settles as a host fault: ' + line);
-        assert.strictEqual(res.queuedHostFault, true);
-        assert.strictEqual(res.broken, true);
-    });
+    it('a throwing fork in the respawn after a contract crash is no uncaught exception', respawnThrowIsNoUncaught);
 });

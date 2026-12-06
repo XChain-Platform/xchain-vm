@@ -26,15 +26,16 @@ const lintCore = require('../../src/lint-core.js');
 const metering = require('../../src/metering.js');
 const armedHarness = require('../../src/index/armed_harness/select.js');
 
-// A per-coin height map a release cut armed on testnet: the six keys in order, every
-// mainnet chain unarmed (null), every testnet chain at an armed height read off the map,
+// A per-coin height map armed on mainnet from genesis and on testnet by a release cut: the
+// six keys in order, every mainnet chain at 0, every testnet chain at an armed height read off the map,
 // off at height 1 and on from that height, and regtest on from genesis.
-function assertCoinMapArmedOnTestnetOnly(map, isActive) {
+function assertCoinMapArmedOnMainnetAndTestnet(map, isActive) {
     assert.deepStrictEqual(Object.keys(map), ['BTC:mainnet', 'LTC:mainnet', 'DOGE:mainnet',
         'BTC:testnet', 'LTC:testnet', 'DOGE:testnet']);
     assert.ok(Object.isFrozen(map));
     for (const coin of ['BTC', 'LTC', 'DOGE']) {
-        assert.strictEqual(map[`${coin}:mainnet`], null, `${coin}:mainnet`);
+        assert.strictEqual(map[`${coin}:mainnet`], 0, `${coin}:mainnet`);
+        assert.strictEqual(isActive('mainnet', coin, 0), true, `${coin}:mainnet at genesis`);
         const armed = map[`${coin}:testnet`];
         assert.ok(Number.isSafeInteger(armed) && armed > 1, `${coin}:testnet armed height`);
         assert.strictEqual(isActive('testnet', coin, 1), false, `${coin}:testnet at 1`);
@@ -45,39 +46,36 @@ function assertCoinMapArmedOnTestnetOnly(map, isActive) {
 
 describe('consensus parameters are frozen (track 8 guard)', function () {
 
-    it('LINT_DESTRUCTURE_ACTIVATION is frozen, unarmed on mainnet and armed on testnet', function () {
-        assertCoinMapArmedOnTestnetOnly(vm.LINT_DESTRUCTURE_ACTIVATION, vm.isLintDestructureActive);
+    it('LINT_DESTRUCTURE_ACTIVATION is frozen, armed on mainnet from genesis and on testnet', function () {
+        assertCoinMapArmedOnMainnetAndTestnet(vm.LINT_DESTRUCTURE_ACTIVATION, vm.isLintDestructureActive);
     });
 
-    it('BIGINT_SURFACE_STRIP_ACTIVATION is frozen, unarmed on mainnet and armed on testnet', function () {
-        assertCoinMapArmedOnTestnetOnly(vm.BIGINT_SURFACE_STRIP_ACTIVATION, vm.isBigIntSurfaceStripActive);
-    });
-});
-
-describe('consensus parameters are frozen (track 8 guard)', function () {
-
-    it('LINT_BANNED_WITH_ACTIVATION is frozen, unarmed on mainnet and armed on testnet', function () {
-        assertCoinMapArmedOnTestnetOnly(vm.LINT_BANNED_WITH_ACTIVATION, vm.isLintBannedWithActive);
+    it('BIGINT_SURFACE_STRIP_ACTIVATION is frozen, armed on mainnet from genesis and on testnet', function () {
+        assertCoinMapArmedOnMainnetAndTestnet(vm.BIGINT_SURFACE_STRIP_ACTIVATION, vm.isBigIntSurfaceStripActive);
     });
 });
 
 describe('consensus parameters are frozen (track 8 guard)', function () {
 
-    it('APPLY_LENGTH_METER_ACTIVATION guards length-driven native work, unarmed on mainnet and armed on testnet', function () {
-        const armed = vm.APPLY_LENGTH_METER_ACTIVATION.testnet, deferred = 9999999999, sizeArmed = 1792454400; // v0.25.0 testnet toString size instant
+    it('LINT_BANNED_WITH_ACTIVATION is frozen, armed on mainnet from genesis and on testnet', function () {
+        assertCoinMapArmedOnMainnetAndTestnet(vm.LINT_BANNED_WITH_ACTIVATION, vm.isLintBannedWithActive);
+    });
+});
+
+describe('consensus parameters are frozen (track 8 guard)', function () {
+
+    it('APPLY_LENGTH_METER_ACTIVATION guards length-driven native work, armed on mainnet from genesis and on testnet', function () {
+        const armed = vm.APPLY_LENGTH_METER_ACTIVATION.testnet, sizeArmed = 1792454400; // v0.25.0 testnet toString size instant
         assert.ok(Number.isSafeInteger(armed) && armed > 1, 'testnet armed block time');
         assert.deepStrictEqual(vm.APPLY_LENGTH_METER_ACTIVATION,
-            { mainnet: null, testnet: armed, regtest: 0 });
+            { mainnet: 0, testnet: armed, regtest: 0 });
         assert.ok(Object.isSealed(vm.APPLY_LENGTH_METER_ACTIVATION));
-        assert.strictEqual(vm.isApplyLengthMeterActive('regtest', 0), true);
-        for (const network of ['mainnet', 'unknown', undefined]) {
-            assert.strictEqual(vm.isApplyLengthMeterActive(network, 4102444800), false);
-        }
-        assert.strictEqual(vm.isApplyLengthMeterActive('testnet', 1), false);
-        assert.strictEqual(vm.isApplyLengthMeterActive('testnet', armed), true);
+        for (const [network, t, on] of [['regtest', 0, true], ['mainnet', 0, true], ['mainnet', 4102444800, true],
+            ['unknown', 4102444800, false], [undefined, 4102444800, false], ['testnet', 1, false], ['testnet', armed, true]])
+            assert.strictEqual(vm.isApplyLengthMeterActive(network, t), on, `${network}@${t}`);
         assert.deepStrictEqual([vm.TOSTRING_SIZE_METER_GATE_BLOCK_TIME, Object.isSealed(vm.TOSTRING_SIZE_METER_ACTIVATION), vm.TOSTRING_SIZE_METER_ACTIVATION,
             vm.toStringSizeMeterGateTime('unknown'), vm.isToStringSizeMeterActive('regtest', 0), vm.isToStringSizeMeterActive('mainnet', 4000000000)],
-            [deferred, true, { mainnet: deferred, testnet: sizeArmed, regtest: 0 }, deferred, true, false]);
+            [0, true, { mainnet: 0, testnet: sizeArmed, regtest: 0 }, 0, true, true]);
     });
 });
 
@@ -91,7 +89,9 @@ describe('consensus parameters are frozen (track 8 guard)', function () {
     it('armed harness rule order is frozen', function () {
         assert.deepStrictEqual(armedHarness.RULES.map(({ LABEL }) => LABEL), [
             'resource fault signal', 'host error stack strip', 'host-call bounds', 'stringify re-entry',
-            'per-element meter', 'string receiver meter', 'tostring size meter', 'native stack terminal'
+            'per-element meter', 'string receiver meter', 'tostring size meter',
+            'observable native input meter', 'parse argument meter', 'tonumber size meter',
+            'native stack terminal'
         ]);
     });
 });

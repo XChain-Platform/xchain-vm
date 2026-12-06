@@ -30,7 +30,7 @@
 // network (null leaves it unarmed, 0 runs it from genesis); unknown networks stay unarmed.
 // Arming mainnet or testnet is a coordinated release event with an operator ruling.
 const PER_ELEMENT_METER_ACTIVATION = Object.seal({
-    mainnet: null,
+    mainnet: 0,
     testnet: 1792303200,
     regtest: 0,
 });

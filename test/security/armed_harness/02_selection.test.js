@@ -13,7 +13,7 @@
  **********************************************************************
  * Harness selection: every combination of the harness activations derives a
  * harness that keeps each unarmed line at its number, the empty combination is
- * HARNESS_SOURCE itself, and mainnet and testnet select it today.
+ * HARNESS_SOURCE itself, and testnet below its rule arms selects it.
  ********************************************************************/
 // @ts-nocheck
 'use strict';
@@ -30,13 +30,13 @@ describe('armed harness selection: per execution', function () {
         assert.strictEqual(select.harnessMask({ toStringSizeMeter: true }), bit);
     });
 
-    it('selects the unarmed harness on mainnet and testnet and every rule on regtest', function () {
+    it('selects every rule on mainnet and regtest and the unarmed harness on pre-arm testnet', function () {
         const far = { blockContext: { height: 1e9, timestamp: 4102444800 } };
-        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'mainnet' }, far), 'BTC', 1e9, false, false), 0, 'mainnet');
+        const all = (1 << select.RULES.length) - 1;
+        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'mainnet' }, far), 'BTC', 1e9, true, true), all, 'mainnet');
         // Testnet below its v0.24.0 arms (BTC 156908, change instant 1792303200) still selects the unarmed harness.
         const preArm = { network: 'testnet', blockContext: { height: 156907, timestamp: 1792303199 } };
         assert.strictEqual(select.executionHarnessMask(preArm, 'BTC', 156907, false, false), 0, 'testnet');
-        const all = (1 << select.RULES.length) - 1;
         assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'regtest' }, far), 'BTC', 1e9, true, true), all);
     });
 
@@ -46,8 +46,9 @@ describe('armed harness selection: per execution', function () {
         vm.beginBlock();
         try {
             const code = 'module.exports = function(xchain) { return 1; };';
-            const ctx = { height: 961000, timestamp: 1790000000, hash: 'h' };
-            const r = await execute(vm, code, { network: 'mainnet', contractAddress: 'C:BTC:1', blockContext: ctx });
+            // Testnet below every harness rule's arm (BTC 156908, block time 1792303200).
+            const ctx = { height: 156907, timestamp: 1790000000, hash: 'h' };
+            const r = await execute(vm, code, { network: 'testnet', contractAddress: 'C:BTC:1', blockContext: ctx });
             assert.strictEqual(r.success, true, r.error);
             assert.ok(vm._harnessCachedData);
             assert.ok(!vm._armedHarnessCache || vm._armedHarnessCache.size === 0);

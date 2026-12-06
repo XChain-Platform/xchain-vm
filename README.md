@@ -4,8 +4,8 @@
 # XChain Platform Virtual Machine (VM)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.28.2-blue" alt="Version">
-  <img src="https://img.shields.io/badge/tests-3%2C700%2B%20passing-brightgreen" alt="Tests">
+  <img src="https://img.shields.io/badge/version-1.0.0-blue" alt="Version">
+  <img src="https://img.shields.io/badge/tests-3%2C945%2B%20passing-brightgreen" alt="Tests">
   <img src="https://img.shields.io/badge/node-%3E%3D22-green" alt="Node">
   <img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blue" alt="License">
 </p>
@@ -197,12 +197,60 @@ native method performs its work on `String(receiver)`. A receiver could
 therefore report a short or absent `length` while coercing to a long string.
 
 From the `STRING_RECEIVER_METER_ACTIVATION` block time on each network
-(regtest from genesis; testnet from block time 1792454400; mainnet unarmed),
+(regtest and mainnet from genesis; testnet from block time 1792454400),
 `repeat`, `concat`,
 `replace`, `replaceAll`, and the string methods installed through
 `__meterLen` charge against `String(receiver).length`. Array methods installed
 through the shared helper retain their element-count charge. The activation
 map and `isStringReceiverMeterActive` resolver are exported from `xchain-vm`.
+
+### Observable native input charges (`OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION`)
+
+Native Array, String, collection, iterator, and TypedArray operations must work
+from the same stable value that their gas charge uses. When this gate is armed,
+a `length` or `size` resolves the way the native reads it: TypedArray methods
+and typed copy sources charge their internal length, generic methods read the
+property and run only the built-in TypedArray, Set and Map getters, and any
+other accessor fails closed before native work, as does a `Symbol.iterator`
+accessor on a copy source. Where contract code runs inside the native (an
+iterator, a species constructor, a spreadable or element getter), any result
+beyond the precharge is charged when the native returns. String receivers and
+numeric count arguments are converted once, and sparse scans charge before
+they start. `join` and `flat` charge a receiver that is not an Array (an
+`arguments` object, a typed array or another array-like) for its length before
+the native walk, on top of the result charge; an Array keeps the width and
+result charges it pays when the gate is off.
+
+The activation is live from genesis on mainnet, arms on testnet at its own
+instant, and runs from genesis on regtest. The sealed activation map and
+`isObservableNativeInputMeterActive` resolver are exported from `xchain-vm`.
+
+### Parse argument charges (`PARSE_ARGUMENT_METER_ACTIVATION`)
+
+The string receiver and observable native input meters charge `parseInt` and
+`parseFloat` (and their `Number` aliases) a flat 100,000 gas per call. When this
+gate is armed beside either meter, a parse instead charges a base of 100 gas,
+and an argument that is not a string is converted once and charged its
+converted length at one gas per character; a string argument already pays its
+length in the global wrapper. The converted string is what the native parses,
+so results, coercion order and errors match the bare built-in, and a
+`toString` that answers differently on a second call cannot widen the parse.
+
+The activation is live from genesis on mainnet, arms on testnet at its own
+instant, and runs from genesis on regtest. The sealed activation map and
+`isParseArgumentMeterActive` resolver are exported from `xchain-vm`.
+
+### Float typed-array strip (`FLOAT_SURFACE_STRIP_ACTIVATION`)
+
+The bytes of a NaN produced by float arithmetic differ between amd64 and arm64,
+and a typed-array view over the same buffer reads them. When this gate is armed,
+`Float16Array`, `Float32Array`, `Float64Array` and the `DataView` float getters
+and setters are removed from the contract isolate, so no contract can read float
+bits.
+
+The activation is live from genesis on mainnet, arms on testnet at its own
+instant, and runs from genesis on regtest. The sealed activation map and
+`isFloatSurfaceStripActive` resolver are exported from `xchain-vm`.
 
 ### Global string conversion charges (`TOSTRING_SIZE_METER_ACTIVATION`)
 
@@ -217,6 +265,26 @@ release assigns a live block time. `TOSTRING_SIZE_METER_GATE_BLOCK_TIME`, the se
 `TOSTRING_SIZE_METER_ACTIVATION` map, `toStringSizeMeterGateTime`, and
 `isToStringSizeMeterActive` are exported from `xchain-vm`. Unknown networks
 resolve like mainnet and therefore remain unarmed.
+
+### Numeric conversion charges (`TONUMBER_SIZE_METER_ACTIVATION`)
+
+JavaScript numeric coercion can scan a long string inside a native operator or
+built-in while paying only the flat call-site charge. The ToNumber size meter
+converts object operands once, charges the resulting string length, and passes
+that primitive to numeric operators, compound assignments, updates, `Number`,
+global `isNaN` and `isFinite`, and the deterministic `Math` subset. Conversion
+order, prefix and postfix results, member reads and writes, and comparison hints
+remain unchanged. Harness code charges the same way wherever it converts a value
+a contract controls: the allocation charge input, array-like lengths read by
+`Function.prototype.apply`, the list lengths the template and spread helpers loop
+over, and result lengths read after a type check. A network
+arms it only at or after the observable native input, string receiver,
+per-element and ToString size meters, whose stable length reads it relies on.
+
+The activation is on from genesis on mainnet and regtest, and on testnet from
+block time 1796644800. The sealed `TONUMBER_SIZE_METER_ACTIVATION` map and
+`isToNumberSizeMeterActive` resolver are exported from `xchain-vm`; unknown
+networks remain unarmed.
 
 ## Developer Toolkit (`xchain-foundry`)
 
@@ -292,14 +360,14 @@ an isolated-vm binding for the current platform and Node 22. See the
 
 | Command | Description |
 |---|---|
-| `npm test` | Unit tests (1,968 tests, 30s timeout) |
-| `npm run test:toolkit` | Developer-toolkit tests (gate/scaffold/transpile run anywhere; simulator requires a Node 22 isolated-vm binding) (267 tests) |
+| `npm test` | Unit tests (1,991 tests, 30s timeout) |
+| `npm run test:toolkit` | Developer-toolkit tests (gate/scaffold/transpile run anywhere; simulator requires a Node 22 isolated-vm binding) (269 tests) |
 | `npm run test:integration` | Integration tests (234 tests) |
-| `npm run test:security` | Security tests (526 tests) |
+| `npm run test:security` | Security tests (753 tests) |
 | `npm run test:boundary` | Boundary condition tests (125 tests) |
-| `npm run test:determinism` | Determinism tests (258 tests) |
+| `npm run test:determinism` | Determinism tests (253 tests) |
 | `npm run test:performance` | Performance benchmarks-as-tests (5 tests) |
-| `npm run test:all` | Every `*.test.js` under `test/` (3,700+ tests) |
+| `npm run test:all` | Every `*.test.js` under `test/` (3,945+ tests) |
 | `npm run test:e2e` | E2E tests only (78 tests) |
 | `npm run smoke` | Smoke tests (20 tests, < 5s) |
 | `npm run test:fuzz` | Fuzz / property-based tests (104 tests) |
@@ -308,7 +376,7 @@ an isolated-vm binding for the current platform and Node 22. See the
 | `npm run test:regression:core` | P0+P1 regression (45 tests, < 200ms) |
 | `npm run test:regression:full` | P0-P3 + gate/pin regression (158 tests, < 1s) |
 | `npm run test:regression:nightly` | Regression + E2E + fuzz + chaos phase 1 (358 tests) |
-| `npm run test:regression:release` | All tests + mutation testing (3,700 tests) |
+| `npm run test:regression:release` | All tests + mutation testing (3,945 tests) |
 | `npm run mutation` | Mutation testing (Stryker, full suite) |
 | `npm run bench:quick` | Pipeline + gateway benchmarks |
 | `npm run bench:full` | All benchmarks except soak |

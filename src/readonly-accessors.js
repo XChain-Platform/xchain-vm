@@ -42,10 +42,10 @@ const MAX_SAFE = Number.MAX_SAFE_INTEGER;
 const { resolveWorkerCrossChainSnapshot } = require('./process_executor/snapshot_channel.js');
 
 // Readonly accessor own-key lookups: from the gate on, a snapshot key that names an
-// inherited member ('constructor', '__proto__') resolves as absent. Mainnet stays
-// unarmed (null) so history replays unchanged; unknown networks resolve like mainnet.
+// inherited member ('constructor', '__proto__') resolves as absent. Every network runs
+// the rule from genesis; unknown networks resolve like mainnet.
 const ACCESSOR_OWN_KEY_ACTIVATION = Object.freeze({
-    mainnet: null,
+    mainnet: 0,
     testnet: 0,
     regtest: 0,
 });

@@ -77,7 +77,7 @@ const gasSchedule = {
     }
 
     assert.strictEqual(result, undefined, 'execute() must not settle with a result');
-    if (network === 'regtest') {
+    if (network === 'regtest' || network === 'mainnet') {
         assert.ok(rejection instanceof HostFaultError);
         assert.strictEqual(rejection.message,
             'execution setup failed (checkExecLint): injected lint throw');
@@ -107,7 +107,11 @@ describe('execute-time lint host-fault boundary', function() {
         runProbe('regtest');
     });
 
-    it('leaves the lint throw unchanged below the mainnet gate', function() {
+    it('wraps the lint throw on mainnet, armed from genesis', function() {
         runProbe('mainnet');
+    });
+
+    it('leaves the lint throw unchanged below the testnet gate', function() {
+        runProbe('testnet');
     });
 });

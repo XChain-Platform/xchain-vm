@@ -12,8 +12,9 @@
  *
  **********************************************************************
  * An execute() throw that escapes the worker terminates that execution
- * host. Both consensus networks resolve the run as the deterministic
- * resource-failure result at the gas ceiling, then replace the worker.
+ * host below the halt gate. Testnet below its arms resolves the run as the
+ * deterministic resource-failure result at the gas ceiling, then replaces the
+ * worker; mainnet runs the halt rule from genesis and rejects as a host fault.
  ********************************************************************/
 // @ts-nocheck
 
@@ -23,12 +24,12 @@ const { assert } = H;
 (H.HAVE_IVM ? describe : describe.skip)('process_executor liveness: an escaped execute throw', function () {
     this.timeout(60000);
 
-    it('mainnet and testnet resolve host termination at the gas ceiling and replace the worker', async function () {
+    it('testnet resolves host termination at the gas ceiling and replaces the worker while mainnet rejects as a host fault', async function () {
         await H.withPreload('execute_throw_preload.js', { XVM_TEST_EXECUTE_THROW: '1' }, async () => {
             const exec = H.newExec();
             exec.beginBlock();
             try {
-                for (const network of ['mainnet', 'testnet']) {
+                for (const network of ['testnet']) {
                     assert.ok(await H.waitFor(() => exec._child && exec._sawReady, 10000),
                         network + ' worker did not become ready');
                     const worker = exec._child;
@@ -42,6 +43,13 @@ const { assert } = H;
                     assert.ok(await H.waitFor(() => exec._child && exec._child !== worker, 10000),
                         network + ' worker was not replaced');
                 }
+                assert.ok(await H.waitFor(() => exec._child && exec._sawReady, 10000),
+                    'mainnet worker did not become ready');
+                const armed = H.track(exec.execute(Object.assign({}, H.quick(2), { network: 'mainnet' })));
+                assert.ok(await H.waitFor(() => armed.state !== 'pending', 15000),
+                    'mainnet execution did not settle');
+                assert.strictEqual(armed.state, 'rejected', 'mainnet escaped throw resolved as a result');
+                assert.ok(H.isHostFault(armed.value), 'got ' + armed.value);
             } finally { await exec.shutdown(); }
         });
     });

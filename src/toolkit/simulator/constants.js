@@ -143,13 +143,12 @@ const CONTRACT_META_REQUIRED_TIMES = Object.freeze({
 
 // Heights at which the indexer's deploy lint turns on the delimiter-nesting rule (its
 // VM_LINT_NESTING_DEPTH_ACTIVATION registry row, read by actions/deploy/lint.js). Mirrored
-// because the VM exports no twin of that row: omitting the flag would enforce the rule on
-// mainnet, where the chain accepts such a DEPLOY. null is unarmed and regtest is on from
-// genesis; test/determinism/simulator_deploy_lint_cross_repo.test.js compares it to the row.
+// because the VM exports no twin of that row. Mainnet and regtest are on from genesis;
+// test/determinism/simulator_deploy_lint_cross_repo.test.js compares it to the row.
 const LINT_NESTING_DEPTH_HEIGHTS = Object.freeze({
-    'BTC:mainnet':  null,
-    'LTC:mainnet':  null,
-    'DOGE:mainnet': null,
+    'BTC:mainnet':  0,
+    'LTC:mainnet':  0,
+    'DOGE:mainnet': 0,
     'BTC:testnet':  156230,
     'LTC:testnet':  4912984,
     'DOGE:testnet': 67989993
@@ -206,11 +205,23 @@ const TIME_NETWORK_GATES = Object.freeze([
     { label: 'string-receiver meter', source: 'STRING_RECEIVER_METER_ACTIVATION',
         resolve: (network) => (Object.hasOwn(XChainVM.STRING_RECEIVER_METER_ACTIVATION, network)
             ? XChainVM.STRING_RECEIVER_METER_ACTIVATION[network] : null) },
+    { label: 'float surface strip', source: 'FLOAT_SURFACE_STRIP_ACTIVATION',
+        resolve: (network) => (Object.hasOwn(XChainVM.FLOAT_SURFACE_STRIP_ACTIVATION, network)
+            ? XChainVM.FLOAT_SURFACE_STRIP_ACTIVATION[network] : null) },
+    { label: 'observable native-input meter', source: 'OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION',
+        resolve: (network) => (Object.hasOwn(XChainVM.OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION, network)
+            ? XChainVM.OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION[network] : null) },
+    { label: 'parse argument meter', source: 'PARSE_ARGUMENT_METER_ACTIVATION',
+        resolve: (network) => (Object.hasOwn(XChainVM.PARSE_ARGUMENT_METER_ACTIVATION, network)
+            ? XChainVM.PARSE_ARGUMENT_METER_ACTIVATION[network] : null) },
     { label: 'string-result meter', source: 'STRING_RESULT_METER_ACTIVATION',
         resolve: (network) => (Object.hasOwn(XChainVM.STRING_RESULT_METER_ACTIVATION, network)
             ? XChainVM.STRING_RESULT_METER_ACTIVATION[network] : null) },
     { label: 'toString size meter', source: 'TOSTRING_SIZE_METER_ACTIVATION',
         resolve: (network) => XChainVM.toStringSizeMeterGateTime(network) },
+    { label: 'ToNumber size meter', source: 'TONUMBER_SIZE_METER_ACTIVATION',
+        resolve: (network) => (Object.hasOwn(XChainVM.TONUMBER_SIZE_METER_ACTIVATION, network)
+            ? XChainVM.TONUMBER_SIZE_METER_ACTIVATION[network] : null) },
     // Storable state keys; a network the map does not name is unarmed, as in its predicate.
     { label: 'storable state keys', source: 'STATE_KEY_STORABLE_ACTIVATION',
         resolve: (network) => (Object.hasOwn(XChainVM.STATE_KEY_STORABLE_ACTIVATION, network)

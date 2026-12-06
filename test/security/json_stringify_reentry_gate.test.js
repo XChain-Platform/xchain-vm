@@ -37,11 +37,15 @@ const PRE_ARM_TESTNET = { height: 156907, timestamp: 1792303199 };
 const contextFor = (network) => (network === 'testnet' ? { ...LATE, ...PRE_ARM_TESTNET } : LATE);
 const ADDRESS = 'C:BTC:7';
 
-async function run(body, network, gasCeiling) {
+// The native reference: testnet one second before its value-hook instant (1791061097), past
+// the binary-allocation gate, where JSON.stringify still reaches the native serializer.
+const NATIVE_TESTNET = { ...LATE, height: 100, timestamp: 1791061096 };
+
+async function run(body, network, gasCeiling, blockContext = contextFor(network)) {
     const vm = createVM(gasCeiling ? { gasCeiling } : undefined);
     vm.beginBlock();
     const code = 'module.exports = function(xchain) { ' + body + ' };';
-    const r = await execute(vm, code, { network, contractAddress: ADDRESS, blockContext: contextFor(network) });
+    const r = await execute(vm, code, { network, contractAddress: ADDRESS, blockContext });
     vm.endBlock();
     return r;
 }
@@ -120,14 +124,15 @@ function registerDerivationTests() {
 
 function registerMapTests() {
     describe('activation map', function () {
-        it('is unarmed on mainnet, armed on testnet at its v0.24.0 heights, and active on regtest', function () {
+        it('is armed on mainnet from genesis, on testnet at its v0.24.0 heights, and active on regtest', function () {
             const map = XChainVM.JSON_STRINGIFY_REENTRY_ACTIVATION;
             const isActive = XChainVM.isJsonStringifyReentryActive;
             assert.ok(Object.isFrozen(map));
             for (const coin of ['BTC', 'LTC', 'DOGE']) {
                 const armedAt = { BTC: 156908, LTC: 4927400, DOGE: 68005165 }[coin];
-                assert.strictEqual(map[coin + ':mainnet'], null);
-                assert.strictEqual(isActive('mainnet', coin, 1e9), false, coin + ':mainnet');
+                assert.strictEqual(map[coin + ':mainnet'], 0);
+                assert.strictEqual(isActive('mainnet', coin, 0), true, coin + ':mainnet at genesis');
+                assert.strictEqual(isActive('mainnet', coin, 1e9), true, coin + ':mainnet');
                 assert.strictEqual(map[coin + ':testnet'], armedAt);
                 assert.strictEqual(isActive('testnet', coin, armedAt - 1), false, coin + ':testnet below');
                 assert.strictEqual(isActive('testnet', coin, armedAt), true, coin + ':testnet at');
@@ -143,8 +148,10 @@ function registerShapeTests() {
     for (const [name, shape] of Object.entries(SHAPES)) {
         describe(name, function () {
             it('armed, returns the native answer', async function () {
-                const native = await run(shape.body, 'mainnet');
+                const native = await run(shape.body, 'testnet', undefined, NATIVE_TESTNET);
                 const armed = await run(shape.body, 'regtest');
+                const mainnet = await run(shape.body, 'mainnet');
+                assert.strictEqual(mainnet.returnValue, native.returnValue, 'mainnet runs the fix from genesis');
                 assert.strictEqual(native.success, true, String(native.error));
                 assert.strictEqual(armed.success, true, String(armed.error));
                 assert.strictEqual(armed.returnValue, native.returnValue);
@@ -182,7 +189,7 @@ function registerCycleTests() {
 function registerWrapperTextTests() {
     describe('wrapper source text', function () {
         const body = 'return String(JSON.stringify) + "|" + JSON.stringify.length;';
-        for (const network of ['mainnet', 'testnet']) {
+        for (const network of ['testnet']) {
             it(network + ' keeps the pre-activation wrapper byte for byte', async function () {
                 const r = await run(body, network);
                 const text = JSON.parse(r.returnValue);
@@ -198,6 +205,13 @@ function registerWrapperTextTests() {
             assert.ok(text.endsWith('|1'), text.slice(-4));
             assert.notStrictEqual(crypto.createHash('sha256').update(text).digest('hex'),
                 LEGACY_WRAPPER_SHA256);
+        });
+
+        it('mainnet installs the same re-entrant wrapper as regtest from genesis', async function () {
+            const mainnet = await run(body, 'mainnet');
+            const regtest = await run(body, 'regtest');
+            assert.strictEqual(mainnet.success, true, String(mainnet.error));
+            assert.strictEqual(mainnet.returnValue, regtest.returnValue);
         });
     });
 }

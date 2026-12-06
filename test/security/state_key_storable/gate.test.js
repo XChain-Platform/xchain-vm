@@ -17,8 +17,9 @@
  * A key over 256 characters, or one holding a code point above U+FFFF, passed the VM
  * and then failed the indexer's INSERT, halting every indexer at that block. The refusal
  * is gated per network by STATE_KEY_STORABLE_ACTIVATION: regtest runs it from genesis,
- * testnet from its armed instant, and mainnet and unknown networks stay unarmed, where
- * status, gasUsed and error text are what they were before the gate existed.
+ * mainnet from genesis and testnet from its armed instant. Unknown networks and testnet
+ * before that instant stay unarmed, where status, gasUsed and error text are what they
+ * were before the gate existed.
  ********************************************************************/
 // @ts-nocheck
 
@@ -63,12 +64,13 @@ async function freshRun(code, network, blockContext) {
 }
 
 describe('state key storable gate: activation table', function () {
-    it('is sealed, unarmed on mainnet, armed on testnet at 2026-11-17T00:00Z and active from regtest genesis', function () {
+    it('is sealed, armed on testnet at 2026-11-17T00:00Z and active from mainnet and regtest genesis', function () {
         const table = XChainVM.STATE_KEY_STORABLE_ACTIVATION;
         assert.ok(Object.isSealed(table));
-        assert.deepStrictEqual({ ...table }, { mainnet: null, testnet: 1794873600, regtest: 0 });
+        assert.deepStrictEqual({ ...table }, { mainnet: 0, testnet: 1794873600, regtest: 0 });
         const active = XChainVM.isStateKeyStorableActive;
-        assert.strictEqual(active('mainnet', LATE.timestamp), false);
+        assert.strictEqual(active('mainnet', LATE.timestamp), true);
+        assert.strictEqual(active('mainnet', NaN), true);
         assert.strictEqual(active('unknown', LATE.timestamp), false);
         assert.strictEqual(active(undefined, LATE.timestamp), false);
         assert.strictEqual(active('testnet', 1794873599), false);
@@ -87,7 +89,6 @@ describe('state key storable gate: gate off', function () {
         it(`${id} key still succeeds and is written on every unarmed network`, async function () {
             const code = writeKey(KEYS[id].expr);
             const runs = {
-                mainnet: await ctx.run(code, 'mainnet'),
                 unknown: await ctx.run(code, 'unknown'),
                 undefined: await ctx.run(code, undefined),
                 testnet: await ctx.run(code, 'testnet', preArmTestnet()),
@@ -107,8 +108,8 @@ describe('state key storable gate: gate on', function () {
     const ctx = withVm();
 
     for (const id of Object.keys(KEYS)) {
-        it(`${id} key fails with the exact text on regtest and armed testnet`, async function () {
-            for (const [network, block] of [['regtest', LATE], ['testnet', armedTestnet()]]) {
+        it(`${id} key fails with the exact text on mainnet, regtest and armed testnet`, async function () {
+            for (const [network, block] of [['mainnet', LATE], ['regtest', LATE], ['testnet', armedTestnet()]]) {
                 const r = await ctx.run(writeKey(KEYS[id].expr), network, block);
                 assert.strictEqual(r.success, false, network);
                 assert.ok(String(r.error).includes(KEYS[id].text), `${network}: ${r.error}`);

@@ -88,7 +88,8 @@ const gasSchedule = {
 describe('execute-time lint throws below host-fault handling', function() {
     this.timeout(30000);
 
-    for (const network of ['mainnet', 'testnet']) {
+    // Height 5 is below every testnet host-fault arm; mainnet runs the rule from genesis.
+    for (const network of ['testnet']) {
         it('rejects unchanged on ' + network, function() {
             execFileSync(process.execPath, ['-e', PROBE, REPO_ROOT, network], {
                 cwd: REPO_ROOT,

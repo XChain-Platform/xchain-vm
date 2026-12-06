@@ -28,6 +28,7 @@ const stringifyReentry = require('../../../src/index/armed_harness/json_stringif
 const perElementMeter = require('../../../src/index/armed_harness/per_element_meter.js');
 const hostErrorStackStrip = require('../../../src/index/armed_harness/host_error_stack_strip.js');
 const toStringSizeMeter = require('../../../src/index/armed_harness/tostring_size_meter.js');
+const toNumberSizeMeter = require('../../../src/index/armed_harness/tonumber_size_meter.js');
 
 // HARNESS_SOURCE as released: line count and sha256.
 const RELEASED_LINES = 1631;
@@ -59,9 +60,9 @@ describe('armed harness selection: layout', function () {
             const armed = lines(source);
             assert.ok(armed.length >= base.length, 'mask ' + mask);
             assert.deepStrictEqual(armed.slice(-2), base.slice(-2), 'mask ' + mask + ' closing line');
-            const want = [];
-            single.forEach((set, i) => { if (mask & (1 << i)) want.push(...set); });
-            assert.deepStrictEqual(editedLines(source), want.sort((a, b) => a - b), 'mask ' + mask);
+            const want = new Set();
+            single.forEach((set, i) => { if (mask & (1 << i)) for (const line of set) want.add(line); });
+            assert.deepStrictEqual(editedLines(source), [...want].sort((a, b) => a - b), 'mask ' + mask);
         }
     });
 
@@ -71,6 +72,8 @@ describe('armed harness selection: layout', function () {
         assert.strictEqual(select.harnessSourceFor(bit(perElementMeter)), perElementMeter.HARNESS_SOURCE_PER_ELEMENT_METER);
         assert.strictEqual(select.harnessSourceFor(bit(toStringSizeMeter)),
             toStringSizeMeter.HARNESS_SOURCE_TOSTRING_SIZE_METER);
+        assert.strictEqual(select.harnessSourceFor(bit(toNumberSizeMeter)),
+            toNumberSizeMeter.HARNESS_SOURCE_TONUMBER_SIZE_METER);
     });
 
     it('the host-call bounds allowance reaches the re-entrant stringify wrapper and __wrapArmed only beside it', function () {

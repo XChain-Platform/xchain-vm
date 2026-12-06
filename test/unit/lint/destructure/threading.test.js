@@ -130,7 +130,7 @@ describe('destructure lint threading', function () {
     it('simulator deploy lint resolves the configured network and coin', function () {
         // BTC:testnet is armed, so the testnet cases straddle its armed height.
         const armed = XChainVM.LINT_DESTRUCTURE_ACTIVATION['BTC:testnet'];
-        const cases = [['regtest', 10000000, true], ['mainnet', 10000000, false],
+        const cases = [['regtest', 10000000, true], ['mainnet', 10000000, true], ['mainnet', 0, true],
             ['testnet', 1, false], ['testnet', armed, true]];
         for (const [network, height, expected] of cases) {
             let options;
@@ -176,10 +176,13 @@ describe('destructure lint threading', function () {
 
         const regtest = await vm.execute({ ...opts, network: 'regtest' });
         const mainnet = await vm.execute({ ...opts, network: 'mainnet' });
+        // Height 1 is below both BTC testnet arms, so both flags resolve off there.
+        const testnet = await vm.execute({ ...opts, network: 'testnet', blockContext: { ...opts.blockContext, height: 1 } });
 
         assert.strictEqual(regtest.success, true, regtest.error);
         assert.strictEqual(mainnet.success, true, mainnet.error);
-        assert.deepStrictEqual(seen, [[true, true], [false, false]]);
+        assert.strictEqual(testnet.success, true, testnet.error);
+        assert.deepStrictEqual(seen, [[true, true], [true, true], [false, false]]);
         assert.deepStrictEqual(Object.getOwnPropertyNames(vm).filter((k) => k.startsWith('_executeLint')), []);
     });
 });

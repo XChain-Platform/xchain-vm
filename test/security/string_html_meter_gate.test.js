@@ -26,6 +26,8 @@ const WALL_MS = 30000;
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
 // The v0.25.0 cut arms the string-result meter on testnet at this block time.
 const TESTNET_ARMED = 1792454400;
+// Legacy reference: testnet one second before that instant (mainnet runs the meter from genesis).
+const PRE_ARM = { blockContext: { ...LATE, timestamp: TESTNET_ARMED - 1 } };
 const wrap = (body) => `module.exports = function(xchain) { ${body} };`;
 const METHODS = [
     ['anchor', `'x'.repeat(${K})`],
@@ -84,7 +86,7 @@ function defineMethodCases(run) {
         it(`${method} is charged by its returned string length`, async function () {
             const body = `return 'a'.${method}(${arg}).length;`;
             const armed = await run(body, 'regtest', { gasCeiling: undefined });
-            const unarmed = await run(body, 'mainnet', { gasCeiling: undefined });
+            const unarmed = await run(body, 'testnet', { ...PRE_ARM, gasCeiling: undefined });
             assert.strictEqual(armed.success, true, `${method}: ${armed.error}`);
             assert.strictEqual(unarmed.success, true, `${method}: ${unarmed.error}`);
             assert.strictEqual(armed.returnValue, unarmed.returnValue, method);
@@ -114,7 +116,7 @@ function defineCoercionCase(run) {
             var result=String.prototype.anchor.call(receiver,attribute);
             return [result,receiverCalls,attributeCalls];`;
         const armed = await run(body, 'regtest');
-        const unarmed = await run(body, 'mainnet');
+        const unarmed = await run(body, 'testnet', PRE_ARM);
         assert.strictEqual(armed.success, true, armed.error);
         assert.strictEqual(unarmed.success, true, unarmed.error);
         assert.strictEqual(armed.returnValue, unarmed.returnValue);
@@ -123,24 +125,26 @@ function defineCoercionCase(run) {
 }
 
 function defineLegacyGasCase(run) {
-    it('leaves legacy gas on unarmed and unknown networks', async function () {
+    it('leaves legacy gas on pre-arm testnet and unknown networks and meters mainnet from genesis', async function () {
         const body = `return 'a'.anchor('x'.repeat(${K})).length;`;
         const gas = {};
         // Block time 0 runs testnet before its armed instant.
-        assert.strictEqual(runtime.STRING_RESULT_METER_ACTIVATION.mainnet, null);
+        assert.strictEqual(runtime.STRING_RESULT_METER_ACTIVATION.mainnet, 0);
         assert.strictEqual(runtime.STRING_RESULT_METER_ACTIVATION.testnet, TESTNET_ARMED);
-        for (const network of ['mainnet', 'testnet', undefined, 'unknown']) {
+        for (const network of ['testnet', undefined, 'unknown']) {
             const result = await run(body, network, {
                 blockContext: { ...LATE, timestamp: 0 },
             });
             assert.strictEqual(result.success, true, `${network}: ${result.error}`);
             gas[String(network)] = result.gasUsed;
         }
-        assert.strictEqual(gas.mainnet, gas.testnet);
         assert.strictEqual(gas.undefined, gas.unknown);
 
         const armed = await run(body, 'regtest', { gasCeiling: undefined });
-        assert.ok(armed.gasUsed >= gas.mainnet + K);
+        assert.ok(armed.gasUsed >= gas.testnet + K);
+        const mainnet = await run(body, 'mainnet', { blockContext: { ...LATE, timestamp: 0 }, gasCeiling: undefined });
+        assert.strictEqual(mainnet.success, true, mainnet.error);
+        assert.ok(mainnet.gasUsed >= gas.testnet + K, `mainnet ${mainnet.gasUsed} vs ${gas.testnet}`);
     });
 
     it('meters testnet from its v0.25.0 instant and not one second before', async function () {

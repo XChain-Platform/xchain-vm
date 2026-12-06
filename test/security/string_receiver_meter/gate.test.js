@@ -19,6 +19,9 @@ const {
     STRING_RECEIVER_METER_ACTIVATION,
     isStringReceiverMeterActive,
 } = require('../../../src/index/string_receiver_meter.js');
+const {
+    OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION,
+} = require('../../../src/index/height_gates/observable_native_input_meter.js');
 
 const K = 4000;
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
@@ -39,11 +42,15 @@ async function run(body, network, blockContext = LATE) {
     } finally { if (vm.endBlock) vm.endBlock(); }
 }
 
+// Hold the observable native-input meter off for both runs so the armed half
+// exercises the live string receiver rule rather than the rule that replaces it.
 async function pair(body) {
-    const on = await run(body, 'regtest');
     const saved = STRING_RECEIVER_METER_ACTIVATION.regtest;
-    STRING_RECEIVER_METER_ACTIVATION.regtest = null;
+    const savedObservable = OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION.regtest;
+    OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION.regtest = null;
     try {
+        const on = await run(body, 'regtest');
+        STRING_RECEIVER_METER_ACTIVATION.regtest = null;
         const off = await run(body, 'regtest');
         assert.strictEqual(on.success, true, 'armed: ' + on.error);
         assert.strictEqual(off.success, true, 'unarmed: ' + off.error);
@@ -51,17 +58,19 @@ async function pair(body) {
         return { on, off };
     } finally {
         STRING_RECEIVER_METER_ACTIVATION.regtest = saved;
+        OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION.regtest = savedObservable;
     }
 }
 
 describe('string receiver meter: activation', function () {
-    it('is armed on regtest from genesis and on testnet from its v0.25.0 instant', function () {
+    it('is armed on mainnet and regtest from genesis and on testnet from its v0.25.0 instant', function () {
         assert.deepStrictEqual(STRING_RECEIVER_METER_ACTIVATION, {
-            mainnet: null, testnet: TESTNET_ARMED, regtest: 0,
+            mainnet: 0, testnet: TESTNET_ARMED, regtest: 0,
         });
         assert.strictEqual(Object.isSealed(STRING_RECEIVER_METER_ACTIVATION), true);
         assert.strictEqual(isStringReceiverMeterActive('regtest', 0), true);
-        for (const network of ['mainnet', 'unknown', undefined]) {
+        assert.strictEqual(isStringReceiverMeterActive('mainnet', 0), true);
+        for (const network of ['unknown', undefined]) {
             assert.strictEqual(isStringReceiverMeterActive(network, LATE.timestamp), false, String(network));
         }
         assert.strictEqual(isStringReceiverMeterActive('testnet', TESTNET_ARMED - 1), false);
@@ -92,7 +101,7 @@ describe('string receiver meter: activation', function () {
         assert.strictEqual(on.gasUsed, off.gasUsed);
     });
 
-    it('mainnet and testnet before its v0.25.0 instant retain the legacy undercharge', async function () {
+    it('mainnet is armed while testnet before its v0.25.0 instant retains the legacy undercharge', async function () {
         const body = `${RECEIVER}return String.prototype.indexOf.call(o,'!');`;
         const armed = await run(body, 'regtest');
         const mainnet = await run(body, 'mainnet');
@@ -102,8 +111,9 @@ describe('string receiver meter: activation', function () {
         assert.strictEqual(testnet.success, true, testnet.error);
         assert.strictEqual(armed.returnValue, mainnet.returnValue);
         assert.strictEqual(mainnet.returnValue, testnet.returnValue);
-        assert.ok(armed.gasUsed >= mainnet.gasUsed + K);
-        assert.ok(armed.gasUsed >= testnet.gasUsed + K);
+        assert.ok(mainnet.gasUsed >= testnet.gasUsed + K,
+            `${mainnet.gasUsed} vs ${testnet.gasUsed}`);
+        assert.strictEqual(armed.gasUsed, mainnet.gasUsed);
     });
 
     it('testnet charges the coerced receiver from its v0.25.0 instant', async function () {

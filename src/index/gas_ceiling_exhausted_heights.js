@@ -35,9 +35,9 @@ const { resolveRegtestGenesisHeightGate } = require('./height_gates/regtest_gene
 // gas_ceiling_exhausted_heights.GAS_CEILING_EXHAUSTED_ACTIVATION, whose UNARMED
 // is this map's null; arming one side alone forks.
 const GAS_CEILING_EXHAUSTED_ACTIVATION = Object.freeze({
-    'BTC:mainnet':  null,
-    'LTC:mainnet':  null,
-    'DOGE:mainnet': null,
+    'BTC:mainnet':  0,
+    'LTC:mainnet':  0,
+    'DOGE:mainnet': 0,
     'BTC:testnet':  156908,
     'LTC:testnet':  4927400,
     'DOGE:testnet': 68005165,

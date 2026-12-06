@@ -34,6 +34,9 @@ const assert = require('assert');
 const { createVM, execute, XChainVM, GAS_SCHEDULE } = require('../fuzz/helpers/harness.js');
 // The execute-time source lint is metered as gas, on this divisor.
 const { EXEC_LINT_GAS_BYTES_PER_UNIT } = require('../../src/index.js');
+// The metered execute-time lint charge for a source, from the exported divisor.
+const lintGasOf = (code) => GAS_SCHEDULE.VM_COMPUTATION * Math.max(1, Math.ceil(
+    Buffer.byteLength(code, 'utf8') / EXEC_LINT_GAS_BYTES_PER_UNIT));
 
 const TS = 1700000000; // the collection-ctor gate keys on height, not block time.
 
@@ -44,8 +47,10 @@ const oneSet = `module.exports = function(xchain){ var a=[]; for(var i=0;i<500;i
 // blow the 500k ceiling -> deterministic out_of_gas.
 const setLoop = `module.exports = function(xchain){ var a=[]; for(var i=0;i<1000;i++){a.push(i);} for(var r=0;r<2000;r++){ var s=new Set(a); } return 'done'; };`;
 
+// Give the node CPU limit headroom: below the flag-day it is the only wall-clock
+// bound, and a slow musl runner reached it before the 500k gas ceiling.
 const runAt = (code, height, network, coin, ceiling) => {
-    const vm = createVM({ gasCeiling: ceiling || 1000000 });
+    const vm = createVM({ gasCeiling: ceiling || 1000000, maxCpuTimeMs: 25000 });
     vm.beginBlock();
     return execute(vm, code, {
         method: 'default',
@@ -167,12 +172,13 @@ const runAt = (code, height, network, coin, ceiling) => {
         // chain, where isExecLintActive resolves off, so a dropped charge cannot hide inside
         // a cancelled difference. Derive it from the exported divisor rather than
         // hard-coding it, so a re-tuned divisor moves this expectation with it.
-        const lintGas = GAS_SCHEDULE.VM_COMPUTATION * Math.max(1, Math.ceil(
-            Buffer.byteLength(oneSet, 'utf8') / EXEC_LINT_GAS_BYTES_PER_UNIT));
         assert.strictEqual(XChainVM.isExecLintActive('stagenet', 'BTC', 960999), false,
             'the lint baseline needs a venue where the execute-time lint resolves off');
         const unlinted = await runAt(oneSet, 960999, 'stagenet', 'BTC');
-        assert.strictEqual(belowMain.gasUsed - unlinted.gasUsed, lintGas,
+        const baselineUnlinted = await runAt(baselineCode, 960999, 'stagenet', 'BTC');
+        // Mainnet's other genesis-armed rules add the same overhead to the baseline body.
+        const overhead = baselineMain.gasUsed - baselineUnlinted.gasUsed - lintGasOf(baselineCode);
+        assert.strictEqual(belowMain.gasUsed - unlinted.gasUsed - overhead, lintGasOf(oneSet),
             'mainnet below the Pkg 3 gate must still carry the metered execute-time lint');
         assert.strictEqual(regtest.gasUsed - belowMain.gasUsed -
             (baselineRegtest.gasUsed - baselineMain.gasUsed), 500,

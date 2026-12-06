@@ -53,13 +53,13 @@ const BINARY_ALLOC_GATE_BLOCK_TIME = 1786060800;
 // gas-identical on both sides of the flag day.
 //
 // Keep the scalar mainnet literal for existing consumers that pin or parse it.
-const JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME = 9999999999;
+const JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME = 0;
 
-// Mainnet stays unarmed, testnet arms at block time 1791061097 (2026-10-03 20:58:17 UTC)
-// and regtest exercises the rule from genesis.
+// Mainnet and regtest exercise the rule from genesis; testnet arms at block time
+// 1791061097 (2026-10-03 20:58:17 UTC).
 // Resolve unknown or missing networks like mainnet to retain replay-safe behaviour.
 const JSON_STRINGIFY_HOOK_ACTIVATION = Object.seal({
-    mainnet: JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME,
+    mainnet: 0,
     testnet: 1791061097,
     regtest: 0,
 });
@@ -216,16 +216,14 @@ function isCallSpreadMeterActive(network, blockTime) {
 // SOURCE in the size-charged __arrspread / __objspreadmeter helper; pre-gate the
 // destructure is emitted verbatim so historical blocks replay byte-identically.
 //
-// !! IT DOES NOT RIDE THE CONTRACT-ERA FLAG DAY. 1786060800 (2026-08-07) is already in
-// the PAST, so reusing it would retroactively re-price every rest destructure that has
-// already executed and rewrite settled gasUsed on any replay -- the exact retroactivity
-// the LINT_GLOBAL_ALIAS epoch was minted to avoid. It gets its own FUTURE instant, armed
-// alongside the already-scheduled CROSS_CHAIN_ROYALTY flag day (2027-01-01 00:00:00 UTC)
-// so the fleet has one coordination event rather than two. It is therefore deliberately
-// NOT part of the six-gate CONTROLLER_GUARD cross-repo pin; its indexer twin is the
-// REST_PATTERN_METER entry in protocol_changes.js, which the consensus-params suites in
-// both repos pin to equality. A value that differs across the fleet is itself a fork.
-const REST_PATTERN_METER_GATE_BLOCK_TIME = 1798761600;
+// !! IT DOES NOT RIDE THE CONTRACT-ERA FLAG DAY. 1786060800 (2026-08-07) is its own
+// coordination event; the MR-61 lockstep arms this rule on mainnet from genesis (0),
+// with the indexer's CROSS_CHAIN_ROYALTY moved off the 2027-01-01 instant the same way.
+// It is deliberately NOT part of the six-gate CONTROLLER_GUARD cross-repo pin; its
+// indexer twin is the REST_PATTERN_METER entry in protocol_changes.js, which the
+// consensus-params suites in both repos pin to equality. A value that differs across
+// the fleet is itself a fork.
+const REST_PATTERN_METER_GATE_BLOCK_TIME = 0;
 function isRestPatternMeterActive(network, blockTime) {
     if (network === 'testnet' || network === 'regtest') return true;
     return Number.isFinite(blockTime) && blockTime >= REST_PATTERN_METER_GATE_BLOCK_TIME;
@@ -238,7 +236,7 @@ function isRestPatternMeterActive(network, blockTime) {
 // (null leaves it unarmed, 0 runs it from genesis); the published Flag-Day Values page
 // carries each network's current status. Unknown or missing networks resolve like mainnet.
 const ITER_SET_METER_ACTIVATION = Object.seal({
-    mainnet: null,
+    mainnet: 0,
     testnet: 1791804379,
     regtest: 0,
 });
@@ -257,7 +255,7 @@ function isIterSetMeterActive(network, blockTime) {
 // from genesis); unknown or missing networks resolve like mainnet. The indexer twin is the
 // STATE_KEY_STORABLE registry row.
 const STATE_KEY_STORABLE_ACTIVATION = Object.seal({
-    mainnet: null,
+    mainnet: 0,
     testnet: 1794873600,
     regtest: 0,
 });

@@ -16,6 +16,13 @@ const { deriveHarness } = require('./derivation.js');
 
 const EDITS = [
     [
+        '        var orig = globalThis[nm];',
+        "        var orig = globalThis[nm]; if (typeof orig === 'function' && " +
+        "(nm === 'parseInt' || nm === 'parseFloat')) { " +
+        'var base = orig; orig = function() { if (new.target) return new base(...arguments); ' +
+        '__gas(100000); return base.apply(this, arguments); }; }',
+    ],
+    [
         '        var c = +count; if (c > 0) __allocGas(c * this.length); return __repeat.apply(this, arguments);',
         '        var c = +count; if (c > 0) __allocGas(c * __String(this).length); return __repeat.apply(this, arguments);',
     ],
@@ -26,7 +33,8 @@ const EDITS = [
         '    var __meterLen = function(obj, name) {\n' +
         '        var orig = obj[name]; var stringReceiver = obj === String.prototype;\n' +
         '        if (typeof orig !== \'function\') return;\n' +
-        '        __lockMethod(obj, name, function() {\n            __allocGas(stringReceiver ? __String(this).length : (this == null ? 0 : this.length));',
+        '        __lockMethod(obj, name, function() {\n            ' +
+        '__allocGas(stringReceiver ? __String(this).length : (this == null ? 0 : this.length));',
     ],
     [
         '    var __mreplace = function(name) {\n        var orig = String.prototype[name];\n' +
@@ -45,10 +53,11 @@ const EDITS = [
     [
         "     'trimStart', 'trimEnd', 'toLowerCase', 'toUpperCase'].forEach(function(m) { __meterLen(String.prototype, m); });",
         "     'trimStart', 'trimEnd', 'toLowerCase', 'toUpperCase'].forEach(function(m) { __meterLen(String.prototype, m); }); " +
-        "__lockMethod(String.prototype, 'trimLeft', String.prototype.trimStart); " +
-        "__lockMethod(String.prototype, 'trimRight', String.prototype.trimEnd); " +
-        "__lockMethod(Number, 'parseInt', globalThis.parseInt || Number.parseInt); " +
-        "__lockMethod(Number, 'parseFloat', globalThis.parseFloat || Number.parseFloat);",
+        "var __meterAlias = function(obj, name, metered, fixed) { if (typeof metered === 'function') __lockMethod(obj, name, fixed ? function() { __gas(100000); return metered.apply(this, arguments); } : metered); }; " +
+        "__meterAlias(String.prototype, 'trimLeft', String.prototype.trimStart, true); " +
+        "__meterAlias(String.prototype, 'trimRight', String.prototype.trimEnd, true); " +
+        "__meterAlias(Number, 'parseInt', globalThis.parseInt || Number.parseInt); " +
+        "__meterAlias(Number, 'parseFloat', globalThis.parseFloat || Number.parseFloat);",
     ],
 ];
 

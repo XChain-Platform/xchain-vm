@@ -26,9 +26,10 @@ describe('gas-ceiling success gate on the module surface', function () {
     it('resolves per network from the exported predicate', function () {
         const armed = vmModule.GAS_CEILING_SUCCESS_ACTIVATION.testnet;
         assert.ok(Number.isSafeInteger(armed) && armed > 1, 'testnet armed block time');
-        assert.deepStrictEqual({ ...vmModule.GAS_CEILING_SUCCESS_ACTIVATION }, { mainnet: null, testnet: armed, regtest: 0 });
+        assert.deepStrictEqual({ ...vmModule.GAS_CEILING_SUCCESS_ACTIVATION }, { mainnet: 0, testnet: armed, regtest: 0 });
         assert.strictEqual(vmModule.isGasCeilingSuccessActive('regtest', 0), true);
-        for (const net of ['mainnet', 'nosuchnet', undefined]) {
+        assert.strictEqual(vmModule.isGasCeilingSuccessActive('mainnet', 4000000000), true);
+        for (const net of ['nosuchnet', undefined]) {
             assert.strictEqual(vmModule.isGasCeilingSuccessActive(net, 4000000000), false, String(net));
         }
         assert.strictEqual(vmModule.isGasCeilingSuccessActive('testnet', 1), false);

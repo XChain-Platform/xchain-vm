@@ -29,10 +29,12 @@ const wrap = (body) => `module.exports = function(xchain) { ${body} };`;
 const { isGasCeilingSuccessActive, GAS_CEILING_SUCCESS_ACTIVATION } = GasTracker;
 
 describe('gas-ceiling success gate resolver', function () {
-    it('is armed from genesis on regtest and from the armed block time on testnet', function () {
+    it('is armed from genesis on mainnet and regtest and from the armed block time on testnet', function () {
         assert.strictEqual(isGasCeilingSuccessActive('regtest', 0), true);
         assert.strictEqual(isGasCeilingSuccessActive('regtest', undefined), true);
-        for (const net of ['mainnet', undefined, null, 'unknown', '__proto__', 'toString']) {
+        assert.strictEqual(isGasCeilingSuccessActive('mainnet', 0), true);
+        assert.strictEqual(isGasCeilingSuccessActive('mainnet', 4000000000), true);
+        for (const net of [undefined, null, 'unknown', '__proto__', 'toString']) {
             assert.strictEqual(isGasCeilingSuccessActive(net, 4000000000), false, String(net));
         }
         const armed = GAS_CEILING_SUCCESS_ACTIVATION.testnet;
@@ -43,10 +45,10 @@ describe('gas-ceiling success gate resolver', function () {
         assert.strictEqual(isGasCeilingSuccessActive('testnet', 4000000000), true);
     });
 
-    it('is frozen: regtest from genesis, testnet armed at a release-cut block time, mainnet unarmed', function () {
+    it('is frozen: mainnet and regtest from genesis, testnet armed at a release-cut block time', function () {
         const armed = GAS_CEILING_SUCCESS_ACTIVATION.testnet;
         assert.ok(Number.isSafeInteger(armed) && armed > 1, 'testnet armed block time');
-        assert.deepStrictEqual({ ...GAS_CEILING_SUCCESS_ACTIVATION }, { mainnet: null, testnet: armed, regtest: 0 });
+        assert.deepStrictEqual({ ...GAS_CEILING_SUCCESS_ACTIVATION }, { mainnet: 0, testnet: armed, regtest: 0 });
         assert.ok(Object.isFrozen(GAS_CEILING_SUCCESS_ACTIVATION));
     });
 
@@ -81,7 +83,7 @@ describe('gas-ceiling success gate execution', function () {
     const testnetEarly = () => ({ ...LATE, timestamp: GAS_CEILING_SUCCESS_ACTIVATION.testnet - 1 });
 
     it('fails a swallowed Object.keys exhaustion out_of_gas at the ceiling once armed', async function () {
-        for (const net of ['regtest', 'testnet']) {
+        for (const net of ['regtest', 'testnet', 'mainnet']) {
             const r = await run(SWALLOWED, net);
             assert.strictEqual(r.success, false, net);
             assert.match(r.error, /^out_of_gas:/, r.error);
@@ -90,7 +92,7 @@ describe('gas-ceiling success gate execution', function () {
     });
 
     it('replays the legacy success while unarmed', async function () {
-        for (const [net, ctx] of [['mainnet', LATE], [undefined, LATE], ['testnet', testnetEarly()]]) {
+        for (const [net, ctx] of [[undefined, LATE], ['testnet', testnetEarly()]]) {
             const r = await run(SWALLOWED, net, ctx);
             assert.strictEqual(r.success, true, String(net));
             assert.ok(r.gasUsed > 5000, String(net));

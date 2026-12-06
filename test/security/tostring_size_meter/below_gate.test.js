@@ -14,7 +14,7 @@
 const assert = require('assert');
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
 const {
-    TOSTRING_SIZE_METER_GATE_BLOCK_TIME,
+    TOSTRING_SIZE_METER_ACTIVATION,
 } = require('../../../src/index/tostring_size_meter.js');
 const { ARGUMENT_LENGTH, VECTORS } = require('./helpers/vectors.js');
 
@@ -25,7 +25,9 @@ const CONTEXT = {
     timestamp: BINARY_ALLOC_GATE_BLOCK_TIME,
     hash: 'abc123',
 };
-const OPTIONS = { method: 'default', network: 'mainnet', blockContext: CONTEXT };
+// Mainnet runs the meter from genesis; testnet at the binary allocation gate is below its
+// v0.25.0 instant, so the legacy charge is measured there.
+const OPTIONS = { method: 'default', network: 'testnet', blockContext: CONTEXT };
 
 describe('toString size metering below the gate', function () {
     this.timeout(60000);
@@ -37,8 +39,8 @@ describe('toString size metering below the gate', function () {
     });
     afterEach(function () { if (vm && vm.endBlock) vm.endBlock(); });
 
-    it('uses the binary allocation gate while mainnet remains below the gate', function () {
-        assert.ok(BINARY_ALLOC_GATE_BLOCK_TIME < TOSTRING_SIZE_METER_GATE_BLOCK_TIME);
+    it('uses the binary allocation gate while testnet remains below its gate', function () {
+        assert.ok(BINARY_ALLOC_GATE_BLOCK_TIME < TOSTRING_SIZE_METER_ACTIVATION.testnet);
     });
 
     for (const fn of [...new Set(VECTORS.map((vector) => vector.fn))]) {

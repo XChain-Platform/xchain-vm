@@ -34,11 +34,11 @@ describe('banned-with lint activation', function () {
         'DOGE:testnet',
     ];
 
-    it('exports a frozen map with mainnet unarmed and every testnet chain armed', function () {
+    it('exports a frozen map with every mainnet chain armed from genesis and every testnet chain armed', function () {
         assert.ok(Object.isFrozen(LINT_BANNED_WITH_ACTIVATION));
         assert.deepStrictEqual(Object.keys(LINT_BANNED_WITH_ACTIVATION), expectedKeys);
         for (const coin of coins) {
-            assert.strictEqual(LINT_BANNED_WITH_ACTIVATION[`${coin}:mainnet`], null);
+            assert.strictEqual(LINT_BANNED_WITH_ACTIVATION[`${coin}:mainnet`], 0);
             const armed = LINT_BANNED_WITH_ACTIVATION[`${coin}:testnet`];
             assert.ok(Number.isSafeInteger(armed) && armed > 1, `${coin}:testnet armed height`);
         }
@@ -53,10 +53,10 @@ describe('banned-with lint activation', function () {
         assert.strictEqual(XChainVM.isLintBannedWithActive, isLintBannedWithActive);
     });
 
-    it('keeps every mainnet chain unarmed and activates each testnet chain at its armed height', function () {
+    it('activates every mainnet chain from genesis and each testnet chain at its armed height', function () {
         for (const coin of coins) {
-            assert.strictEqual(isLintBannedWithActive('mainnet', coin, 0), false);
-            assert.strictEqual(isLintBannedWithActive('mainnet', coin, 10000000), false);
+            assert.strictEqual(isLintBannedWithActive('mainnet', coin, 0), true);
+            assert.strictEqual(isLintBannedWithActive('mainnet', coin, 10000000), true);
             const armed = LINT_BANNED_WITH_ACTIVATION[`${coin}:testnet`];
             assert.strictEqual(isLintBannedWithActive('testnet', coin, 1), false, coin);
             assert.strictEqual(isLintBannedWithActive('testnet', coin, armed - 1), false, coin);

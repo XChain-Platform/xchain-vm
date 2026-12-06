@@ -37,7 +37,9 @@ describe('consensus epoch 7 goldens', function () {
     it('pins the ordered armed harness rules', function () {
         assert.deepStrictEqual(armedHarness.RULES.map(({ LABEL }) => LABEL), [
             'resource fault signal', 'host error stack strip', 'host-call bounds', 'stringify re-entry',
-            'per-element meter', 'string receiver meter', 'tostring size meter', 'native stack terminal'
+            'per-element meter', 'string receiver meter', 'tostring size meter',
+            'observable native input meter', 'parse argument meter', 'tonumber size meter',
+            'native stack terminal'
         ]);
     });
 

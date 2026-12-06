@@ -30,7 +30,7 @@ async function slowPreReadyDeathsTripTheLatch() {
             exec = H.newExec();
             exec.beginBlock();
             const t = H.track(exec.execute(H.quick(1)));
-            await H.waitFor(() => t.state !== 'pending', 12000, 50);
+            await t.settled;
             assert.strictEqual(exec._broken, true, 'repeated pre-ready deaths must trip the latch');
             assert.strictEqual(t.state, 'rejected');
             assert.ok(H.isHostFault(t.value), 'got ' + t.value);
@@ -47,13 +47,13 @@ async function threeDeathsTripBackoffProbeRecovers() {
         assert.strictEqual(exec._broken, false, 'two failures must not trip');
         const queued = H.track(exec.execute(H.quick(2)));
         await H.killPreReady(exec, 1);
-        await H.waitFor(() => queued.state !== 'pending', 2000);
+        await queued.settled;
         assert.strictEqual(exec._broken, true, 'the third failure trips the latch');
         assert.strictEqual(queued.state, 'rejected');
         assert.ok(H.isHostFault(queued.value));
         exec._lastBrokenRetryAt = Date.now();
         await assert.rejects(exec.execute(H.quick(3)), H.isHostFault);
-        await H.sleep(2100);
+        exec._lastBrokenRetryAt = 0;
         const r = await exec.execute(H.quick(4));
         assert.strictEqual(r.returnValue, '"r4"');
         assert.strictEqual(exec._broken, false);
@@ -73,21 +73,27 @@ async function twoDeathsThenReadyResets() {
     } finally { await exec.shutdown(); }
 }
 
+// Run the first worker on the real VM and its respawns on the isolate-free VM, so
+// each further post-ready death costs a fork instead of a full VM load.
 async function readyWorkerDeathsNeverCount() {
     const exec = H.newExec();
     exec.beginBlock();
     try {
-        for (let k = 0; k < 4; k++) {
-            const r = await exec.execute(H.quick(10 + k));
-            assert.strictEqual(r.returnValue, JSON.stringify('r' + (10 + k)));
-            const c = exec._child;
-            c.kill('SIGKILL');
-            await H.waitFor(() => exec._child !== c, 3000, 2);
-            assert.strictEqual(exec._consecutiveSpawnFailures, 0, 'a ready worker death is not a spawn failure');
-        }
+        await H.withPreload('fake_vm_preload.js', { XVM_TEST_FAKE_VM: '1' }, async () => {
+            for (let k = 0; k < 4; k++) {
+                const r = await exec.execute(H.quick(10 + k));
+                assert.strictEqual(r.returnValue, JSON.stringify('r' + (10 + k)));
+                const c = exec._child;
+                await H.killWorker(c, 'SIGKILL');
+                assert.strictEqual(exec._consecutiveSpawnFailures, 0, 'a ready worker death is not a spawn failure');
+                // Check the latch before the next execute, whose probe would clear a tripped latch.
+                assert.strictEqual(exec._broken, false, 'ready worker deaths must never trip the latch, kill ' + k);
+                assert.ok(exec._child && exec._child !== c, 'a replacement worker is spawned at kill ' + k);
+            }
+            const r = await exec.execute(H.quick(20));
+            assert.strictEqual(r.returnValue, '"r20"');
+        });
         assert.strictEqual(exec._broken, false);
-        const r = await exec.execute(H.quick(20));
-        assert.strictEqual(r.returnValue, '"r20"');
     } finally { await exec.shutdown(); }
 }
 

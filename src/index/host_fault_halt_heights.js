@@ -18,9 +18,9 @@
 const { resolveRegtestGenesisHeightGate } = require('./height_gates/regtest_genesis.js');
 
 const HOST_FAULT_HALT_ACTIVATION = Object.freeze({
-    'BTC:mainnet':  null,
-    'LTC:mainnet':  null,
-    'DOGE:mainnet': null,
+    'BTC:mainnet':  0,
+    'LTC:mainnet':  0,
+    'DOGE:mainnet': 0,
     'BTC:testnet':  157073,
     'LTC:testnet':  4928460,
     'DOGE:testnet': 68009330,

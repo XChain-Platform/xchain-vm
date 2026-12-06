@@ -52,15 +52,15 @@ function indexerFlagDayLiterals(sources, name) {
     return found;
 }
 describe('consensus parameters are frozen (track 8 guard)', function () {
-    it('APPLY_LENGTH_METER_ACTIVATION is sealed, unarmed on mainnet and armed on testnet', function () {
-        const armed = vm.APPLY_LENGTH_METER_ACTIVATION.testnet, late = 4102444800, deferred = 9999999999, sizeArmed = 1792454400; // v0.25.0 testnet toString size instant
+    it('APPLY_LENGTH_METER_ACTIVATION is sealed, armed on mainnet from genesis and on testnet', function () {
+        const armed = vm.APPLY_LENGTH_METER_ACTIVATION.testnet, late = 4102444800, sizeArmed = 1792454400; // v0.25.0 testnet toString size instant
         assert.ok(Number.isSafeInteger(armed) && armed > 1 && Object.isSealed(vm.APPLY_LENGTH_METER_ACTIVATION));
-        assert.deepStrictEqual(vm.APPLY_LENGTH_METER_ACTIVATION, { mainnet: null, testnet: armed, regtest: 0 });
-        for (const [network, t, on] of [['regtest', 0, true], ['mainnet', late, false], ['unknown', late, false], [undefined, late, false], ['testnet', 1, false], ['testnet', armed, true]])
+        assert.deepStrictEqual(vm.APPLY_LENGTH_METER_ACTIVATION, { mainnet: 0, testnet: armed, regtest: 0 });
+        for (const [network, t, on] of [['regtest', 0, true], ['mainnet', 0, true], ['mainnet', late, true], ['unknown', late, false], [undefined, late, false], ['testnet', 1, false], ['testnet', armed, true]])
             assert.strictEqual(vm.isApplyLengthMeterActive(network, t), on, `${network}@${t}`);
         assert.deepStrictEqual([vm.TOSTRING_SIZE_METER_GATE_BLOCK_TIME, Object.isSealed(vm.TOSTRING_SIZE_METER_ACTIVATION), vm.TOSTRING_SIZE_METER_ACTIVATION,
             vm.toStringSizeMeterGateTime('unknown'), vm.isToStringSizeMeterActive('regtest', 0), vm.isToStringSizeMeterActive('mainnet', 4000000000)],
-            [deferred, true, { mainnet: deferred, testnet: sizeArmed, regtest: 0 }, deferred, true, false]);
+            [0, true, { mainnet: 0, testnet: sizeArmed, regtest: 0 }, 0, true, true]);
     });
 });
 describe('consensus parameters are frozen (track 8 guard)', function () {
@@ -111,7 +111,7 @@ describe('consensus parameters are frozen (track 8 guard)', function () {
     it('JSON.stringify hook activation is frozen per network with a mainnet compatibility alias', function () {
         assert.deepStrictEqual([vm.JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME, vm.JSON_STRINGIFY_HOOK_ACTIVATION,
             ...['mainnet', 'testnet', 'regtest', undefined, 'unknown'].map(vm.jsonStringifyHookGateTime)],
-        [9999999999, { mainnet: 9999999999, testnet: 1791061097, regtest: 0 }, 9999999999, 1791061097, 0, 9999999999, 9999999999]);
+        [0, { mainnet: 0, testnet: 1791061097, regtest: 0 }, 0, 1791061097, 0, 0, 0]);
     });
 
     it('REST_PATTERN_METER_GATE_BLOCK_TIME is the frozen flag-day (a divergent value forks the fleet)', function () {
@@ -122,16 +122,15 @@ describe('consensus parameters are frozen (track 8 guard)', function () {
         // on the flag day diverge on the first rest-using execution or deploy after the
         // earlier of the two. Pin it like any other consensus parameter.
         //
-        // It does NOT ride the contract-era flag-day, deliberately: 1786060800 is already
-        // in the past, so reusing it would retroactively re-price rest destructures that
-        // have already executed. It takes the next scheduled coordinated instant instead
-        // (2027-01-01 00:00:00 UTC, shared with the indexer's CROSS_CHAIN_ROYALTY).
-        assert.strictEqual(vm.REST_PATTERN_METER_GATE_BLOCK_TIME, 1798761600);
-        // testnet/regtest genesis-active; mainnet strictly at/after the instant.
+        // It does NOT ride the contract-era flag-day, deliberately: the MR-61 lockstep arms
+        // it on mainnet from genesis (0), matching the indexer's REST_PATTERN_METER row.
+        assert.strictEqual(vm.REST_PATTERN_METER_GATE_BLOCK_TIME, 0);
+        // testnet/regtest genesis-active; mainnet at/after its genesis instant.
         assert.strictEqual(vm.isRestPatternMeterActive('regtest', 0), true);
         assert.strictEqual(vm.isRestPatternMeterActive('testnet', 0), true);
         assert.strictEqual(vm.isRestPatternMeterActive('mainnet', vm.REST_PATTERN_METER_GATE_BLOCK_TIME), true);
         assert.strictEqual(vm.isRestPatternMeterActive('mainnet', vm.REST_PATTERN_METER_GATE_BLOCK_TIME - 1), false);
+        assert.strictEqual(vm.isRestPatternMeterActive('mainnet', 4102444800), true);
         // A missing/garbage timestamp must resolve PRE-gate on mainnet (replay-safe default).
         assert.strictEqual(vm.isRestPatternMeterActive('mainnet', NaN), false);
         assert.strictEqual(vm.isRestPatternMeterActive('mainnet', undefined), false);
@@ -140,7 +139,7 @@ describe('consensus parameters are frozen (track 8 guard)', function () {
         // retroactively -- which is exactly the retroactivity this separate arming exists to
         // prevent, so assert the separation rather than trusting the comment.
         assert.notStrictEqual(vm.REST_PATTERN_METER_GATE_BLOCK_TIME, vm.CALL_SPREAD_METER_GATE_BLOCK_TIME,
-            'REST_PATTERN_METER must keep its own FUTURE flag-day; the contract-era instant is in the past');
+            'REST_PATTERN_METER must keep its own flag-day, apart from the contract-era instant');
     });
 });
 describe('consensus parameters are frozen (track 8 guard)', function () {

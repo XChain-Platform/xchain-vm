@@ -62,9 +62,9 @@ function makeSnapshot(entries) {
     return { attestations: {}, settled, calls };
 }
 
+// Wait for ready, the broken latch or shutdown; the executor's ready timeout bounds the wait.
 async function waitReady(exec) {
-    const end = Date.now() + 15000;
-    while (!exec._sawReady && Date.now() < end) {
+    while (!exec._sawReady && !exec._broken && !exec._shuttingDown) {
         await new Promise((resolve) => setTimeout(resolve, 10));
     }
     if (!exec._sawReady) throw new Error('worker never became ready');
@@ -146,29 +146,38 @@ function median(values) {
     return sorted[Math.floor(sorted.length / 2)];
 }
 
-async function runSize(entries, executions, blocks, samples) {
+const MEASURES = { inline: measureInline, perBlock: measurePerBlock };
+
+// Alternate which mode runs first in each sample, so warm-up favours neither.
+async function runSize(entries, executions, blocks, samples, measures = MEASURES) {
     const snapshot = makeSnapshot(entries);
     const pairs = [];
     for (let sample = 0; sample < samples; sample++) {
         let inline;
         let perBlock;
         if (sample % 2 === 0) {
-            inline = await measureInline(snapshot, executions);
-            perBlock = await measurePerBlock(snapshot, executions, blocks);
+            inline = await measures.inline(snapshot, executions);
+            perBlock = await measures.perBlock(snapshot, executions, blocks);
         } else {
-            perBlock = await measurePerBlock(snapshot, executions, blocks);
-            inline = await measureInline(snapshot, executions);
+            perBlock = await measures.perBlock(snapshot, executions, blocks);
+            inline = await measures.inline(snapshot, executions);
         }
         pairs.push({ inline, perBlock, ratio: perBlock.ms / inline.ms });
     }
-    const selected = pairs.slice().sort((a, b) => a.ratio - b.ratio)[Math.floor(samples / 2)];
 
-    return {
+    return Object.assign({
         entries,
         bytes: Buffer.byteLength(JSON.stringify(snapshot)),
         executions,
         blocks,
-        samples,
+        samples
+    }, summarizeSamples(pairs));
+}
+
+// Report the pair with the median ratio, plus each mode's median and every sample.
+function summarizeSamples(pairs) {
+    const selected = pairs.slice().sort((a, b) => a.ratio - b.ratio)[Math.floor(pairs.length / 2)];
+    return {
         inline: Object.assign({}, selected.inline, {
             medianMs: median(pairs.map((pair) => pair.inline.ms)),
             sampleMs: pairs.map((pair) => pair.inline.ms)
@@ -268,7 +277,7 @@ async function main() {
     if (opts.check) assertAcceptance(out.acceptance);
 }
 
-module.exports = { assertAcceptance, evaluateAcceptance, makeSnapshot, run };
+module.exports = { assertAcceptance, evaluateAcceptance, makeSnapshot, run, runSize, summarizeSamples };
 
 if (require.main === module) {
     main().catch((err) => { console.error(err); process.exit(1); });

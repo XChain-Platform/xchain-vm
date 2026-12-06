@@ -33,10 +33,10 @@ function wireParams(given) {
 // response or expiry, an XCALL result, a binding VOTE) runs with the argument array its
 // injector built instead of a '|' join split again. No VM twin exists, so
 // test/determinism/simulator_wire_params_cross_repo.test.js pins these against the
-// protocol_changes/changes_5.js row. Unarmed on mainnet, armed on testnet, genesis on regtest;
-// an unnamed network resolves like mainnet.
+// protocol_changes/changes_5.js row. Mainnet and regtest are active from genesis, while
+// testnet arms at its configured time; an unnamed network resolves like mainnet.
 const CALLBACK_ARGS_EXACT_TIMES = Object.freeze({
-    mainnet: 9999999999,
+    mainnet: 0,
     testnet: 1792303200,
     regtest: 0
 });

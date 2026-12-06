@@ -74,12 +74,13 @@ describe('deploy-lint: gated regex group depth', function () {
     it('freezes the bound and activation table', function () {
         assert.strictEqual(MAX_REGEX_GROUP_DEPTH, 64);
         assert.deepStrictEqual(XChainVM.LINT_REGEX_GROUP_DEPTH_ACTIVATION, {
-            mainnet: null, testnet: 1794873600, regtest: 0
+            mainnet: 0, testnet: 1794873600, regtest: 0
         });
         assert.strictEqual(XChainVM.isLintRegexGroupDepthActive('testnet', 1794873599), false);
         assert.strictEqual(XChainVM.isLintRegexGroupDepthActive('testnet', 1794873600), true);
         assert.strictEqual(XChainVM.isLintRegexGroupDepthActive('regtest', 0), true);
-        assert.strictEqual(XChainVM.isLintRegexGroupDepthActive('mainnet', 9999999999), false);
+        assert.strictEqual(XChainVM.isLintRegexGroupDepthActive('mainnet', 0), true);
+        assert.strictEqual(XChainVM.isLintRegexGroupDepthActive('mainnet', 9999999999), true);
     });
 
     it('counts only unescaped group parens outside a character class', function () {

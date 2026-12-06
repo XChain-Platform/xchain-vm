@@ -11,19 +11,22 @@
  * contact legal@dankest.llc.
  *
  **********************************************************************
- * Legacy String and Number alias behavior below the receiver meter gate.
+ * Legacy String and Number alias behavior below the receiver meter gate. Mainnet runs
+ * the meter from genesis, so the legacy charge is measured on testnet one second before
+ * its armed instant.
  ********************************************************************/
 // @ts-nocheck
 
 const assert = require('assert');
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
+const { STRING_RECEIVER_METER_ACTIVATION } = require('../../../src/index/string_receiver_meter.js');
 
 const LENGTH = 120000;
 const WALL_MS = 30000;
-const MAINNET = {
+const PRE_ARM_TESTNET = {
     method: 'default',
-    network: 'mainnet',
-    blockContext: { height: 100, timestamp: 4000000000, hash: 'abc123' },
+    network: 'testnet',
+    blockContext: { height: 100, timestamp: STRING_RECEIVER_METER_ACTIVATION.testnet - 1, hash: 'abc123' },
 };
 const BUILD = `var s=String(5).repeat(${LENGTH});`;
 const wrap = (body) => `module.exports=function(){${BUILD}${body};return 1;};`;
@@ -38,7 +41,7 @@ const wrap = (body) => `module.exports=function(){${BUILD}${body};return 1;};`;
     });
     afterEach(function () { if (vm && vm.endBlock) vm.endBlock(); });
 
-    const run = (body) => execute(vm, wrap(body), MAINNET);
+    const run = (body) => execute(vm, wrap(body), PRE_ARM_TESTNET);
 
     for (const [alias, metered] of [
         ['s.trimLeft()', 's.trimStart()'],
@@ -46,7 +49,7 @@ const wrap = (body) => `module.exports=function(){${BUILD}${body};return 1;};`;
         ['Number.parseInt(s,10)', 'parseInt(s,10)'],
         ['Number.parseFloat(s)', 'parseFloat(s)'],
     ]) {
-        it(`${alias} keeps the legacy flat charge on mainnet`, async function () {
+        it(`${alias} keeps the legacy flat charge on pre-arm testnet`, async function () {
             const aliasResult = await run(alias);
             const meteredResult = await run(metered);
             assert.strictEqual(aliasResult.success, true, aliasResult.error);

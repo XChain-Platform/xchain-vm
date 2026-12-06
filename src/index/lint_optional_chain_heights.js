@@ -18,9 +18,9 @@
 const { resolveRegtestGenesisHeightGate } = require('./height_gates/regtest_genesis.js');
 
 const LINT_OPTIONAL_CHAIN_ACTIVATION = Object.freeze({
-    'BTC:mainnet':  null,
-    'LTC:mainnet':  null,
-    'DOGE:mainnet': null,
+    'BTC:mainnet':  0,
+    'LTC:mainnet':  0,
+    'DOGE:mainnet': 0,
     'BTC:testnet':  155001,
     'LTC:testnet':  4906040,
     'DOGE:testnet': 67962387,

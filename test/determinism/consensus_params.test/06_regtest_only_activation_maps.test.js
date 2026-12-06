@@ -13,8 +13,8 @@
  ********************************************************************/
 // @ts-nocheck
 
-// Activations that run on regtest from genesis, stay unarmed on mainnet, and are armed on
-// testnet at the release cut that named them. Arming or re-pinning one moves consensus
+// Activations that run on regtest and mainnet from genesis and are armed on testnet at
+// the release cut that named them. Arming or re-pinning one moves consensus
 // output, so a change here is a release event, never a drive-by edit.
 
 const assert = require('assert');
@@ -22,69 +22,70 @@ const vm = require('../../../src/index.js');
 
 const COIN_KEYS = ['BTC:mainnet', 'LTC:mainnet', 'DOGE:mainnet', 'BTC:testnet', 'LTC:testnet', 'DOGE:testnet'];
 
-// The v0.24.0 cut arms each testnet chain at these heights; mainnet stays null.
+// The v0.24.0 cut arms each testnet chain at these heights; mainnet runs from genesis.
 const V0240_TESTNET = { BTC: 156908, LTC: 4927400, DOGE: 68005165 };
 // The v0.25.0 cut arms the maps that landed after v0.24.0 at these heights.
 const V0250_TESTNET = { BTC: 157073, LTC: 4928460, DOGE: 68009330 };
 
-// A per-coin height map: the six keys in order, frozen, every mainnet entry null, on from
-// genesis on regtest, off on mainnet at any height, and on testnet from its armed height.
+// A per-coin height map: the six keys in order, frozen, every mainnet entry 0, on from
+// genesis on regtest and mainnet, and on testnet from its armed height.
 function assertCoinMapTestnetArmed(map, isActive, TESTNET = V0240_TESTNET) {
     assert.deepStrictEqual(Object.keys(map), COIN_KEYS);
     assert.ok(Object.isFrozen(map));
     for (const key of COIN_KEYS) {
         const [coin, network] = key.split(':');
-        assert.strictEqual(map[key], network === 'testnet' ? TESTNET[coin] : null, key);
+        assert.strictEqual(map[key], network === 'testnet' ? TESTNET[coin] : 0, key);
     }
     assert.strictEqual(isActive('regtest', 'BTC', 0), true);
     for (const coin of ['BTC', 'LTC', 'DOGE']) {
-        assert.strictEqual(isActive('mainnet', coin, 1e9), false, `${coin}:mainnet`);
+        assert.strictEqual(isActive('mainnet', coin, 0), true, `${coin}:mainnet at genesis`);
+        assert.strictEqual(isActive('mainnet', coin, 1e9), true, `${coin}:mainnet`);
         assert.strictEqual(isActive('testnet', coin, TESTNET[coin] - 1), false, `${coin}:testnet below`);
         assert.strictEqual(isActive('testnet', coin, TESTNET[coin]), true, `${coin}:testnet at`);
     }
 }
 
-// A per-network block-time map: sealed, regtest at 0, mainnet null, testnet armed.
+// A per-network block-time map: sealed, regtest and mainnet at 0, testnet armed.
 function assertTimeMapTestnetArmed(map, isActive) {
-    // The v0.24.0 cut arms testnet at its shared change instant; mainnet stays null.
-    assert.deepStrictEqual(map, { mainnet: null, testnet: 1792303200, regtest: 0 });
+    // The v0.24.0 cut arms testnet at its shared change instant; mainnet runs from genesis.
+    assert.deepStrictEqual(map, { mainnet: 0, testnet: 1792303200, regtest: 0 });
     assert.ok(Object.isSealed(map));
-    for (const [network, t, on] of [['regtest', 0, true], ['mainnet', 4102444800, false],
+    for (const [network, t, on] of [['regtest', 0, true], ['mainnet', 0, true], ['mainnet', 4102444800, true],
         ['testnet', 1792303199, false], ['testnet', 1792303200, true],
         ['unknown', 4102444800, false], [undefined, 4102444800, false]])
         assert.strictEqual(isActive(network, t), on, `${network}@${t}`);
 }
 
 describe('consensus parameters are frozen (track 8 guard)', function () {
-    it('GAS_CEILING_EXHAUSTED_ACTIVATION is frozen, unarmed on mainnet and armed on testnet at the v0.24.0 cut', function () {
+    it('GAS_CEILING_EXHAUSTED_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut', function () {
         assertCoinMapTestnetArmed(vm.GAS_CEILING_EXHAUSTED_ACTIVATION, vm.isGasCeilingExhaustedActive);
     });
 
-    it('RESOURCE_FAULT_SIGNAL_ACTIVATION is frozen, unarmed on mainnet and armed on testnet at the v0.24.0 cut', function () {
+    it('RESOURCE_FAULT_SIGNAL_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut', function () {
         assertCoinMapTestnetArmed(vm.RESOURCE_FAULT_SIGNAL_ACTIVATION, vm.isResourceFaultSignalActive);
     });
 
-    it('HOST_ERROR_STACK_STRIP_ACTIVATION is frozen, unarmed on mainnet and armed on testnet at the v0.24.0 cut', function () {
+    it('HOST_ERROR_STACK_STRIP_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut', function () {
         assertCoinMapTestnetArmed(vm.HOST_ERROR_STACK_STRIP_ACTIVATION, vm.isHostErrorStackStripActive);
     });
 
-    it('HOST_FAULT_HALT_ACTIVATION is frozen, unarmed on mainnet and armed on testnet at the v0.25.0 cut', function () {
+    it('HOST_FAULT_HALT_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.25.0 cut', function () {
         assertCoinMapTestnetArmed(vm.HOST_FAULT_HALT_ACTIVATION, vm.isHostFaultHaltActive, V0250_TESTNET);
     });
 
-    it('JSON_STRINGIFY_REENTRY_ACTIVATION is frozen, unarmed on mainnet and armed on testnet at the v0.24.0 cut', function () {
+    it('JSON_STRINGIFY_REENTRY_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut', function () {
         assertCoinMapTestnetArmed(vm.JSON_STRINGIFY_REENTRY_ACTIVATION, vm.isJsonStringifyReentryActive);
     });
 
-    it('LINT_SYNTAX_DEPTH_ACTIVATION is frozen, unarmed on mainnet and armed on testnet at the v0.24.0 cut', function () {
+    it('LINT_SYNTAX_DEPTH_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut', function () {
         assertCoinMapTestnetArmed(vm.LINT_SYNTAX_DEPTH_ACTIVATION, vm.isLintSyntaxDepthActive);
     });
 
-    it('HOST_CALL_BOUNDS_ACTIVATION is sealed, unarmed on mainnet and armed on testnet at the v0.24.0 cut', function () {
+    it('HOST_CALL_BOUNDS_ACTIVATION is sealed, armed on mainnet from genesis and on testnet at the v0.24.0 cut', function () {
         assertTimeMapTestnetArmed(vm.HOST_CALL_BOUNDS_ACTIVATION, vm.isHostCallBoundsActive);
     });
 
-    it('PER_ELEMENT_METER_ACTIVATION is sealed, unarmed on mainnet and armed on testnet at the v0.24.0 cut', function () {
+    it('PER_ELEMENT_METER_ACTIVATION is sealed, armed on mainnet from genesis and on testnet at the v0.24.0 cut', function () {
         assertTimeMapTestnetArmed(vm.PER_ELEMENT_METER_ACTIVATION, vm.isPerElementMeterActive);
     });
 });

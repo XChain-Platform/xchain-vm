@@ -33,12 +33,12 @@ describe('optional-chain lint activation', function () {
         'DOGE:testnet',
     ];
 
-    it('exports a frozen map with six entries: mainnet unarmed, testnet at the v0.21.3 heights', function () {
+    it('exports a frozen map with six entries: mainnet from genesis, testnet at the v0.21.3 heights', function () {
         assert.ok(Object.isFrozen(LINT_OPTIONAL_CHAIN_ACTIVATION));
         assert.deepStrictEqual(Object.keys(LINT_OPTIONAL_CHAIN_ACTIVATION), expectedKeys);
         const armed = { 'BTC:testnet': 155001, 'LTC:testnet': 4906040, 'DOGE:testnet': 67962387 };
         for (const key of expectedKeys) {
-            assert.strictEqual(LINT_OPTIONAL_CHAIN_ACTIVATION[key], armed[key] ?? null);
+            assert.strictEqual(LINT_OPTIONAL_CHAIN_ACTIVATION[key], armed[key] ?? 0);
         }
     });
 
@@ -46,10 +46,10 @@ describe('optional-chain lint activation', function () {
         assert.strictEqual(isLintOptionalChainActive('regtest', 'BTC', 0), true);
     });
 
-    it('keeps every mainnet chain unarmed', function () {
+    it('arms every mainnet chain from genesis', function () {
         for (const coin of coins) {
-            assert.strictEqual(isLintOptionalChainActive('mainnet', coin, 0), false);
-            assert.strictEqual(isLintOptionalChainActive('mainnet', coin, 10000000), false);
+            assert.strictEqual(isLintOptionalChainActive('mainnet', coin, 0), true);
+            assert.strictEqual(isLintOptionalChainActive('mainnet', coin, 10000000), true);
         }
     });
 

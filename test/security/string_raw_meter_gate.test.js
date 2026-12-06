@@ -26,6 +26,8 @@ const WALL_MS = 30000;
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
 // The v0.25.0 cut arms the string-result meter on testnet at this block time.
 const TESTNET_ARMED = 1792454400;
+// Legacy reference: testnet one second before that instant (mainnet runs the meter from genesis).
+const PRE_ARM = { blockContext: { ...LATE, timestamp: TESTNET_ARMED - 1 } };
 const wrap = (body) => `module.exports = function(xchain) { ${body} };`;
 
 function stringRawHarnessFragment() {
@@ -73,13 +75,13 @@ describe('direct String.raw result-length wrapper', function () {
     });
 });
 
-// Legacy gas of one body on mainnet, testnet, no network and an unknown one. Block time
-// 0 runs testnet before its armed instant.
+// Legacy gas of one body on testnet, no network and an unknown one. Block time 0 runs
+// testnet before its armed instant; mainnet runs the meter from genesis.
 async function legacyGas(run, body) {
     const gas = {};
-    assert.strictEqual(runtime.STRING_RESULT_METER_ACTIVATION.mainnet, null);
+    assert.strictEqual(runtime.STRING_RESULT_METER_ACTIVATION.mainnet, 0);
     assert.strictEqual(runtime.STRING_RESULT_METER_ACTIVATION.testnet, TESTNET_ARMED);
-    for (const network of ['mainnet', 'testnet', undefined, 'unknown']) {
+    for (const network of ['testnet', undefined, 'unknown']) {
         const result = await run(body, network, {
             blockContext: { ...LATE, timestamp: 0 },
         });
@@ -133,9 +135,9 @@ function defineTestnetActivationCase(run) {
         const rawBody = `${setup}return String.raw({raw:['a','b']},s).length;`;
         const controlBody = `${setup}return ('a'+s+'b').length;`;
         const rawArmed = await run(rawBody, 'regtest', { gasCeiling: undefined });
-        const rawLegacy = await run(rawBody, 'mainnet');
+        const rawLegacy = await run(rawBody, 'testnet', PRE_ARM);
         const controlArmed = await run(controlBody, 'regtest', { gasCeiling: undefined });
-        const controlLegacy = await run(controlBody, 'mainnet');
+        const controlLegacy = await run(controlBody, 'testnet', PRE_ARM);
         for (const result of [rawArmed, rawLegacy, controlArmed, controlLegacy]) {
             assert.strictEqual(result.success, true, result.error);
         }
@@ -149,7 +151,7 @@ function defineTestnetActivationCase(run) {
     it('meters an extracted alias by its result length', async function () {
         const body = `var s='x'.repeat(${K}),raw=String.raw;return raw({raw:['a','b']},s).length;`;
         const armed = await run(body, 'regtest', { gasCeiling: undefined });
-        const legacy = await run(body, 'mainnet');
+        const legacy = await run(body, 'testnet', PRE_ARM);
         assert.strictEqual(armed.success, true, armed.error);
         assert.strictEqual(legacy.success, true, legacy.error);
         assert.strictEqual(armed.returnValue, legacy.returnValue);
@@ -157,14 +159,16 @@ function defineTestnetActivationCase(run) {
             `${armed.gasUsed} vs ${legacy.gasUsed}`);
     });
 
-    it('leaves legacy gas on unarmed and unknown networks', async function () {
+    it('leaves legacy gas on pre-arm testnet and unknown networks and meters mainnet from genesis', async function () {
         const body = `var s='x'.repeat(${K});return String.raw({raw:['a','b']},s).length;`;
         const gas = await legacyGas(run, body);
-        assert.strictEqual(gas.mainnet, gas.testnet);
         assert.strictEqual(gas.undefined, gas.unknown);
 
         const armed = await runRegtestWithoutPerElement(run, body);
-        assert.ok(armed.gasUsed >= gas.mainnet + K);
+        assert.ok(armed.gasUsed >= gas.testnet + K);
+        const mainnet = await run(body, 'mainnet', { blockContext: { ...LATE, timestamp: 0 }, gasCeiling: undefined });
+        assert.strictEqual(mainnet.success, true, mainnet.error);
+        assert.ok(mainnet.gasUsed >= gas.testnet + K, `mainnet ${mainnet.gasUsed} vs ${gas.testnet}`);
     });
 
     defineTestnetActivationCase(run);

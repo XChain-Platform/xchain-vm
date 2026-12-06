@@ -34,14 +34,14 @@ let guardRegtestOverride = 0;
 
 // null is unarmed; 0 is active from genesis. A network not named resolves like mainnet.
 const STAKE_SNAPSHOT_DECIMAL_STRINGS_TIMES = Object.freeze({
-    mainnet: null,
+    mainnet: 0,
     testnet: 1791804379,
     regtest: 0
 });
 
 // The regtest entry is the value the host passed to setGuardRegtestTime (see guardRegtestTime).
 const GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS_TIMES = Object.freeze({
-    mainnet: null,
+    mainnet: 0,
     testnet: 1792303200,
     regtest: null
 });

@@ -28,6 +28,7 @@ const { buildGateway } = require('../../gateway.js');
 const sandbox = require('../../sandbox.js');
 const { HostFaultError } = require('../../errors.js');
 const { isHostFaultHaltActive } = require('../host_fault_halt_heights.js');
+const { isFloatSurfaceStripActive } = require('../float_surface_strip/gate.js');
 const { resolveAccessors, isAccessorOwnKeyActive } = require('../../readonly-accessors.js');
 const {
     BINARY_ALLOC_GATE_BLOCK_TIME, isAsyncSurfaceActive,
@@ -39,6 +40,7 @@ const {
 const { checkExecLint } = require('./exec_lint.js');
 const { isGasCeilingExhaustedActive } = require('../gas_ceiling_exhausted_heights.js');
 const { isLintSyntaxDepthActive } = require('../lint_syntax_depth_heights.js');
+const { isToNumberSizeMeterActive } = require('../height_gates/tonumber_size_meter.js');
 const { isHostStackOverflow } = require('../../lint-core.js');
 const { executionHarnessMask, compileHarness } = require('../armed_harness/select.js');
 const { buildGatewayOptions } = require('./gateway_options.js');
@@ -46,7 +48,6 @@ const { makeGasReference } = require('./gas_reference.js');
 const { injectExecutionGlobals } = require('./isolate_globals.js');
 const { buildContractSource, extractReturnValue } = require('./contract_io.js');
 const { hostSetupStep } = require('./host_setup/host_setup_step.js');
-
 module.exports = {
     /**
      * Execute a smart contract method.
@@ -140,7 +141,6 @@ module.exports = {
         };
 
         let isolate = null;
-
         // Enforce max code size before any expensive work
         const __codeStr   = opts.code || '';
         const __codeBytes = Buffer.byteLength(__codeStr, 'utf8');
@@ -193,6 +193,7 @@ module.exports = {
             // pre-activation (Promise left in place) for any non-pre-launch network.
             const __asyncBlockTime = opts.blockContext && Number(opts.blockContext.timestamp);
             const stripPromise = isAsyncSurfaceActive(opts.network, __asyncBlockTime);
+            const stripFloatSurface = isFloatSurfaceStripActive(opts.network, __asyncBlockTime);
             // Package 3 VM-sandbox bundle activation, computed ONCE per execution and
             // reused for every leg (WebAssembly strip, Set/Map metering, musl depth
             // bound) so an execution can never partially activate the bundle. Gated
@@ -211,8 +212,8 @@ module.exports = {
                 stripPromise,
                 stripWasm: __pkg3SandboxOn,
                 stripBigIntSurface: __stripBigIntSurface,
+                stripFloatSurface,
             }));
-
             // Resolve read-only data into synchronous accessor objects. Accepts
             // either plain serializable snapshots (the canonical form, required by
             // subprocess mode) or legacy closure accessors (in-process back-compat).
@@ -231,28 +232,27 @@ module.exports = {
             hostSetupStep('injectGateway', () => this.injectGateway(context, gateway));
 
             hostSetupStep('setGas', () => context.global.setSync('__gas', makeGasReference(gasTracker, opts)));
-
             // Native stack activation (per-coin height), resolved once so the harness
             // hooks and the metering transform can never disagree within one execution.
             const __nativeStackTerminal = isNativeStackTerminalActive(opts.network, __pkg3Coin, __pkg3Height);
+            const __moBlockTime = opts.blockContext && Number(opts.blockContext.timestamp);
+            const meterToNumberOn = isToNumberSizeMeterActive(opts.network, __moBlockTime);
             const __iterSetMeterOn = hostSetupStep('injectExecutionGlobals', () => injectExecutionGlobals(
                 context, opts, __pkg3SandboxOn, hostSignals, __nativeStackTerminal));
-
             // Run harness script to assemble xchain object inside isolate.
             // Reuse cached V8 bytecode when available: each harness source is a
             // fixed constant, so the compiled form is identical for every call.
             // HARNESS_SOURCE itself unless a harness activation is on (../armed_harness/select.js).
             const harnessScript = hostSetupStep('compileHarness', () => compileHarness(this, isolate, executionHarnessMask(
-                opts, __pkg3Coin, __pkg3Height, hostSignals.stackFaultGateOn, __nativeStackTerminal)));
+                opts, __pkg3Coin, __pkg3Height, hostSignals.stackFaultGateOn,
+                __nativeStackTerminal, meterToNumberOn)));
             hostSetupStep('runHarness', () => harnessScript.runSync(context));
-
             // Meter the contract code. L-3 gate: resolve spec-correct `obj[k] += rhs`
             // evaluation order from this execution's block time (isMeteringEvalOrderActive),
             // the same network-aware route the H-5 state-key gate uses. A missing/garbage
             // timestamp resolves to NaN, so an un-timestamped caller stays pre-gate on
             // mainnet (legacy __setconcat order). Below the gate the transform output is
             // byte-identical to the historical form.
-            const __moBlockTime = opts.blockContext && Number(opts.blockContext.timestamp);
             const __specEvalOrder = isMeteringEvalOrderActive(opts.network, __moBlockTime);
             // Same block-time route resolves the call/new argument-spread metering gate
             // (isCallSpreadMeterActive); below it the spread is emitted verbatim (legacy).
@@ -266,7 +266,7 @@ module.exports = {
             try {
                 meteredCode = this.getMeteredCode(
                     __codeStr, __specEvalOrder, __meterCallSpread, __meterRestPattern, __codeHash,
-                    __nativeStackTerminal);
+                    __nativeStackTerminal, meterToNumberOn);
             } catch (e) {
                 if (__overflowIsHostFault && isHostStackOverflow(e))
                     throw new HostFaultError('metering stack overflow: ' + e.message);

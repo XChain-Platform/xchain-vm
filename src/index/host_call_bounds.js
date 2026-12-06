@@ -26,7 +26,7 @@
 // Each entry is the block-time instant the rule arms at on that network (null leaves it
 // unarmed, 0 runs it from genesis); unknown networks stay unarmed.
 const HOST_CALL_BOUNDS_ACTIVATION = Object.seal({
-    mainnet: null,
+    mainnet: 0,
     testnet: 1792303200,
     regtest: 0,
 });

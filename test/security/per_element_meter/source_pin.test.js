@@ -17,8 +17,10 @@
  * that text (and the gas to build it) can land in hashed state. While the
  * per-element gate is unarmed, every wrapper it touches must therefore keep
  * the exact source text the previous release installed. The digests below
- * are sha256 of String(fn) read from the parent commit on mainnet and on
- * testnet at a late block, together with the probe's gasUsed.
+ * are sha256 of String(fn), together with the probe's gasUsed: the pre-arm testnet
+ * rows were read from the parent commit, where mainnet held the bare natives that
+ * testnet still runs before its iterator and Set meter instant. Mainnet runs this
+ * gate from genesis, so it has no unarmed wrapper left to pin.
  ********************************************************************/
 // @ts-nocheck
 
@@ -28,8 +30,13 @@ const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js')
 
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
 // The v0.24.0 cut arms the per-element meter on testnet at block time 1792303200; the
-// unarmed testnet wrappers are read one second before it.
-const blockFor = (network) => (network === 'testnet' ? { ...LATE, timestamp: 1792303199 } : LATE);
+// unarmed testnet wrappers are read one second before it. The bare natives are read one
+// second before the testnet iterator and Set meter instant (1791804379).
+const LEGACY_CASE = 'testnet before the iterator and Set meter';
+const CASES = {
+    testnet: ['testnet', { ...LATE, timestamp: 1792303199 }],
+    [LEGACY_CASE]: ['testnet', { ...LATE, timestamp: 1791804378 }],
+};
 const BODY = `var g = (function(){ return this; })();
 var ip = Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()));
 var hp = Object.getPrototypeOf([].values().take(0));
@@ -43,7 +50,7 @@ var r = {}; Object.keys(out).forEach(function(k){ r[k] = typeof out[k] === 'func
 return JSON.stringify(r);`;
 
 const PINNED = {
-    mainnet: {
+    [LEGACY_CASE]: {
         'gasUsed': 4041,
         'objspread': 'e81180e1049b200a7d1e9ba48aa537f72b6310257b5bb6964161a0b4d0379cc6',
         'objspreadmeter': '01de3600b6d3ff059a57230b9f380f6c1c62eefd4690bb30905273fa6b3bf667',
@@ -95,12 +102,13 @@ const PINNED = {
     },
 };
 
-async function readSources(network) {
+async function readSources(label) {
+    const [network, blockContext] = CASES[label];
     const vm = createVM({ gasCeiling: 10000000, maxCpuTimeMs: 30000 });
     vm.beginBlock();
     try {
         const r = await execute(vm, `module.exports = function(xchain) { ${BODY} };`,
-            { method: 'default', network, blockContext: blockFor(network) });
+            { method: 'default', network, blockContext });
         assert.strictEqual(r.success, true, r.error);
         const texts = JSON.parse(JSON.parse(r.returnValue));
         const got = { gasUsed: r.gasUsed };
@@ -111,9 +119,9 @@ async function readSources(network) {
 
 (XChainVM ? describe : describe.skip)('per-element meter: unarmed wrapper source text is unchanged', function () {
     this.timeout(60000);
-    for (const network of ['mainnet', 'testnet']) {
-        it(`${network}: String(fn) of every touched wrapper matches the previous release`, async function () {
-            assert.deepStrictEqual(await readSources(network), PINNED[network]);
+    for (const label of Object.keys(CASES)) {
+        it(`${label}: String(fn) of every touched wrapper matches its pin`, async function () {
+            assert.deepStrictEqual(await readSources(label), PINNED[label]);
         });
     }
 });

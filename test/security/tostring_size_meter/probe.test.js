@@ -15,16 +15,24 @@
 const assert = require('assert');
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
 const { TOSTRING_SIZE_METER_ACTIVATION } = require('../../../src/index/tostring_size_meter.js');
+const { PARSE_ARGUMENT_METER_ACTIVATION } = require('../../../src/index/height_gates/parse_argument_meter.js');
 const { ARGUMENT_LENGTH, VECTORS } = require('./helpers/vectors.js');
 
 const CONTEXT = { height: 100, timestamp: 4000000000, hash: 'tostring-size' };
 const OPTIONS = { method: 'default', network: 'regtest', blockContext: CONTEXT };
 
+// Hold the parse argument meter off in every run: armed, it charges a converted
+// parseInt or parseFloat argument itself, so this rule would add nothing to it.
 async function run(code) {
+    const saved = PARSE_ARGUMENT_METER_ACTIVATION.regtest;
+    PARSE_ARGUMENT_METER_ACTIVATION.regtest = null;
     const vm = createVM({ gasCeiling: 1000000, maxCpuTimeMs: 30000 });
     vm.beginBlock();
     try { return await execute(vm, code, OPTIONS); }
-    finally { if (vm.endBlock) vm.endBlock(); }
+    finally {
+        if (vm.endBlock) vm.endBlock();
+        PARSE_ARGUMENT_METER_ACTIVATION.regtest = saved;
+    }
 }
 
 async function runBelowGate(code) {
@@ -97,12 +105,12 @@ async function assertPadConversion(method) {
     }
 
     it('preserves native constructor rejection above the gate', async function () {
-        const code = `module.exports=function(){return ['decodeURIComponent','parseInt'].map(function(name){
+        const code = `module.exports=function(){return ['decodeURIComponent','parseInt','parseFloat'].map(function(name){
             try { new globalThis[name]('5'); return 'accepted'; } catch (e) { return e.name; }
         });};`;
         const armed = await run(code);
         assert.strictEqual(armed.success, true, armed.error);
-        assert.deepStrictEqual(JSON.parse(armed.returnValue), ['TypeError', 'TypeError']);
+        assert.deepStrictEqual(JSON.parse(armed.returnValue), ['TypeError', 'TypeError', 'TypeError']);
     });
 
     it('leaves Symbol rejection to each native global function', async function () {
