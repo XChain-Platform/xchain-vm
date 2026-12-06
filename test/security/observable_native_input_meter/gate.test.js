@@ -23,7 +23,7 @@ const { HARNESS_SOURCE } = require('../../../src/index/runtime/harness_source.js
 const select = require('../../../src/index/armed_harness/select.js');
 
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
-const TESTNET_ARMED = 1796522400;
+const TESTNET_ARMED = 1796644800;
 const wrap = (body) => `module.exports = function() { ${body} };`;
 
 async function run(body) {

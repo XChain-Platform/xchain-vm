@@ -29,7 +29,7 @@ const {
 } = require('../../../src/index/armed_harness/observable_native_input_meter.js');
 
 const LATE = { height: 100, timestamp: 4000000000, hash: 'parse-meter' };
-const TESTNET_ARMED = 1796522400;
+const TESTNET_ARMED = 1796644800;
 const TESTNET_BEFORE = { ...LATE, timestamp: TESTNET_ARMED - 1 };
 const FLAT_PARSE_GAS = 100000;
 const TABLE_GAS_CEILING = 50000000;

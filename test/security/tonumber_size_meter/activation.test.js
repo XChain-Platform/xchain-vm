@@ -19,7 +19,7 @@ const select = require('../../../src/index/armed_harness/select.js');
 const { meterCode } = require('../../../src/metering.js');
 const { createVM } = require('../../fuzz/helpers/harness.js');
 
-const TESTNET_ARMED = 1796558400;
+const TESTNET_ARMED = 1796644800;
 
 describe('ToNumber size meter activation', function () {
     it('exports a sealed gate that is unarmed off regtest', function () {
