@@ -27,6 +27,8 @@ const { HostFaultError } = require('./errors.js');
 const { boundedTokenizer } = require('./lint-core/regex_group_depth.js');
 const { lintSource, nestingDepthFinding, syntaxDepthFinding, regexGroupDepthFinding, isHostStackOverflow, findFloatWarnings, findBannedMathCalls, findBannedLiterals, findBannedAsync, findBannedGenerator, findBannedWasm, findBannedRest, CONSENSUS_RULES, CONTRACT_ECMA_VERSION } = require('./lint-core.js');
 
+// Decide whether a lint error blocks under the active consensus feature flags.
+// Honor each gated rule before falling back to the consensus rule set.
 function isBlockingConsensusError(error, bannedAsync, bannedGenerator, bannedWasm, bannedRest, bannedWith) {
     if (error.rule === 'banned-async' && !bannedAsync) return false;
     if (error.rule === 'banned-generator' && !bannedGenerator) return false;
@@ -46,7 +48,9 @@ function overflowRegexFinding(code, enforceRegexGroupDepth) {
 // A tokenizer overflow is not such a stop: it stays a host fault, so it returns null.
 function depthScanStop(code, enforceRegexGroupDepth) {
     try {
+        // Create the same bounded tokenizer used by the depth checks.
         const tokenizer = boundedTokenizer(code, enforceRegexGroupDepth);
+        // Consume every token so an incomplete scan exposes its stopping error.
         for (;;) {
             if (tokenizer.getToken().type.label === 'eof') return null;
         }
@@ -61,14 +65,17 @@ function depthScanStop(code, enforceRegexGroupDepth) {
 function checkV8Syntax(code, overflowIsHostFault, enforceRegexGroupDepth) {
     let testIsolate;
     try {
+        // Create a disposable isolate for the engine-level syntax check.
         try {
             testIsolate = new ivm.Isolate({ memoryLimit: 8 });
         } catch (e) {
             throw new HostFaultError('syntax validation isolate unavailable: ' + e.message);
         }
+        // Compile without running the contract so V8 can report syntax errors.
         try {
             testIsolate.compileScriptSync(code);
         } catch (e) {
+            // Classify an enforced stack overflow with the bounded depth scans.
             if (overflowIsHostFault && isHostStackOverflow(e)) {
                 const finding = overflowRegexFinding(code, enforceRegexGroupDepth);
                 if (finding) return { valid: false, error: finding.message };
@@ -79,6 +86,7 @@ function checkV8Syntax(code, overflowIsHostFault, enforceRegexGroupDepth) {
             return { valid: false, error: 'syntax error: ' + e.message };
         }
     } finally {
+        // Dispose the temporary isolate even when compilation throws.
         try { if (testIsolate) testIsolate.dispose(); } catch (e) {}
     }
     return null;
@@ -87,6 +95,9 @@ function checkV8Syntax(code, overflowIsHostFault, enforceRegexGroupDepth) {
 // The non-recursive depth rules, run before any parser: delimiter nesting, then the
 // syntax-depth bound over every construct the parsers and the metering pass recurse on.
 function preParseFinding(code, nesting, syntaxDepth, regexGroupDepth) {
+    // Check delimiter nesting before the broader syntax-depth bound.
+    // Check syntax depth over every construct visited recursively downstream.
+    // Check regex groups separately when syntax-depth enforcement is disabled.
     return (nesting && nestingDepthFinding(code, regexGroupDepth)) ||
         (syntaxDepth && syntaxDepthFinding(code, regexGroupDepth)) ||
         (regexGroupDepth && !syntaxDepth && regexGroupDepthFinding(code)) || null;
@@ -115,13 +126,18 @@ function lintAcornRules(code, opts, enforceRegexGroupDepth) {
     }
 }
 
+// Run bounded depth checks before invoking either full parser.
+// Preserve a stopped V8 overflow until Acorn supplies the final verdict.
 function preAcornFinding(code, nestingDepth, syntaxDepth, regexGroupDepth, tokenizerComplete) {
+    // Reject the first enabled depth rule that reports a finding.
     const preParse = preParseFinding(code, nestingDepth, syntaxDepth, regexGroupDepth);
     if (preParse) return { verdict: { valid: false, error: preParse.message } };
 
+    // Compile with V8 and retain only an overflow caused after an early stop.
     const syntaxError = checkV8Syntax(code, syntaxDepth, regexGroupDepth);
     if (syntaxError && !syntaxError.stoppedEarly) return { verdict: syntaxError };
 
+    // Require the bounded tokenizer to reach EOF when that gate is enabled.
     if (tokenizerComplete) {
         const stopped = tokenizerStopFinding(code, regexGroupDepth);
         if (stopped) return { verdict: stopped };
@@ -129,7 +145,10 @@ function preAcornFinding(code, nestingDepth, syntaxDepth, regexGroupDepth, token
     return { syntaxError };
 }
 
+// Run Acorn-backed lint rules after all bounded pre-parse checks succeed.
+// Return only the first consensus error enabled by the supplied flags.
 function acornBlockingFinding(code, flags) {
+    // Disable duplicate depth checks because the pre-parse stage ran them.
     const blocking = lintAcornRules(code, {
         hardened: flags.enforceLintHardening,
         globalAlias: flags.enforceLintGlobalAlias,
