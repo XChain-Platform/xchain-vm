@@ -23,6 +23,7 @@ const { isLintOptionalChainActive } = require('../lint_optional_chain_heights.js
 const { isLintBannedWithActive } = require('../lint_banned_with_heights.js');
 const { isLintDestructureActive } = require('../lint_destructure_heights.js');
 const { isLintSyntaxDepthActive } = require('../lint_syntax_depth_heights.js');
+const { isLintTokenizerCompleteActive } = require('./lint_gates/tokenizer_complete.js');
 const {
     isAsyncSurfaceActive, isLintHardeningActive, isRestPatternMeterActive,
     isLintRegexGroupDepthActive,
@@ -30,25 +31,7 @@ const {
     isExecLintActive,
 } = require('./activations.js');
 
-/**
- * The nine flags are resolved by the SAME predicates the rest of the VM already
- * uses, which are the execution-side twins of the flags the indexer threads into
- * deploy/index.js validateSyntax, so the execute-time verdict agrees with what a deploy
- * in this block would have produced:
- *   banned-async                    -> isAsyncSurfaceActive   (block time)
- *   VM_LINT_HARDENING rule set      -> isLintHardeningActive  (block time)
- *   banned-generator + banned-wasm  -> isPkg3SandboxActive    (per-coin height)
- *   LINT_GLOBAL_ALIAS refinement    -> isLintGlobalAliasActive (per-coin height)
- *   banned-rest (unmeterable rest)  -> isRestPatternMeterActive (block time)
- *   LINT_OPTIONAL_CHAIN refinement  -> isLintOptionalChainActive (per-coin height)
- *   banned-with                     -> isLintBannedWithActive (per-coin height)
- *   LINT_DESTRUCTURE refinement     -> isLintDestructureActive (per-coin height)
- *   syntax-depth bound              -> isLintSyntaxDepthActive (per-coin height)
- * The last three travel after codeHash as explicit arguments.
- *
- * @returns {object|null} an error result when the lint gate refuses the
- *   execution, null when execution may proceed.
- */
+// Resolve execute-time lint flags with the VM's canonical activation predicates.
 function checkExecLint(vm, opts, gasTracker, emissionCollector, codeStr, codeBytes, codeHash, coin, height) {
     // Re-run the consensus source lint over the STORED code against the bans active at
     // THIS block, so a contract accepted before a ban activates stops executing banned
@@ -89,7 +72,8 @@ function checkExecLint(vm, opts, gasTracker, emissionCollector, codeStr, codeByt
             isLintBannedWithActive(opts.network, coin, height),
             isLintDestructureActive(opts.network, coin, height),
             isLintSyntaxDepthActive(opts.network, coin, height),
-            isLintRegexGroupDepthActive(opts.network, __lintBlockTime)
+            isLintRegexGroupDepthActive(opts.network, __lintBlockTime),
+            isLintTokenizerCompleteActive(opts.network, __lintBlockTime)
         );
         if (!__lintVerdict.valid) {
             // 'error:' is one of the frozen STATUS_ERROR_PREFIXES (consensus-runtime.js);

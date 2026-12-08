@@ -162,6 +162,10 @@
       "XChainVM metered-source cache serves a repeated (code, flags) pair from cache without re-metering",
       "XChainVM metered-source cache starts empty and populates one entry on first meter"
     ],
+    "086767c08dcbe9a4": [
+      "deploy-lint: compile overflow past an acorn-valid tokenizer stop keeps the host fault instead of accepting the ternary-brace else-if overflow",
+      "deploy-lint: compile overflow past an acorn-valid tokenizer stop keeps the host fault when acorn passes a source the tokenizer stopped on"
+    ],
     "0873363354d3d6ec": [
       "ToNumber size meter syntax helper globals charges a template part list length",
       "ToNumber size meter syntax helper globals charges an array spread segment list length",
@@ -2032,6 +2036,11 @@
       "[P0] Smoke Regression Syntax validation should reject invalid code",
       "[P0] Smoke Regression VM instantiation should construct and run block lifecycle"
     ],
+    "68abeeac60663e04": [
+      "deploy-lint: compile overflow past a tokenizer error keeps the host fault when the full tokenization itself overflows",
+      "deploy-lint: compile overflow past a tokenizer error refuses the arrays reproducer with the shallow verdict instead of a host fault",
+      "deploy-lint: compile overflow past a tokenizer error refuses the parens reproducer with the shallow verdict instead of a host fault"
+    ],
     "68b552a5036df703": [
       "process executor reply checks a reply must echo the in-flight token, and a result reply must carry a result",
       "process executor reply checks accepts every result shape the VM builds, success and failure alike",
@@ -3506,6 +3515,12 @@
       "toolkit simulator gas ceiling agrees with the chain that enforces it pins the simulator default ceiling at the golden value",
       "toolkit simulator gas ceiling agrees with the chain that enforces it sibling xchain-indexer execute, VM options and deploy copies match the simulator"
     ],
+    "c329c2e551e90a70": [
+      "deploy-lint: tokenizer-complete activation arms mainnet and regtest from genesis and leaves testnet on the unarmed sentinel",
+      "deploy-lint: tokenizer-complete activation keeps the historical verdict below the activation",
+      "deploy-lint: tokenizer-complete activation refuses the ternary-brace prefix with a deep tail instead of halting",
+      "deploy-lint: tokenizer-complete activation refuses the ternary-brace prefix with a shallow tail when armed"
+    ],
     "c32c0aef0f4ff518": [
       "optional-chain execute-time lint threading partitions the cache and forwards the exact boolean"
     ],
@@ -4804,8 +4819,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 164,
-      "titleCount": 1993,
+      "fileCount": 167,
+      "titleCount": 2002,
       "files": {
         "test/preflight.test.js": "440bdc853048b5d0",
         "test/toolkit/authoring.test.js": "651df68ac35ae890",
@@ -4905,6 +4920,9 @@
         "test/unit/lint/syntax_depth/heights.test.js": "b0c587134c9cec0b",
         "test/unit/lint/syntax_depth/lint_syntax_depth.test.js": "e787947c57d6d3df",
         "test/unit/lint/syntax_depth/regex_group_depth.test.js": "d7c7c48765bb7da4",
+        "test/unit/lint/syntax_depth/tokenizer_complete_gate.test.js": "c329c2e551e90a70",
+        "test/unit/lint/syntax_depth/tokenizer_error_overflow.test.js": "68abeeac60663e04",
+        "test/unit/lint/syntax_depth/tokenizer_valid_overflow.test.js": "086767c08dcbe9a4",
         "test/unit/lint/syntax_optional_chain_forward.test.js": "705a7cd475ac0261",
         "test/unit/math/errors.test.js": "6a3580da0a46a632",
         "test/unit/math/math.test.js": "1ec905aa9509bdfe",
@@ -4974,8 +4992,8 @@
       }
     },
     "test:all": {
-      "fileCount": 393,
-      "titleCount": 4015,
+      "fileCount": 396,
+      "titleCount": 4024,
       "files": {
         "test/boundary/boundary.test.js": "f216b4dd6ab554c1",
         "test/boundary/boundary.test/01_boundary_state_management.test.js": "a3ff3402b6b70ffd",
@@ -5304,6 +5322,9 @@
         "test/unit/lint/syntax_depth/heights.test.js": "b0c587134c9cec0b",
         "test/unit/lint/syntax_depth/lint_syntax_depth.test.js": "e787947c57d6d3df",
         "test/unit/lint/syntax_depth/regex_group_depth.test.js": "d7c7c48765bb7da4",
+        "test/unit/lint/syntax_depth/tokenizer_complete_gate.test.js": "c329c2e551e90a70",
+        "test/unit/lint/syntax_depth/tokenizer_error_overflow.test.js": "68abeeac60663e04",
+        "test/unit/lint/syntax_depth/tokenizer_valid_overflow.test.js": "086767c08dcbe9a4",
         "test/unit/lint/syntax_optional_chain_forward.test.js": "705a7cd475ac0261",
         "test/unit/math/errors.test.js": "6a3580da0a46a632",
         "test/unit/math/math.test.js": "1ec905aa9509bdfe",
