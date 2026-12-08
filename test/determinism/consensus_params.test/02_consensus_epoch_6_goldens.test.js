@@ -39,7 +39,7 @@ describe('consensus epoch 7 goldens', function () {
             'resource fault signal', 'host error stack strip', 'host-call bounds', 'stringify re-entry',
             'per-element meter', 'string receiver meter', 'tostring size meter',
             'observable native input meter', 'parse argument meter', 'tonumber size meter',
-            'native stack terminal'
+            'transaction payment', 'native stack terminal'
         ]);
     });
 

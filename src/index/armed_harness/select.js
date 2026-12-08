@@ -34,6 +34,7 @@ const toStringSizeMeter = require('./tostring_size_meter.js');
 const observableNativeInputMeter = require('./observable_native_input_meter.js');
 const parseArgumentMeter = require('./parse_argument_meter.js');
 const toNumberSizeMeter = require('./tonumber_size_meter.js');
+const transactionPayment = require('./transaction_payment.js');
 const nativeStackTerminal = require('../native_stack/harness_rule.js');
 const { isHostErrorStackStripActive } = require('../host_error_stack_strip_heights.js');
 const { isHostCallBoundsActive } = require('../host_call_bounds.js');
@@ -49,7 +50,7 @@ const { isToNumberSizeMeterActive } = require('../height_gates/tonumber_size_met
 // rule is last so it can be dropped without moving any other bit.
 const RULES = [resourceFaultSignal, hostErrorStackStrip, hostCallBounds, stringifyReentry, perElementMeter,
     stringReceiverMeter, toStringSizeMeter, observableNativeInputMeter, parseArgumentMeter,
-    toNumberSizeMeter, nativeStackTerminal];
+    toNumberSizeMeter, transactionPayment, nativeStackTerminal];
 const bitOf = (rule) => 1 << RULES.indexOf(rule);
 
 // Replace one exact span of a rule's helper text, refusing a text it no longer matches.
@@ -164,6 +165,7 @@ function harnessMask(gates) {
         (gates.observableNativeInputMeter ? bitOf(observableNativeInputMeter) : 0) |
         (gates.parseArgumentMeter ? bitOf(parseArgumentMeter) : 0) |
         (gates.toNumberSizeMeter ? bitOf(toNumberSizeMeter) : 0) |
+        (gates.transactionPayment ? bitOf(transactionPayment) : 0) |
         (gates.nativeStackTerminal ? bitOf(nativeStackTerminal) : 0);
 }
 
@@ -185,6 +187,7 @@ function executionHarnessMask(opts, coin, height, resourceFaultSignalOn, nativeS
         parseArgumentMeter: isParseArgumentMeterActive(opts.network, blockTime),
         toNumberSizeMeter: toNumberSizeMeterOn === undefined
             ? isToNumberSizeMeterActive(opts.network, blockTime) : toNumberSizeMeterOn === true,
+        transactionPayment: Object.hasOwn(opts, 'transactionPayment'),
         nativeStackTerminal: nativeStackTerminalOn === true,
     });
 }

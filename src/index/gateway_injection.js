@@ -35,6 +35,8 @@ function injectAccessors(g, gateway, bridge) {
     g.setSync('__getInputParamCount',  bridge(gateway.getInputParamCount));
     g.setSync('__getCallDepth',        bridge(gateway.getCallDepth));
     g.setSync('__getCrossHops',        bridge(gateway.getCrossHops));
+    if (typeof gateway.getTransactionPayment === 'function')
+        g.setSync('__getTransactionPayment', bridge(gateway.getTransactionPayment));
 }
 
 function injectLedger(g, gateway, bridge) {

@@ -30,14 +30,18 @@ describe('armed harness selection: per execution', function () {
         assert.strictEqual(select.harnessMask({ toStringSizeMeter: true }), bit);
     });
 
-    it('selects every rule on mainnet and regtest and the unarmed harness on pre-arm testnet', function () {
+    it('selects network rules independently from the transaction payment rule', function () {
         const far = { blockContext: { height: 1e9, timestamp: 4102444800 } };
         const all = (1 << select.RULES.length) - 1;
-        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'mainnet' }, far), 'BTC', 1e9, true, true), all, 'mainnet');
+        const paymentRule = select.RULES.find(({ LABEL }) => LABEL === 'transaction payment');
+        const paymentBit = 1 << select.RULES.indexOf(paymentRule);
+        const withoutPayment = all ^ paymentBit;
+        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'mainnet' }, far), 'BTC', 1e9, true, true), withoutPayment, 'mainnet');
+        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'mainnet', transactionPayment: {} }, far), 'BTC', 1e9, true, true), all, 'mainnet payment');
         // Testnet below its v0.24.0 arms (BTC 156908, change instant 1792303200) still selects the unarmed harness.
         const preArm = { network: 'testnet', blockContext: { height: 156907, timestamp: 1792303199 } };
         assert.strictEqual(select.executionHarnessMask(preArm, 'BTC', 156907, false, false), 0, 'testnet');
-        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'regtest' }, far), 'BTC', 1e9, true, true), all);
+        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'regtest' }, far), 'BTC', 1e9, true, true), withoutPayment);
     });
 
     (XChainVM ? it : it.skip)('an unarmed execution compiles HARNESS_SOURCE and leaves the armed cache empty', async function () {

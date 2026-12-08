@@ -49,6 +49,18 @@ describe('Gateway (host-function surface)', function () {
             assert.strictEqual(gw.getInputParam(2), null);
             assert.strictEqual(gw.getInputParamCount(), 2);
         });
+
+        it('exposes only the calling transaction payment when the host supplies it', function () {
+            const { gw, gas } = build({ transactionPayment: { TOK: '110' } });
+            assert.strictEqual(gw.getTransactionPayment('TOK'), '110');
+            assert.strictEqual(gw.getTransactionPayment('OTHER'), null);
+            assert.strictEqual(gas.charges.length, 0, 'transaction payment reads are gas-free');
+        });
+
+        it('omits the transaction payment accessor before host activation', function () {
+            const { gw } = build();
+            assert.strictEqual(Object.hasOwn(gw, 'getTransactionPayment'), false);
+        });
     });
 });
 

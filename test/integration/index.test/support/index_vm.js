@@ -71,6 +71,8 @@ function execute(vm, code, opts) {
         tokenInfo: opts?.tokenInfo,
         oracleData: opts?.oracleData,
         crossChainData: opts?.crossChainData,
+        ...(Object.hasOwn(opts || {}, 'transactionPayment')
+            ? { transactionPayment: opts.transactionPayment } : {}),
         contractIndex: opts?.contractIndex
     });
 }

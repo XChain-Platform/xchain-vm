@@ -179,6 +179,8 @@ class E2EHarness {
             crossChainData:  this.ledger.buildCrossChainAccessor(),
             pollData:        this.ledger.buildPollAccessor(),
             attestationData: this.ledger.buildAttestationAccessor(),
+            ...(Object.hasOwn(opts, 'transactionPayment')
+                ? { transactionPayment: opts.transactionPayment } : {}),
             // Request-id preimage inputs (tx hash, root index, contract index): without
             // them every contract derives the same attestation request_id.
             txHash:          opts.txHash || this._defaultTxHash(),

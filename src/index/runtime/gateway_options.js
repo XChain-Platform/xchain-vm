@@ -89,6 +89,10 @@ function buildGatewayOptions(vm, opts, accessors) {
         isGuard:         Boolean(opts.isGuard),
         params:          opts.params || [],
         blockContext:    opts.blockContext,
+        // Presence is consensus-visible: the indexer omits this option below its
+        // activation, which keeps getTransactionPayment absent from the gateway.
+        ...(Object.hasOwn(opts, 'transactionPayment')
+            ? { transactionPayment: opts.transactionPayment || {} } : {}),
         balances:        opts.balances || {},
         tokenInfo:       opts.tokenInfo || {},
         oracleData:        accessors.oracleData,

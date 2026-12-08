@@ -348,6 +348,8 @@ export interface XChainGateway {
     /** 0 for a user EXECUTE, parent+1 when reached via emit.execute. */
     getCallDepth(): number;
     getCrossHops(): number;
+    /** Amount of `tick` since this caller's previous call to this contract in the transaction. */
+    getTransactionPayment?(tick: string): string | null;
 
     // --- Read-only ledger queries (metered) ---
     /** Balance of `tick` at `address`, or null. */
