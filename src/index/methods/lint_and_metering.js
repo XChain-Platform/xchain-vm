@@ -118,6 +118,8 @@ module.exports = {
      *        The delimiter rule needs no bit: this path has always enforced it.
      * @param {boolean} [enforceLintRegexGroupDepth] - regex group-depth bound; omitted
      *        means off so historical execute-time verdicts stay unchanged.
+     * @param {boolean} [enforceLintTokenizerComplete] - refuse a source the depth-scan
+     *        tokenizer cannot read to its end (own block-time gate); omitted means off.
      * @returns {{valid: boolean, error?: string}}
      */
     getLintVerdict(
@@ -132,12 +134,14 @@ module.exports = {
         enforceBannedWith,
         enforceLintDestructure,
         enforceLintSyntaxDepth,
-        enforceLintRegexGroupDepth
+        enforceLintRegexGroupDepth,
+        enforceLintTokenizerComplete
     ) {
         const bannedWith = enforceBannedWith === true;
         const lintDestructure = enforceLintDestructure === true;
         const syntaxDepth = enforceLintSyntaxDepth === true;
         const regexGroupDepth = enforceLintRegexGroupDepth === true;
+        const tokenizerComplete = enforceLintTokenizerComplete === true;
         const key = (codeHash || crypto.createHash('sha256').update(code).digest('hex')) +
             ':' + (enforceBannedAsync ? '1' : '0') +
             (enforceLintHardening ? '1' : '0') +
@@ -148,7 +152,8 @@ module.exports = {
             (bannedWith ? '1' : '0') +
             (lintDestructure ? '1' : '0') +
             (syntaxDepth ? '1' : '0') +
-            (regexGroupDepth ? '1' : '0');
+            (regexGroupDepth ? '1' : '0') +
+            (tokenizerComplete ? '1' : '0');
         const hit = this._lintVerdictCache.get(key);
         if (hit !== undefined) return hit;
         const verdict = validateSyntax(code, {
@@ -162,7 +167,8 @@ module.exports = {
             enforceBannedWith:       bannedWith,
             enforceLintDestructure:  lintDestructure,
             enforceLintSyntaxDepth:  syntaxDepth,
-            enforceLintRegexGroupDepth: regexGroupDepth
+            enforceLintRegexGroupDepth: regexGroupDepth,
+            enforceLintTokenizerComplete: tokenizerComplete
         });
         if (this._lintVerdictCache.size >= this.limits.maxMeteredCacheSize) {
             const oldest = this._lintVerdictCache.keys().next().value;

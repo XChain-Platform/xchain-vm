@@ -38,7 +38,8 @@ function resolveDeployLintFlags({ network, coin, height, time }) {
         enforceLintDestructure:   isLintDestructureActive(network, coin, height),
         enforceBannedRest:        XChainVM.isRestPatternMeterActive(network, time),
         enforceLintSyntaxDepth:   isLintSyntaxDepthActive(network, coin, height),
-        enforceLintRegexGroupDepth: XChainVM.isLintRegexGroupDepthActive(network, time)
+        enforceLintRegexGroupDepth: XChainVM.isLintRegexGroupDepthActive(network, time),
+        enforceLintTokenizerComplete: XChainVM.isLintTokenizerCompleteActive(network, time)
     };
 }
 

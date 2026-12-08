@@ -347,11 +347,6 @@
       "lint parity (validateSyntax \u21c6 lintSource) + drift float warnings parity checkFloatWarnings === lintSource warning messages",
       "lint parity (validateSyntax \u21c6 lintSource) + drift good fixture valid under both validateSyntax and lintSource"
     ],
-    "0c79ef877b26aec2": [
-      "armed harness selection: per execution an unarmed execution compiles HARNESS_SOURCE and leaves the armed cache empty",
-      "armed harness selection: per execution assigns the toString size meter its own selectable bit",
-      "armed harness selection: per execution selects network rules independently from the transaction payment rule"
-    ],
     "0df9366a05e9b918": [
       "sparse callback Array method metering gate array-like forEach: a hostile loop ends in out_of_gas under the wall",
       "sparse callback Array method metering gate charges a failed accessor probe without an extra read or coercion",
@@ -719,16 +714,6 @@
       "string builtin wall clock trimLeft raises its per-call charge only behind the metering gate",
       "string builtin wall clock trimRight burns 1M gas within the probe worst case through armed meterCode",
       "string builtin wall clock trimRight raises its per-call charge only behind the metering gate"
-    ],
-    "1fc2c75ab70a905a": [
-      "XChainVM context accessors (extended) should expose the calling transaction payment by tick",
-      "XChainVM context accessors (extended) should omit the transaction payment accessor when the host omits the field",
-      "XChainVM context accessors (extended) should preserve execution parity when an unused payment context is supplied",
-      "XChainVM context accessors (extended) should provide block hash",
-      "XChainVM context accessors (extended) should provide block timestamp",
-      "XChainVM context accessors (extended) should provide input param count",
-      "XChainVM context accessors (extended) should return 0 for getInputParamCount with no params",
-      "XChainVM context accessors (extended) should return null for out-of-bounds getInputParam"
     ],
     "207698ab9dc3bb7b": [
       "Security: Sandbox Escape Vectors RISK-01a: Object.prototype.constructor should be neutered",
@@ -1592,52 +1577,6 @@
       "Emit API type validation throws (validateTypes) send: should throw on non-string quantity",
       "Emit API type validation throws (validateTypes) send: should throw on non-string tick",
       "Emit API type validation throws (validateTypes) sweep: should throw on non-string destination"
-    ],
-    "533f3108387980cd": [
-      "Gateway (host-function surface) attestation.getResponse returns null for non-string id or missing data",
-      "Gateway (host-function surface) attestation.getResponse returns the stored response and charges a read",
-      "Gateway (host-function surface) attestation.request defaults redundancy=1 and deadlineBlocks=10 when options omitted",
-      "Gateway (host-function surface) attestation.request derives request_id from the live emission index",
-      "Gateway (host-function surface) attestation.request emits ATTEST and returns a deterministic request_id",
-      "Gateway (host-function surface) attestation.request enforces the per-provider deadline window when known",
-      "Gateway (host-function surface) attestation.request handles empty txHash / null contractIndex in the preimage",
-      "Gateway (host-function surface) attestation.request includes the executing call-path in the preimage (nested-run disambiguation)",
-      "Gateway (host-function surface) attestation.request leaves an unknown provider to the host (no window check)",
-      "Gateway (host-function surface) attestation.request rejects callbackParams that are not JSON-serializable",
-      "Gateway (host-function surface) attestation.request rejects: callbackMethod empty",
-      "Gateway (host-function surface) attestation.request rejects: callbackMethod not a string",
-      "Gateway (host-function surface) attestation.request rejects: callbackMethod too long",
-      "Gateway (host-function surface) attestation.request rejects: callbackParams not an array",
-      "Gateway (host-function surface) attestation.request rejects: callbackParams too big",
-      "Gateway (host-function surface) attestation.request rejects: deadlineBlocks non-integer",
-      "Gateway (host-function surface) attestation.request rejects: deadlineBlocks too large",
-      "Gateway (host-function surface) attestation.request rejects: deadlineBlocks too small",
-      "Gateway (host-function surface) attestation.request rejects: payload not a string",
-      "Gateway (host-function surface) attestation.request rejects: payload too big",
-      "Gateway (host-function surface) attestation.request rejects: providerId empty",
-      "Gateway (host-function surface) attestation.request rejects: providerId not a string",
-      "Gateway (host-function surface) attestation.request rejects: providerId too long",
-      "Gateway (host-function surface) attestation.request rejects: redundancy invalid",
-      "Gateway (host-function surface) attestation.request skips the window check when providerDeadlines is absent",
-      "Gateway (host-function surface) attestation.request treats a collector without an actions array as emission index 0",
-      "Gateway (host-function surface) contract staking (read) getStake / getTotalStaked / getStakers delegate with a read charge",
-      "Gateway (host-function surface) contract staking (read) returns 0/0/[] for wrong argument types",
-      "Gateway (host-function surface) contract staking (read) returns 0/0/[] when no stake data is loaded",
-      "Gateway (host-function surface) crossChain (metered) falls back to null / false when no cross-chain data",
-      "Gateway (host-function surface) crossChain (metered) getAttestation / isSettled delegate and charge a read",
-      "Gateway (host-function surface) ledger queries (VM_STATE_READ) getBalance returns null for unknown address/tick",
-      "Gateway (host-function surface) ledger queries (VM_STATE_READ) getBalance returns null when no balances are loaded",
-      "Gateway (host-function surface) ledger queries (VM_STATE_READ) getBalance returns the balance and charges a read",
-      "Gateway (host-function surface) ledger queries (VM_STATE_READ) getTokenInfo returns info, null for unknown, null when none loaded",
-      "Gateway (host-function surface) oracle (metered) getPrice / getPriceAtRound delegate and charge a read",
-      "Gateway (host-function surface) oracle (metered) getSnapshotAge delegates when data present (gas-free)",
-      "Gateway (host-function surface) oracle (metered) returns null / MAX_SAFE_INTEGER when no oracle data",
-      "Gateway (host-function surface) read-only context (0 gas) exposes block context, caller, and contract address",
-      "Gateway (host-function surface) read-only context (0 gas) exposes only the calling transaction payment when the host supplies it",
-      "Gateway (host-function surface) read-only context (0 gas) getInputParam returns the value or null for out-of-range",
-      "Gateway (host-function surface) read-only context (0 gas) omits the transaction payment accessor before host activation",
-      "Gateway (host-function surface) read-only context (0 gas) returns a defensive copy of params",
-      "Gateway (host-function surface) state (metered, delegates to stateManager) get/has/set/delete delegate and charge the right gas"
     ],
     "5438e1b91bfa5437": [
       "compile fault at the host-fault halt gate rejects a regtest wrapper compile throw as a HostFaultError"
@@ -2709,6 +2648,13 @@
       "bin/mutation-report (static contract) performs no network I/O (report generation is offline)",
       "bin/mutation-report (static contract) reads the Stryker and custom mutant report inputs"
     ],
+    "8e71af86cc7647ac": [
+      "XChainVM context accessors (extended) should provide block hash",
+      "XChainVM context accessors (extended) should provide block timestamp",
+      "XChainVM context accessors (extended) should provide input param count",
+      "XChainVM context accessors (extended) should return 0 for getInputParamCount with no params",
+      "XChainVM context accessors (extended) should return null for out-of-bounds getInputParam"
+    ],
     "8ebd8645fb5f954a": [
       "[P2] Functional Regression Syntax validation should accept valid ES2020",
       "[P2] Functional Regression Syntax validation should allow string \"__gas\"",
@@ -3569,6 +3515,12 @@
       "toolkit simulator gas ceiling agrees with the chain that enforces it pins the simulator default ceiling at the golden value",
       "toolkit simulator gas ceiling agrees with the chain that enforces it sibling xchain-indexer execute, VM options and deploy copies match the simulator"
     ],
+    "c329c2e551e90a70": [
+      "deploy-lint: tokenizer-complete activation arms mainnet and regtest from genesis and leaves testnet on the unarmed sentinel",
+      "deploy-lint: tokenizer-complete activation keeps the historical verdict below the activation",
+      "deploy-lint: tokenizer-complete activation refuses the ternary-brace prefix with a deep tail instead of halting",
+      "deploy-lint: tokenizer-complete activation refuses the ternary-brace prefix with a shallow tail when armed"
+    ],
     "c32c0aef0f4ff518": [
       "optional-chain execute-time lint threading partitions the cache and forwards the exact boolean"
     ],
@@ -3799,6 +3751,50 @@
       "native builtin meter charge shape apply keeps its result and this-binding once metered",
       "native builtin meter charge shape the armed methods return the same values as the unarmed ones"
     ],
+    "cc5d2dd46a839e86": [
+      "Gateway (host-function surface) attestation.getResponse returns null for non-string id or missing data",
+      "Gateway (host-function surface) attestation.getResponse returns the stored response and charges a read",
+      "Gateway (host-function surface) attestation.request defaults redundancy=1 and deadlineBlocks=10 when options omitted",
+      "Gateway (host-function surface) attestation.request derives request_id from the live emission index",
+      "Gateway (host-function surface) attestation.request emits ATTEST and returns a deterministic request_id",
+      "Gateway (host-function surface) attestation.request enforces the per-provider deadline window when known",
+      "Gateway (host-function surface) attestation.request handles empty txHash / null contractIndex in the preimage",
+      "Gateway (host-function surface) attestation.request includes the executing call-path in the preimage (nested-run disambiguation)",
+      "Gateway (host-function surface) attestation.request leaves an unknown provider to the host (no window check)",
+      "Gateway (host-function surface) attestation.request rejects callbackParams that are not JSON-serializable",
+      "Gateway (host-function surface) attestation.request rejects: callbackMethod empty",
+      "Gateway (host-function surface) attestation.request rejects: callbackMethod not a string",
+      "Gateway (host-function surface) attestation.request rejects: callbackMethod too long",
+      "Gateway (host-function surface) attestation.request rejects: callbackParams not an array",
+      "Gateway (host-function surface) attestation.request rejects: callbackParams too big",
+      "Gateway (host-function surface) attestation.request rejects: deadlineBlocks non-integer",
+      "Gateway (host-function surface) attestation.request rejects: deadlineBlocks too large",
+      "Gateway (host-function surface) attestation.request rejects: deadlineBlocks too small",
+      "Gateway (host-function surface) attestation.request rejects: payload not a string",
+      "Gateway (host-function surface) attestation.request rejects: payload too big",
+      "Gateway (host-function surface) attestation.request rejects: providerId empty",
+      "Gateway (host-function surface) attestation.request rejects: providerId not a string",
+      "Gateway (host-function surface) attestation.request rejects: providerId too long",
+      "Gateway (host-function surface) attestation.request rejects: redundancy invalid",
+      "Gateway (host-function surface) attestation.request skips the window check when providerDeadlines is absent",
+      "Gateway (host-function surface) attestation.request treats a collector without an actions array as emission index 0",
+      "Gateway (host-function surface) contract staking (read) getStake / getTotalStaked / getStakers delegate with a read charge",
+      "Gateway (host-function surface) contract staking (read) returns 0/0/[] for wrong argument types",
+      "Gateway (host-function surface) contract staking (read) returns 0/0/[] when no stake data is loaded",
+      "Gateway (host-function surface) crossChain (metered) falls back to null / false when no cross-chain data",
+      "Gateway (host-function surface) crossChain (metered) getAttestation / isSettled delegate and charge a read",
+      "Gateway (host-function surface) ledger queries (VM_STATE_READ) getBalance returns null for unknown address/tick",
+      "Gateway (host-function surface) ledger queries (VM_STATE_READ) getBalance returns null when no balances are loaded",
+      "Gateway (host-function surface) ledger queries (VM_STATE_READ) getBalance returns the balance and charges a read",
+      "Gateway (host-function surface) ledger queries (VM_STATE_READ) getTokenInfo returns info, null for unknown, null when none loaded",
+      "Gateway (host-function surface) oracle (metered) getPrice / getPriceAtRound delegate and charge a read",
+      "Gateway (host-function surface) oracle (metered) getSnapshotAge delegates when data present (gas-free)",
+      "Gateway (host-function surface) oracle (metered) returns null / MAX_SAFE_INTEGER when no oracle data",
+      "Gateway (host-function surface) read-only context (0 gas) exposes block context, caller, and contract address",
+      "Gateway (host-function surface) read-only context (0 gas) getInputParam returns the value or null for out-of-range",
+      "Gateway (host-function surface) read-only context (0 gas) returns a defensive copy of params",
+      "Gateway (host-function surface) state (metered, delegates to stateManager) get/has/set/delete delegate and charge the right gas"
+    ],
     "ccce11739699d443": [
       "XChainVM crossChain should return attestation",
       "XChainVM crossChain should return false for isSettled when no crossChainData",
@@ -3961,6 +3957,11 @@
       "syntax-level allocators (spread) must be size-metered object spread + method preserves method `this` binding",
       "syntax-level allocators (spread) must be size-metered object spread + method {...o, m(){}}: O(n) copy must consume gas (out_of_gas under budget)",
       "syntax-level allocators (spread) must be size-metered object spread {...o}: O(n) copy must consume gas (out_of_gas under budget)"
+    ],
+    "d6f927a4c6f3eacf": [
+      "armed harness selection: per execution an unarmed execution compiles HARNESS_SOURCE and leaves the armed cache empty",
+      "armed harness selection: per execution assigns the toString size meter its own selectable bit",
+      "armed harness selection: per execution selects every rule on mainnet and regtest and the unarmed harness on pre-arm testnet"
     ],
     "d70d092adce4903e": [
       "JSON.stringify value-hook depth gate activates regtest gate zero once the native-depth prerequisite is active",
@@ -4818,8 +4819,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 166,
-      "titleCount": 2000,
+      "fileCount": 167,
+      "titleCount": 2002,
       "files": {
         "test/preflight.test.js": "440bdc853048b5d0",
         "test/toolkit/authoring.test.js": "651df68ac35ae890",
@@ -4870,7 +4871,7 @@
         "test/unit/gateway/call_limits_parity.test.js": "46fa5a5c1c5a31d8",
         "test/unit/gateway/emit_crossexecute.test.js": "12e89633acef1618",
         "test/unit/gateway/emit_execute.test.js": "d7ae5e8dc6c8451a",
-        "test/unit/gateway/gateway.test.js": "533f3108387980cd",
+        "test/unit/gateway/gateway.test.js": "cc5d2dd46a839e86",
         "test/unit/gateway/gateway.test/01_contract_slash.test.js": "fb37b152eccb9fde",
         "test/unit/gateway/gateway.test/02_control_flow.test.js": "708c08b3d6df2b18",
         "test/unit/gateway/gateway.test/03_logging.test.js": "7b80a544ad80565e",
@@ -4919,6 +4920,7 @@
         "test/unit/lint/syntax_depth/heights.test.js": "b0c587134c9cec0b",
         "test/unit/lint/syntax_depth/lint_syntax_depth.test.js": "e787947c57d6d3df",
         "test/unit/lint/syntax_depth/regex_group_depth.test.js": "d7c7c48765bb7da4",
+        "test/unit/lint/syntax_depth/tokenizer_complete_gate.test.js": "c329c2e551e90a70",
         "test/unit/lint/syntax_depth/tokenizer_error_overflow.test.js": "68abeeac60663e04",
         "test/unit/lint/syntax_depth/tokenizer_valid_overflow.test.js": "086767c08dcbe9a4",
         "test/unit/lint/syntax_optional_chain_forward.test.js": "705a7cd475ac0261",
@@ -4990,8 +4992,8 @@
       }
     },
     "test:all": {
-      "fileCount": 395,
-      "titleCount": 4025,
+      "fileCount": 396,
+      "titleCount": 4024,
       "files": {
         "test/boundary/boundary.test.js": "f216b4dd6ab554c1",
         "test/boundary/boundary.test/01_boundary_state_management.test.js": "a3ff3402b6b70ffd",
@@ -5077,7 +5079,7 @@
         "test/integration/index.test/02_return_value.test.js": "86419a591952679c",
         "test/integration/index.test/03_method_routing.test.js": "5e3beb21209eabb5",
         "test/integration/index.test/04_error_classification.test.js": "05485d3c634a9c93",
-        "test/integration/index.test/05_context_accessors_extended.test.js": "1fc2c75ab70a905a",
+        "test/integration/index.test/05_context_accessors_extended.test.js": "8e71af86cc7647ac",
         "test/integration/index.test/06_get_balance_get_token_info.test.js": "12555301c26f9d4f",
         "test/integration/index.test/07_oracle.test.js": "ac35cb9b565a0f68",
         "test/integration/index.test/08_cross_chain.test.js": "ccce11739699d443",
@@ -5170,7 +5172,7 @@
         "test/security/allocation_gas_metering.test/07_output_amplifying_builtins.test.js": "6e8ec872257a277a",
         "test/security/apply_length_meter_gate.test.js": "97892ac21afa7b1e",
         "test/security/armed_harness/01_layout.test.js": "2984fc5384143631",
-        "test/security/armed_harness/02_selection.test.js": "0c79ef877b26aec2",
+        "test/security/armed_harness/02_selection.test.js": "d6f927a4c6f3eacf",
         "test/security/collection_ctor_metering_gate.test.js": "8c93ef406bedb796",
         "test/security/emission_proto_strip.test.js": "f95ff0b7554f44e8",
         "test/security/float_surface_strip/gate.test.js": "78a668b32315b186",
@@ -5271,7 +5273,7 @@
         "test/unit/gateway/call_limits_parity.test.js": "46fa5a5c1c5a31d8",
         "test/unit/gateway/emit_crossexecute.test.js": "12e89633acef1618",
         "test/unit/gateway/emit_execute.test.js": "d7ae5e8dc6c8451a",
-        "test/unit/gateway/gateway.test.js": "533f3108387980cd",
+        "test/unit/gateway/gateway.test.js": "cc5d2dd46a839e86",
         "test/unit/gateway/gateway.test/01_contract_slash.test.js": "fb37b152eccb9fde",
         "test/unit/gateway/gateway.test/02_control_flow.test.js": "708c08b3d6df2b18",
         "test/unit/gateway/gateway.test/03_logging.test.js": "7b80a544ad80565e",
@@ -5320,6 +5322,7 @@
         "test/unit/lint/syntax_depth/heights.test.js": "b0c587134c9cec0b",
         "test/unit/lint/syntax_depth/lint_syntax_depth.test.js": "e787947c57d6d3df",
         "test/unit/lint/syntax_depth/regex_group_depth.test.js": "d7c7c48765bb7da4",
+        "test/unit/lint/syntax_depth/tokenizer_complete_gate.test.js": "c329c2e551e90a70",
         "test/unit/lint/syntax_depth/tokenizer_error_overflow.test.js": "68abeeac60663e04",
         "test/unit/lint/syntax_depth/tokenizer_valid_overflow.test.js": "086767c08dcbe9a4",
         "test/unit/lint/syntax_optional_chain_forward.test.js": "705a7cd475ac0261",
@@ -5541,7 +5544,7 @@
     },
     "test:integration": {
       "fileCount": 52,
-      "titleCount": 237,
+      "titleCount": 234,
       "files": {
         "test/integration/crossexecute.test.js": "f8a3a2411620680d",
         "test/integration/emit_execute.test.js": "ef64a3797eb74e93",
@@ -5552,7 +5555,7 @@
         "test/integration/index.test/02_return_value.test.js": "86419a591952679c",
         "test/integration/index.test/03_method_routing.test.js": "5e3beb21209eabb5",
         "test/integration/index.test/04_error_classification.test.js": "05485d3c634a9c93",
-        "test/integration/index.test/05_context_accessors_extended.test.js": "1fc2c75ab70a905a",
+        "test/integration/index.test/05_context_accessors_extended.test.js": "8e71af86cc7647ac",
         "test/integration/index.test/06_get_balance_get_token_info.test.js": "12555301c26f9d4f",
         "test/integration/index.test/07_oracle.test.js": "ac35cb9b565a0f68",
         "test/integration/index.test/08_cross_chain.test.js": "ccce11739699d443",
@@ -5735,7 +5738,7 @@
         "test/security/allocation_gas_metering.test/07_output_amplifying_builtins.test.js": "6e8ec872257a277a",
         "test/security/apply_length_meter_gate.test.js": "97892ac21afa7b1e",
         "test/security/armed_harness/01_layout.test.js": "2984fc5384143631",
-        "test/security/armed_harness/02_selection.test.js": "0c79ef877b26aec2",
+        "test/security/armed_harness/02_selection.test.js": "d6f927a4c6f3eacf",
         "test/security/collection_ctor_metering_gate.test.js": "8c93ef406bedb796",
         "test/security/emission_proto_strip.test.js": "f95ff0b7554f44e8",
         "test/security/float_surface_strip/gate.test.js": "78a668b32315b186",

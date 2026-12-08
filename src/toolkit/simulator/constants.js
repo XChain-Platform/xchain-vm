@@ -189,6 +189,9 @@ const TIME_NETWORK_GATES = Object.freeze([
     { label: 'lint regex group depth', source: 'LINT_REGEX_GROUP_DEPTH_ACTIVATION',
         resolve: (network) => (Object.hasOwn(XChainVM.LINT_REGEX_GROUP_DEPTH_ACTIVATION, network)
             ? XChainVM.LINT_REGEX_GROUP_DEPTH_ACTIVATION[network] : null) },
+    { label: 'lint tokenizer complete', source: 'LINT_TOKENIZER_COMPLETE_ACTIVATION',
+        resolve: (network) => (Object.hasOwn(XChainVM.LINT_TOKENIZER_COMPLETE_ACTIVATION, network)
+            ? XChainVM.LINT_TOKENIZER_COMPLETE_ACTIVATION[network] : null) },
     { label: 'apply-length meter', source: 'APPLY_LENGTH_METER_ACTIVATION',
         resolve: (network) => (Object.hasOwn(XChainVM.APPLY_LENGTH_METER_ACTIVATION, network)
             ? XChainVM.APPLY_LENGTH_METER_ACTIVATION[network] : null) },

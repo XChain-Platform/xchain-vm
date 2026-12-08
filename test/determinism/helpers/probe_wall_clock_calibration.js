@@ -98,6 +98,7 @@ const COIN_NETWORK_KEY = /^[A-Z]+:[a-z]+$/;
 const NETWORK_GATES = [
     { name: 'iter-set-meter', source: 'ITER_SET_METER_ACTIVATION', active: XChainVM.isIterSetMeterActive },
     { name: 'lint-regex-group-depth', source: 'LINT_REGEX_GROUP_DEPTH_ACTIVATION', active: XChainVM.isLintRegexGroupDepthActive },
+    { name: 'lint-tokenizer-complete', source: 'LINT_TOKENIZER_COMPLETE_ACTIVATION', active: XChainVM.isLintTokenizerCompleteActive },
     { name: 'apply-length-meter', source: 'APPLY_LENGTH_METER_ACTIVATION', active: XChainVM.isApplyLengthMeterActive },
     { name: 'host-call-bounds', source: 'HOST_CALL_BOUNDS_ACTIVATION', active: XChainVM.isHostCallBoundsActive },
     { name: 'per-element-meter', source: 'PER_ELEMENT_METER_ACTIVATION', active: XChainVM.isPerElementMeterActive },
