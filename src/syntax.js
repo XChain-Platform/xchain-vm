@@ -24,6 +24,7 @@
 
 const ivm = require('isolated-vm');
 const { HostFaultError } = require('./errors.js');
+const { boundedTokenizer } = require('./lint-core/regex_group_depth.js');
 const { lintSource, nestingDepthFinding, syntaxDepthFinding, regexGroupDepthFinding, isHostStackOverflow, findFloatWarnings, findBannedMathCalls, findBannedLiterals, findBannedAsync, findBannedGenerator, findBannedWasm, findBannedRest, CONSENSUS_RULES } = require('./lint-core.js');
 
 function isBlockingConsensusError(error, bannedAsync, bannedGenerator, bannedWasm, bannedRest, bannedWith) {
@@ -41,8 +42,22 @@ function overflowRegexFinding(code, enforceRegexGroupDepth) {
     return enforceRegexGroupDepth ? regexGroupDepthFinding(code) : null;
 }
 
-// With overflowIsHostFault an unexplained V8 stack overflow is a HostFaultError:
-// the syntax-depth scan has already bounded the source, so only a host fault reaches it.
+// Return the tokenizer error that stopped the depth scans early and left the rest unbounded.
+// A tokenizer overflow is not such a stop: it stays a host fault, so it returns null.
+function depthScanStop(code, enforceRegexGroupDepth) {
+    try {
+        const tokenizer = boundedTokenizer(code, enforceRegexGroupDepth);
+        for (;;) {
+            if (tokenizer.getToken().type.label === 'eof') return null;
+        }
+    } catch (e) {
+        return isHostStackOverflow(e) ? null : e;
+    }
+}
+
+// With overflowIsHostFault a V8 stack overflow on a source the depth scans bounded is a
+// HostFaultError. One they stopped early on returns a stoppedEarly marker instead: the
+// caller may refuse it on an acorn verdict but must otherwise keep the halt.
 function checkV8Syntax(code, overflowIsHostFault, enforceRegexGroupDepth) {
     let testIsolate;
     try {
@@ -57,6 +72,8 @@ function checkV8Syntax(code, overflowIsHostFault, enforceRegexGroupDepth) {
             if (overflowIsHostFault && isHostStackOverflow(e)) {
                 const finding = overflowRegexFinding(code, enforceRegexGroupDepth);
                 if (finding) return { valid: false, error: finding.message };
+                if (depthScanStop(code, enforceRegexGroupDepth))
+                    return { stoppedEarly: true, overflow: e.message };
                 throw new HostFaultError('syntax validation stack overflow: ' + e.message);
             }
             return { valid: false, error: 'syntax error: ' + e.message };
@@ -207,7 +224,7 @@ function validateSyntax(code, opts) {
     // rolls back and retries and NO verdict is written.
     const syntaxError = checkV8Syntax(code, enforceLintSyntaxDepth,
         enforceLintRegexGroupDepth);
-    if (syntaxError) return syntaxError;
+    if (syntaxError && !syntaxError.stoppedEarly) return syntaxError;
 
     // 2-5. Acorn-coverable consensus rules. Block ONLY on consensus rules;
     // lintSource also returns Move-2 advisory findings, which must never change
@@ -230,7 +247,14 @@ function validateSyntax(code, opts) {
     if (blocking.length > 0)
         return { valid: false, error: blocking[0].message };
 
+    rethrowStoppedEarly(syntaxError);
     return { valid: true };
+}
+
+// A compile overflow past an early tokenizer stop may only become an acorn refusal,
+// never a pass: with no blocking finding it keeps its historical halt.
+function rethrowStoppedEarly(syntaxError) {
+    if (syntaxError) throw new HostFaultError('syntax validation stack overflow: ' + syntaxError.overflow);
 }
 
 /**
