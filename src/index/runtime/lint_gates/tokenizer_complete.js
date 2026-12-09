@@ -19,11 +19,11 @@
 // @ts-nocheck
 
 // Activate refusal when a source stops the depth scans at a tokenizer error.
-// Run the rule from genesis on mainnet and regtest; testnet arms at a block
-// time sized from the 2026-12-09 testnet tips, the roll window and header-time lead.
+// Run the rule from genesis on mainnet and regtest; testnet arms at block time
+// 1796961600 (2026-12-11T04:00Z), the 1.0.2 testnet no-arm line.
 const LINT_TOKENIZER_COMPLETE_ACTIVATION = Object.seal({
     mainnet: 0,
-    testnet: 1796947200,
+    testnet: 1796961600,
     regtest: 0,
 });
 

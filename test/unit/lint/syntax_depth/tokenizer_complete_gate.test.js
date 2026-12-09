@@ -35,16 +35,16 @@ describe('deploy-lint: tokenizer-complete activation', function () {
 
     it('arms mainnet and regtest from genesis and testnet at its own instant', function () {
         assert.deepStrictEqual(XChainVM.LINT_TOKENIZER_COMPLETE_ACTIVATION,
-            { mainnet: 0, testnet: 1796947200, regtest: 0 });
+            { mainnet: 0, testnet: 1796961600, regtest: 0 });
         assert.ok(Object.isSealed(XChainVM.LINT_TOKENIZER_COMPLETE_ACTIVATION));
-        for (const [network, t, on] of [['mainnet', 0, true], ['regtest', 0, true], ['testnet', 1796947199, false],
-            ['testnet', 1796947200, true], ['testnet', 1800000000, true], ['testnet', 9999999999, true], ['unknown', 0, false], [undefined, 0, false]])
+        for (const [network, t, on] of [['mainnet', 0, true], ['regtest', 0, true], ['testnet', 1796961599, false],
+            ['testnet', 1796961600, true], ['testnet', 1800000000, true], ['testnet', 9999999999, true], ['unknown', 0, false], [undefined, 0, false]])
             assert.strictEqual(XChainVM.isLintTokenizerCompleteActive(network, t), on, network + '@' + t);
         assert.strictEqual(resolveDeployLintFlags({ network: 'mainnet', coin: 'BTC', height: 0, time: 0 })
             .enforceLintTokenizerComplete, true);
-        assert.strictEqual(resolveDeployLintFlags({ network: 'testnet', coin: 'BTC', height: 1, time: 1796947199 })
+        assert.strictEqual(resolveDeployLintFlags({ network: 'testnet', coin: 'BTC', height: 1, time: 1796961599 })
             .enforceLintTokenizerComplete, false);
-        assert.strictEqual(resolveDeployLintFlags({ network: 'testnet', coin: 'BTC', height: 1, time: 1796947200 })
+        assert.strictEqual(resolveDeployLintFlags({ network: 'testnet', coin: 'BTC', height: 1, time: 1796961600 })
             .enforceLintTokenizerComplete, true);
     });
 
