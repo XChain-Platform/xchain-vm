@@ -24,6 +24,7 @@ const path = require('path');
 const fs   = require('fs');
 
 const XChainVM = require('../src/index.js');
+const CONTRACTS_DIR = path.resolve(__dirname, 'contracts');
 
 // Matches the gas schedule used across the test suite, so benchmark numbers
 // are comparable to test-observed costs.
@@ -84,9 +85,15 @@ function createContext(overrides = {}) {
  * Load a benchmark contract from bench/contracts/.
  * @param {string} name - Filename relative to bench/contracts/
  * @returns {string}
+ * @throws {Error} when the name resolves outside bench/contracts/
  */
 function loadContract(name) {
-    return fs.readFileSync(path.join(__dirname, 'contracts', name), 'utf8');
+    const resolved = path.resolve(CONTRACTS_DIR, name);
+    const relative = path.relative(CONTRACTS_DIR, resolved);
+    if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+        throw new Error(`loadContract: name resolves outside bench/contracts/: ${name}`);
+    }
+    return fs.readFileSync(resolved, 'utf8');
 }
 
 /**
