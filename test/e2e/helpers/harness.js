@@ -24,6 +24,8 @@ const path = require('path');
 const MockLedger  = require('./MockLedger.js');
 const MockIndexer = require('./MockIndexer.js');
 
+const E2E_CONTRACTS_DIR = path.resolve(__dirname, '..', 'fixtures', 'contracts');
+
 // Fee and limit defaults and the chain anchors load with the VM. Guarded so a
 // host without isolated-vm still loads this module and its suites skip, as before.
 let SIM = null, GATES = null, resolveDeployLintFlags = null, SIM_LOAD_ERROR = null;
@@ -179,6 +181,8 @@ class E2EHarness {
             crossChainData:  this.ledger.buildCrossChainAccessor(),
             pollData:        this.ledger.buildPollAccessor(),
             attestationData: this.ledger.buildAttestationAccessor(),
+            ...(Object.hasOwn(opts, 'transactionPayment')
+                ? { transactionPayment: opts.transactionPayment } : {}),
             // Request-id preimage inputs (tx hash, root index, contract index): without
             // them every contract derives the same attestation request_id.
             txHash:          opts.txHash || this._defaultTxHash(),
@@ -254,12 +258,15 @@ class E2EHarness {
 
     /**
      * Load a contract fixture from the contracts directory.
+     * @throws {Error} when the name resolves outside the fixture directory.
      */
     loadContract(name) {
-        return fs.readFileSync(
-            path.join(__dirname, '..', 'fixtures', 'contracts', name),
-            'utf8'
-        );
+        const resolved = path.resolve(E2E_CONTRACTS_DIR, name);
+        const relative = path.relative(E2E_CONTRACTS_DIR, resolved);
+        if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+            throw new Error(`loadContract: name resolves outside test/e2e/fixtures/contracts/: ${name}`);
+        }
+        return fs.readFileSync(resolved, 'utf8');
     }
 
     /**

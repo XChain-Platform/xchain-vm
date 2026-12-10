@@ -1,0 +1,63 @@
+{
+  "arrayRegistryMembers": [
+    "concat",
+    "copyWithin",
+    "every",
+    "fill",
+    "filter",
+    "flat",
+    "flatMap",
+    "forEach",
+    "includes",
+    "indexOf",
+    "join",
+    "lastIndexOf",
+    "map",
+    "reduce",
+    "reduceRight",
+    "reverse",
+    "shift",
+    "slice",
+    "some",
+    "sort",
+    "splice",
+    "toReversed",
+    "toSorted",
+    "toSpliced",
+    "unshift",
+    "with"
+  ],
+  "arrayStaticRegistryMembers": [
+    "from"
+  ],
+  "stringRegistryMembers": [
+    "concat",
+    "endsWith",
+    "includes",
+    "indexOf",
+    "lastIndexOf",
+    "padEnd",
+    "padStart",
+    "repeat",
+    "replace",
+    "replaceAll",
+    "slice",
+    "split",
+    "startsWith",
+    "substr",
+    "substring",
+    "toLowerCase",
+    "toUpperCase",
+    "trim",
+    "trimEnd",
+    "trimLeft",
+    "trimRight",
+    "trimStart"
+  ],
+  "numericRegistryMembers": [
+    "Number.parseFloat",
+    "Number.parseInt",
+    "globalThis.parseFloat",
+    "globalThis.parseInt"
+  ]
+}

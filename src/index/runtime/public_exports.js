@@ -26,6 +26,7 @@ const {
     XCALL_MIN_DEADLINE_BLOCKS, XCALL_MAX_DEADLINE_BLOCKS, XCALL_MAX_RETURN_BYTES,
 } = require('../constants.js');
 const { LINT_OPTIONAL_CHAIN_ACTIVATION, isLintOptionalChainActive } = require('../lint_optional_chain_heights.js');
+const { LINT_TOKENIZER_COMPLETE_ACTIVATION, isLintTokenizerCompleteActive } = require('./lint_gates/tokenizer_complete.js');
 const { GAS_CEILING_EXHAUSTED_ACTIVATION, isGasCeilingExhaustedActive } = require('../gas_ceiling_exhausted_heights.js');
 const {
     MAX_SLASH_AMOUNT_DECIMALS, BINARY_ALLOC_GATE_BLOCK_TIME, JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME,
@@ -120,6 +121,12 @@ function attachTimeGates(target) {
     target.isIterSetMeterActive = isIterSetMeterActive;
     target.LINT_REGEX_GROUP_DEPTH_ACTIVATION = LINT_REGEX_GROUP_DEPTH_ACTIVATION;
     target.isLintRegexGroupDepthActive = isLintRegexGroupDepthActive;
+    target.LINT_TOKENIZER_COMPLETE_ACTIVATION = LINT_TOKENIZER_COMPLETE_ACTIVATION;
+    target.isLintTokenizerCompleteActive = isLintTokenizerCompleteActive;
+    attachTimePolicyGates(target);
+}
+
+function attachTimePolicyGates(target) {
     // Coordinated flag-day (block time) that activates the async/Promise contract
     // surface change (Promise strip + banned-async deploy rejection) fleet-wide.
     // Exposed so the consensus-params freeze guard can pin it; consensus-critical.

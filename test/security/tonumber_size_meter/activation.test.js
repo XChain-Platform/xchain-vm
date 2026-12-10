@@ -43,7 +43,8 @@ describe('ToNumber size meter activation', function () {
     it('selects its own harness bit before the terminal rule', function () {
         const rule = select.RULES.find(({ LABEL }) => LABEL === 'tonumber size meter');
         assert.ok(rule);
-        assert.strictEqual(select.RULES.at(-2), rule);
+        assert.strictEqual(select.RULES.at(-3), rule);
+        assert.strictEqual(select.RULES.at(-2).LABEL, 'transaction payment');
         assert.strictEqual(select.RULES.at(-1).LABEL, 'native stack terminal');
         assert.strictEqual(select.harnessMask({ toNumberSizeMeter: true }),
             1 << select.RULES.indexOf(rule));

@@ -38,6 +38,14 @@ function buildContextAPI(gasTracker, readOnlyData, gasSchedule) {
         // before emit.execute throws at the max-depth gate.
         getCallDepth:        () => Number.isInteger(readOnlyData.callDepth) ? readOnlyData.callDepth : 0,
         getCrossHops:        () => Number.isInteger(readOnlyData.crossHops) ? readOnlyData.crossHops : 0,
+        // Host-gated context: absence of the option omits the accessor entirely, so
+        // pre-activation executions retain the historical gateway surface.
+        ...(Object.hasOwn(readOnlyData, 'transactionPayment') ? {
+            getTransactionPayment: (tick) => {
+                const payments = readOnlyData.transactionPayment;
+                return payments && Object.hasOwn(payments, tick) ? payments[tick] : null;
+            }
+        } : {}),
 
         // Read-only ledger queries (100 gas each)
         getBalance: (address, tick) => {

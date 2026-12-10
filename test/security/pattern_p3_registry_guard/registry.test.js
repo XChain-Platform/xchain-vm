@@ -21,6 +21,7 @@ const { HARNESS_SOURCE } = require('../../../src/index/runtime/harness_source.js
 const {
     HARNESS_SOURCE_OBSERVABLE_NATIVE_INPUT_METER,
 } = require('../../../src/index/armed_harness/observable_native_input_meter.js');
+const REGISTRY_MEMBERS = require('./members.json');
 
 const CONTEXT = { height: 100, timestamp: 4000000000, hash: 'p3-registry' };
 const SHORT_GAS_CEILING = 20000;
@@ -124,9 +125,24 @@ const LATER_LENGTH = 4096;
 const WALK_BUDGET_MS = 2000;
 const LENGTH_GETTERS = Object.freeze({
     'two-faced': () => `reads++;return reads===1?1:${LATER_LENGTH};`,
+    'valueOf-faced': () => `return {valueOf(){reads++;return reads===1?1:${LATER_LENGTH};}};`,
+    'toString-faced': () => `return {valueOf(){return this;},toString(){reads++;return reads===1?'1':'${LATER_LENGTH}';}};`,
     // A plain receiver walks its holes about four times slower than a typed one.
     growing: kind => `reads++;return reads===1?${kind === 'typed' ? 8589934592 : 2147483648}:9007199254740991;`,
 });
+
+function registryChangeMessage(label, actual, expected) {
+    const added = actual.filter(name => !expected.includes(name));
+    const removed = expected.filter(name => !actual.includes(name));
+    const names = values => values.length ? values.join(', ') : 'none';
+    return `${label} registry changed; added: ${names(added)}; removed: ${names(removed)}. ` +
+        'Update members.json in the same change that edits the registry.';
+}
+
+function assertRegistryMembers(label, actual, fixtureKey) {
+    const expected = REGISTRY_MEMBERS[fixtureKey];
+    assert.deepStrictEqual(actual, expected, registryChangeMessage(label, actual, expected));
+}
 
 function hostileReceiver(kind, getter, spread) {
     const proto = `{get length(){${getter}}}`;
@@ -159,6 +175,9 @@ async function assertWalkPaid(target, kind, shape) {
 function registerArrayRows() {
     const arrayMembers = arrayRegistryMembers(HARNESS_SOURCE);
     assert.ok(arrayMembers.length >= 15, 'Array registry unexpectedly small');
+    it('pins the exact Array prototype registry members', function () {
+        assertRegistryMembers('Array prototype', arrayMembers, 'arrayRegistryMembers');
+    });
     for (const name of arrayMembers) {
         it(`prices Array.prototype.${name} from a hostile typed receiver`, async function () {
             const spread = name === 'concat' ? 't[Symbol.isConcatSpreadable]=true;' : '';
@@ -173,6 +192,9 @@ function registerArrayRows() {
 
     const staticMembers = arrayStaticRegistryMembers(HARNESS_SOURCE);
     assert.ok(staticMembers.length >= 1, 'Array static registry unexpectedly small');
+    it('pins the exact Array static registry members', function () {
+        assertRegistryMembers('Array static', staticMembers, 'arrayStaticRegistryMembers');
+    });
     for (const name of staticMembers) {
         it(`prices Array.${name} from a hostile typed receiver`, async function () {
             const body = 'var t=new Uint8Array(1);' +
@@ -200,6 +222,9 @@ function registerStringRows() {
     // and the native must both see the one converted string.
     const stringMembers = stringRegistryMembers(HARNESS_SOURCE + HARNESS_SOURCE_OBSERVABLE_NATIVE_INPUT_METER);
     assert.ok(stringMembers.length >= 15, 'String registry unexpectedly small');
+    it('pins the exact String prototype registry members', function () {
+        assertRegistryMembers('String prototype', stringMembers, 'stringRegistryMembers');
+    });
     for (const name of stringMembers) {
         it(`String.prototype.${name} converts a two-faced receiver once`, async function () {
             const body = `var calls=0,o={toString:function(){calls++;return calls===1?'ab':'ab'.repeat(${LONG_LENGTH});}};` +
@@ -215,6 +240,9 @@ function registerStringRows() {
 function registerNumericRows() {
     const numericMembers = numericRegistryMembers(HARNESS_SOURCE_OBSERVABLE_NATIVE_INPUT_METER);
     assert.ok(numericMembers.length >= 4, 'numeric registry unexpectedly small');
+    it('pins the exact numeric registry members', function () {
+        assertRegistryMembers('numeric', numericMembers, 'numericRegistryMembers');
+    });
     for (const member of numericMembers) {
         it(`${member} meters the converted string length`, async function () {
             const short = await run(`return ${member}('7',10);`, SHORT_GAS_CEILING);

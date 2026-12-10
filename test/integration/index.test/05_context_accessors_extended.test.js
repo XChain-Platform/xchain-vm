@@ -12,6 +12,40 @@
 
 const { assert, GAS_SCHEDULE, vmWorking, createVM, setupVM, execute } = require('./support/index_vm.js');
 
+function registerTransactionPaymentAccessorTests() {
+    it('should expose the calling transaction payment by tick', async function() {
+        const result = await execute(vm,
+            'module.exports = function(xchain) { return [xchain.getTransactionPayment("TEST"), xchain.getTransactionPayment("OTHER")]; };',
+            { transactionPayment: { TEST: '110' } }
+        );
+        assert.deepStrictEqual(JSON.parse(result.returnValue), ['110', null]);
+    });
+
+    it('should omit the transaction payment accessor when the host omits the field', async function() {
+        const result = await execute(vm,
+            'module.exports = function(xchain) { return typeof xchain.getTransactionPayment; };',
+            {}
+        );
+        assert.strictEqual(JSON.parse(result.returnValue), 'undefined');
+    });
+
+    it('should preserve execution parity when an unused payment context is supplied', async function() {
+        const code = `module.exports = function(xchain) {
+            xchain.state.set('key', 'value');
+            xchain.emit.send({ destination: 'addr2', tick: 'TEST', quantity: '1' });
+            return xchain.getBlockHeight();
+        };`;
+        const withoutPayment = await execute(vm, code, {});
+        const withPayment = await execute(vm, code, { transactionPayment: {} });
+        assert.strictEqual(withoutPayment.success, true, withoutPayment.error);
+        assert.strictEqual(withPayment.success, true, withPayment.error);
+        assert.strictEqual(withPayment.gasUsed, withoutPayment.gasUsed);
+        assert.deepStrictEqual(withPayment.stateChanges, withoutPayment.stateChanges);
+        assert.deepStrictEqual(withPayment.emittedActions, withoutPayment.emittedActions);
+        assert.strictEqual(withPayment.returnValue, withoutPayment.returnValue);
+    });
+}
+
 let vm;
 (vmWorking ? describe : describe.skip)('XChainVM', function() {
     before(async function() {
@@ -58,5 +92,7 @@ let vm;
             );
             assert.strictEqual(JSON.parse(result.returnValue), 0);
         });
+
+        registerTransactionPaymentAccessorTests();
     });
 });

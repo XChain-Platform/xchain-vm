@@ -261,7 +261,8 @@ function registerMainnetDeployVerdictTest() {
             'enforceBannedAsync', 'enforceBannedGenerator', 'enforceBannedRest',
             'enforceBannedWasm', 'enforceBannedWith', 'enforceLintDestructure',
             'enforceLintGlobalAlias', 'enforceLintHardening', 'enforceLintNestingDepth',
-            'enforceLintOptionalChain', 'enforceLintRegexGroupDepth', 'enforceLintSyntaxDepth'
+            'enforceLintOptionalChain', 'enforceLintRegexGroupDepth', 'enforceLintSyntaxDepth',
+            'enforceLintTokenizerComplete'
         ].sort();
         const sim = new ContractSimulator({ coin: 'BTC', network: 'mainnet' });
         const seen = [];
