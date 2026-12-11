@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-10
+
 ### Security
+
 - Benchmark and end-to-end contract loaders reject absolute and parent paths outside their fixture roots.
 
 ## [1.0.0] - 2026-12-05
