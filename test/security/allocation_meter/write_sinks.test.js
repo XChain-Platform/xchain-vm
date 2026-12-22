@@ -16,10 +16,21 @@ const assert = require('assert');
 const { meterCode } = require('../../../src/metering.js');
 const { createVM, execute } = require('../../fuzz/helpers/harness.js');
 const costs = require('../../../src/metering/allocation_costs.js');
+const acorn = require('acorn');
+const { findUnsupported, ALLOCATION_SYNTAX_REFUSAL, AllocationSyntaxError } = require('../../../src/metering/allocation_syntax.js');
+const { CONTRACT_ECMA_VERSION } = require('../../../src/metering/reserved_identifiers.js');
 
 const BLOCK = { height: 0, timestamp: 1900000000, hash: 'allocation-sinks' };
 const SLOT = costs.ALLOCATION_SLOT_GAS;
 const DATA = 'var arr=[];for(var j=0;j<400;j++)arr.push(j);';
+
+// A body the allocation meter's closed syntax table refuses ends armed on its one stable
+// error; unarmed it runs as before.
+const REFUSED_ERROR = 'error: banned syntax: ' + ALLOCATION_SYNTAX_REFUSAL;
+function refusedForm(body) {
+    return findUnsupported(acorn.parse('module.exports=function(){' + body + '};',
+        { ecmaVersion: CONTRACT_ECMA_VERSION, sourceType: 'script' })) !== null;
+}
 
 async function run(body, network) {
     const vm = createVM({ maxCpuTimeMs: 30000 });
@@ -37,6 +48,11 @@ async function both(body) {
 // more than the unarmed one and both returning the same value.
 async function charged(body, slots) {
     const r = await both(body);
+    if (refusedForm(body)) {
+        assert.strictEqual(r.on.error, REFUSED_ERROR, body);
+        assert.strictEqual(r.off.success, true, body + ' ' + r.off.error);
+        return;
+    }
     assert.strictEqual(r.on.success, true, body + ' ' + r.on.error);
     assert.strictEqual(r.on.returnValue, r.off.returnValue, body);
     assert.ok(r.extra >= slots * SLOT, body + ' charged ' + r.extra);
@@ -46,15 +62,17 @@ describe('allocation meter write sinks, native writers and iterator drains', fun
     this.timeout(120000);
 
     it('routes every write whose key may be an index or length through the sink codes', function () {
-        const source = 'var b=[],o={},k=3;b.length+=1;b[k]++;[b[0],b.length]=[1,2];for(b[k] of [1]);' +
-            'for(b.length in o);var [...c]=b;var q={[k]:1};b.x=1;b["y"]=2;';
+        const source = 'var b=[],o={},k=3;b.length+=1;b[k]++;var [...c]=b;var q={[k]:1};b.x=1;b["y"]=2;';
+        // Member targets in a pattern or a for head are refused under the gate, not sunk.
+        for (const form of ['[b[0],b.length]=[1,2];', 'for(b[k] of [1]);', 'for(b.length in o);']) {
+            const code = 'var b=[],o={},k=3;' + form;
+            assert.throws(() => meterCode(code, { meterAllocations: true }), AllocationSyntaxError, form);
+            assert.strictEqual(meterCode(code, { meterAllocations: false }), meterCode(code), form);
+        }
         const off = meterCode(source, { meterAllocations: false });
         assert.strictEqual(off, meterCode(source));
         const on = meterCode(source, { meterAllocations: true });
         assert.ok(on.includes('__gas("t", b, k)[__gas("tk")]++'), on);
-        assert.ok(on.includes('[__gas("t", b, 0)[__gas("tk")], __gas("t", b, "length")[__gas("tk")]]'), on);
-        assert.ok(on.includes('for (__gas("t", b, k)[__gas("tk")] of'), on);
-        assert.ok(on.includes('for (__gas("t", b, "length")[__gas("tk")] in __gas("f", o))'), on);
         assert.ok(on.includes('var [...c] = __gas("s", b)') && on.includes('[__gas("c", k)]: 1'), on);
         assert.ok(on.includes('b.x = 1') && on.includes('b["y"] = 2'), on);
     });
@@ -76,6 +94,11 @@ describe('allocation meter write sinks, native writers and iterator drains', fun
             "var x;var it=[1,2].values();var y=([...x]=it);return String(y===it)+x.join();",
         ]) {
             const r = await both(body);
+            if (refusedForm(body)) {
+                assert.strictEqual(r.on.error, REFUSED_ERROR, body);
+                assert.strictEqual(r.off.success, true, body + ' ' + r.off.error);
+                continue;
+            }
             assert.strictEqual(r.on.success, r.off.success, body);
             assert.strictEqual(r.on.returnValue, r.off.returnValue, body);
             assert.strictEqual(r.on.error, r.off.error, body);

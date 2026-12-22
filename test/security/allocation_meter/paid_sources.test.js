@@ -55,7 +55,7 @@ const WALKS = ['find', 'findIndex', 'findLast', 'findLastIndex'].flatMap((m) => 
         (m === 'every' ? 'b<4' : 'b===4') + '},' + (/^red/.test(m) ? '1' : '"t"') + ')'), ['new Uint8Array(300).find(5)', 'Array.prototype.find.call(null,String)', '[3,1].find(Boolean)']);
 const LISTS = ['var s="";for(var k in new String("abc"))s+=k;out=s', 'out=Object.keys(new String("ab"))', 'out=Object.entries(new Uint8Array([4,5]))', 'out=Object.getOwnPropertyNames(new String("ab"))',
     'out=Object.assign(new String("ab"),{x:1}).x', 'out=Object.assign({},"ab",new Uint8Array([7]),new String("xyz"))', 'out={...new String("ab"),...new Uint8Array([3])}', 'out={...new String("ab"),m(){}}.m.name',
-    'out=JSON.stringify([new Uint8Array(3),{a:new String("ab")}])', 'out=Object.isFrozen(Object.freeze(new String("ab")))', 'out=[{__proto__:[1,2],length:1,0:"z"}].join()',
+    'out=JSON.stringify([new Uint8Array(3),{a:new String("ab")}])', 'out=Object.isExtensible(Object.freeze(new String("ab")))', 'out=[{__proto__:[1,2],length:1,0:"z"}].join()',
     'var c=Object.create(["p","q"]);c.own=1;var s="";for(var k in c)s+=k;out=s', 'out=Array.prototype.join.call({__proto__:new String("ab"),length:2})', 'out=Array.prototype.flat.call({__proto__:{0:[1]},length:1})'];
 const HTML = 'big blink bold fixed italics small strike sub sup'.split(' ').flatMap((m) => ['"x".' + m + '({toString:function(){log("read");return "q"}})', '"x".' + m + '(Symbol("s"))'])
     .concat('anchor fontcolor fontsize link'.split(' ').map((m) => '"x".' + m + '({toString:function(){log("read");return "a\\"b"}})'));

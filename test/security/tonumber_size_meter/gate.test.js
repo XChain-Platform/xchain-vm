@@ -16,18 +16,20 @@ const assert = require('assert');
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
 
 const LENGTH = 8000;
-const OPTIONS = { network: 'regtest', method: 'default',
+// Mainnet arms the ToNumber meter from genesis and leaves the allocation meter unarmed, so
+// toggling it here measures this rule alone, as validators run it.
+const OPTIONS = { network: 'mainnet', method: 'default',
     blockContext: { height: 1, timestamp: 1, hash: 'tonumber-size' } };
 
 async function run(code, armed) {
-    const saved = XChainVM.TONUMBER_SIZE_METER_ACTIVATION.regtest;
-    XChainVM.TONUMBER_SIZE_METER_ACTIVATION.regtest = armed ? 0 : null;
+    const saved = XChainVM.TONUMBER_SIZE_METER_ACTIVATION.mainnet;
+    XChainVM.TONUMBER_SIZE_METER_ACTIVATION.mainnet = armed ? 0 : null;
     const vm = createVM({ gasCeiling: 1000000, maxCpuTimeMs: 30000 });
     vm.beginBlock();
     try { return await execute(vm, code, OPTIONS); }
     finally {
         vm.endBlock();
-        XChainVM.TONUMBER_SIZE_METER_ACTIVATION.regtest = saved;
+        XChainVM.TONUMBER_SIZE_METER_ACTIVATION.mainnet = saved;
     }
 }
 

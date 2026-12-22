@@ -19,6 +19,9 @@ const select = require('../../../src/index/armed_harness/select.js');
 const allocationRule = require('../../../src/index/armed_harness/allocation_meter.js');
 const { createVM, execute } = require('../../fuzz/helpers/harness.js');
 const costs = require('../../../src/metering/allocation_costs.js');
+const acorn = require('acorn');
+const { findUnsupported, ALLOCATION_SYNTAX_REFUSAL } = require('../../../src/metering/allocation_syntax.js');
+const { CONTRACT_ECMA_VERSION } = require('../../../src/metering/reserved_identifiers.js');
 
 const BLOCK = { height: 0, timestamp: 1900000000, hash: 'allocation-runtime' };
 const SLOT = costs.ALLOCATION_SLOT_GAS;
@@ -28,6 +31,14 @@ async function run(body, network) {
     vm.beginBlock();
     try { return await execute(vm, 'module.exports=function(){' + body + '};', { network, blockContext: BLOCK }); }
     finally { vm.endBlock(); }
+}
+
+// A body the allocation meter's closed syntax table refuses ends armed on its one stable
+// error; unarmed it runs as before.
+const REFUSED_ERROR = 'error: banned syntax: ' + ALLOCATION_SYNTAX_REFUSAL;
+function refusedForm(body) {
+    return findUnsupported(acorn.parse('module.exports=function(){' + body + '};',
+        { ecmaVersion: CONTRACT_ECMA_VERSION, sourceType: 'script' })) !== null;
 }
 
 async function both(body) {
@@ -129,6 +140,12 @@ describe('allocation meter run-time charges', function () {
             'var o={};[o.arguments]=[5];({a:o.b}={a:6});return o.arguments+o.b;',
             'var o=null;return String(o?.x.arguments);',
         ]) {
+            if (refusedForm(body)) {
+                const [on, off] = await Promise.all([run(body, 'regtest'), run(body, 'mainnet')]);
+                assert.strictEqual(on.error, REFUSED_ERROR, body);
+                assert.strictEqual(off.returnValue, '11', body);
+                continue;
+            }
             const r = await both(body);
             assert.strictEqual(r.on.returnValue, r.off.returnValue, body);
         }

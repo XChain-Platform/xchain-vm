@@ -97,7 +97,8 @@ describe('static allocation and closure meter gate', function () {
     it('charges member writes, allocating builtins and non-list declarations', async function () {
         const bodies = [
             `function C(i){${wideFields}}var a=[];for(var i=0;i<20;i++)a.push(new C(i));`,
-            `var a=[],n=0;for(var i=0;i<100;i++){${repeatedWrites}}`,
+            // Twenty rounds: each n++ pays for the two thunks its ToNumber rewrite makes.
+            `var a=[],n=0;for(var i=0;i<20;i++){${repeatedWrites}}`,
             `var a=[],p={};for(var i=0;i<1000;i++){a.push(Object.create(null));a.push(Object.create(p));}`,
             `function f(){}var a=[];for(var i=0;i<1000;i++){a.push(f.bind(null));a.push(a.values());}`,
             `var a=[];for(var i=0;i<1000;i++){if(1)function f(){return i;}a.push(f);}`,

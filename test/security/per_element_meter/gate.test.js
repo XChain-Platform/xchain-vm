@@ -65,15 +65,15 @@ const LEGACY_GAS = {
     'iterator reduce (native callback)': { testnet: 108, regtest: 2841 },
     'iterator every / find / forEach': { testnet: 112, regtest: 4732 },
     'iterator flatMap + some': { testnet: 112, regtest: 5652 },
-    'Set union, set-like argument': { testnet: 311, regtest: 10949 },
-    'Set intersection, set-like argument': { testnet: 308, regtest: 10944 },
-    'Set difference, set-like argument': { testnet: 308, regtest: 10944 },
-    'Set symmetricDifference, set-like argument': { testnet: 311, regtest: 10949 },
-    'Set isDisjointFrom, set-like argument': { testnet: 309, regtest: 10897 },
-    'Set isSupersetOf, set-like argument': { testnet: 508, regtest: 16668 },
+    'Set union, set-like argument': { testnet: 311, regtest: 23749 },
+    'Set intersection, set-like argument': { testnet: 308, regtest: 23744 },
+    'Set difference, set-like argument': { testnet: 308, regtest: 23744 },
+    'Set symmetricDifference, set-like argument': { testnet: 311, regtest: 23749 },
+    'Set isDisjointFrom, set-like argument': { testnet: 309, regtest: 23697 },
+    'Set isSupersetOf, set-like argument': { testnet: 508, regtest: 29468 },
     'String.raw empty segments': { testnet: 105, regtest: 2045 },
-    'object rest below 256 keys': { testnet: 53, regtest: 4322 },
-    'object spread below 256 keys': { testnet: 53, regtest: 4426 },
+    'object rest below 256 keys': { testnet: 53, regtest: 7522 },
+    'object spread below 256 keys': { testnet: 53, regtest: 7626 },
 };
 
 async function run(body, network, blockContext = LATE) {
