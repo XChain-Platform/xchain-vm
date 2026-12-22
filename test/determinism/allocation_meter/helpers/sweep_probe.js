@@ -24,8 +24,13 @@ const { createVM, execute } = require('../../../fuzz/helpers/harness.js');
 
 const BLOCK = { height: 0, timestamp: 1900000000, hash: 'allocation-sweep' };
 
-async function measure(row, network) {
+// heapMb replaces the heap limit the schedule sets, for a run that must not depend on it.
+async function measure(row, network, heapMb) {
     const vm = createVM({ maxCpuTimeMs: 120000 });
+    if (heapMb) {
+        const create = vm.isolateManager.createIsolate.bind(vm.isolateManager);
+        vm.isolateManager.createIsolate = () => create(heapMb);
+    }
     let heap = null, alive = false;
     const dispose = vm.isolateManager.dispose.bind(vm.isolateManager);
     vm.isolateManager.dispose = (isolate) => {

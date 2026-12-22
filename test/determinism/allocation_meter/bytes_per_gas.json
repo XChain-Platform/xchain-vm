@@ -1,0 +1,3409 @@
+{
+ "heap_limit_mb": 112,
+ "gas_ceiling": 1000000,
+ "boot_bytes": 1520435,
+ "boot_live_bytes": 1520435,
+ "budget_bytes_per_gas": 57.2,
+ "measured_on": "darwin arm64 node v22.23.4",
+ "sources": {
+  "src/index/armed_harness/allocation_meter.js": "c83e2c35555f8d02dc523780f09641793071ee9662574315483fa068b2e91d33",
+  "src/index/armed_harness/allocation_meter_helpers.js": "b217ccaa3a2d52f3128d259d166053b20d7d0b5a57deb04c58640dcfdbe738a1",
+  "src/index/armed_harness/allocation_meter_output.js": "5d3214466b395674f1ff64d0864a96ff2f2186bc4730b12748cfb3a60037bca1",
+  "src/index/armed_harness/allocation_meter_replace.js": "60be6ee0cdc4c823d511a6a2fbdb31a90be28ee1c532596c49ddb7969b4ad554",
+  "src/index/armed_harness/allocation_meter_sinks.js": "bfdbb6b78c9465161e07b41a6b37ec8a3e537224dc3c0b610cde0249d5cb2f93",
+  "src/index/armed_harness/allocation_surface/native_data_properties.js": "f6281418f98cc9e970e6a0054030a62303f8a0b19be19033697fc46d2eae9bcc",
+  "src/index/armed_harness/allocation_surface/paid_sources.js": "5b85aece45035c0550c6064f9fd498363084cf531194bc179b47f8801e4189f9",
+  "src/index/armed_harness/allocation_surface/price_table.js": "e416ec6261e04971288b2da4418ac25944279689c62f3580c7246cc1e4d1a4a2",
+  "src/index/armed_harness/allocation_surface/syntax_hooks.js": "03c3b68f918f6c20718a662301360679c0c186722fbc2995980c9c595792c576",
+  "src/index/armed_harness/allocation_surface/wrapper.js": "ff9ee087a9be57d7c14e1fdd67ab11fb6bf737dd22d1ba24fe9ff0d61681e02e",
+  "src/index/armed_harness/derivation.js": "70dee79b65727d496e86f950475af4177d3d5385357714adf85102402c7e7f89",
+  "src/index/armed_harness/host_call_bounds.js": "17c77ab350e42dfb9569b2a7ff4b009f81d68db5a59901dd4bff92b051c65c6a",
+  "src/index/armed_harness/host_error_stack_strip.js": "8375575fa87e4b2555dc97a522b486e51060c5ff429427bcd75cfac20f9cc0bc",
+  "src/index/armed_harness/json_stringify_reentry.js": "80af32b96c52bf8ecf4e56dcf0ed02d19ce2fb403dd2c8a948107280868c309e",
+  "src/index/armed_harness/observable_native_input_meter.js": "91fbdeb63d6e9c496b71993c398177d19e4bc7572a33ce5982121542c5badd57",
+  "src/index/armed_harness/parse_argument_meter.js": "35a0d9c85f8b48e98128f31c530244625a1e781dbfbbe0abfb5262092455d772",
+  "src/index/armed_harness/payable_address.js": "79c0b724fbbcfc691c8a12a11610d3733bd06f1e56d2dde1151ab301c36bd713",
+  "src/index/armed_harness/per_element_meter.js": "965fa7829bcaf326d77b537643e53f9e9b809e9eb9fad31c7edea46004475851",
+  "src/index/armed_harness/resource_fault_signal.js": "15c5433e6ede38b08e5e4285a57de7200351cfff55d4ef364a42c349e31a9974",
+  "src/index/armed_harness/select.js": "09277d8549a93591bd742b28c57d98d4626a4a9bbb670c22115f35c9a9d54be5",
+  "src/index/armed_harness/string_receiver_meter.js": "a636df88f8bd9fce96e23687165343c391f84dc24258f8fab2b998dab78ad1e7",
+  "src/index/armed_harness/tonumber_size_meter.js": "cbe45276cef2f23706ab58125dcafa1f0ec3f5ec75b21c987bce34698d5e30cb",
+  "src/index/armed_harness/tostring_size_meter.js": "bbee20d6f5a02ce682606dc3f77f7a5795f3e9f35d659ba65d3bb17996dcac43",
+  "src/index/armed_harness/transaction_payment.js": "bce2b466da9fc7671dde3f76ea7b5093e30bf04c2816e9c025fe33b7fbb973e8",
+  "src/isolate.js": "b77a93517c69473da092aa2d2df0b8c86ef94f8722e3ee094c4a38856f673c32",
+  "src/metering.js": "df68bdfd6c826f690e093a164c83de224bee7f5815888b6af57cbde8446321c8",
+  "src/metering/allocation_costs.js": "7db227c50da534769d4c04db5bce5d1e636877cd5ee6c534c01834729bc792a5",
+  "src/metering/allocation_syntax.js": "d16adae344f9ec6a312755301ae4a123aa70cea9b36105455b86bc4b291bb389",
+  "src/metering/allocator_transform.js": "8b05f990e99da38629c6de9a6e2fb0b2908f676f38659744f7bb352e1051bac8",
+  "src/metering/ast_builders.js": "d79de3e3690b89455f7a46f59174837d18c7479dc2e5d0280b42d22fdec847b1",
+  "src/metering/frame_weight.js": "9190198cf5f88a0f4e683cf3d2919b6c78987cd61ff80d0945405fc5eaedc661",
+  "src/metering/function_source.js": "c68b8c6b6437f11b6179c973a66ab180562ad3e481178af9bf20ad0bf074feb5",
+  "src/metering/native_stack_catch.js": "cb3456dda04b4369ea5633e0dc0070d373e194577ad664d7ecc3ca89377b64de",
+  "src/metering/reserved_identifiers.js": "40a7b44229a4e2165f457c7b4c55c054e7a8587684103eac46dda399476d6748",
+  "src/metering/static_allocation_transform.js": "1092f8f17a94d3edf74477d4683c5d974b538577b9b92fedcdc40a4bcf3f3ffc",
+  "src/metering/static_allocation_writes.js": "6a8f3b414005058740a70754499264b8068ece27ffd9beddfb72588c0ad179d0",
+  "src/metering/tonumber_transform.js": "907ba1563cb480f2f3b94831e15aef98f6384b353e26698245e6b6b1e6ec9a9e",
+  "src/metering/visitor_instrumentation.js": "57670ce314fd6db6f98ee6a0fca7a51695b526d738ccf3f7f0df54e1804399fd"
+ },
+ "syntax": {
+  "Program": {
+   "bytes_per_gas": 9.16,
+   "row": "node Program baseline push [no-opt]",
+   "live_per_gas": -0.04,
+   "live_bytes": 1478492,
+   "live_row": "node Program baseline push [live]"
+  },
+  "CallExpression": {
+   "bytes_per_gas": 198.96,
+   "row": "dense CallExpression call with args [no-opt]",
+   "live_per_gas": 3.01,
+   "live_bytes": 4529848,
+   "live_row": "syntax arguments iterator [live]"
+  },
+  "SequenceExpression": {
+   "bytes_per_gas": 6.09,
+   "row": "dense SequenceExpression seq [no-opt]",
+   "live_per_gas": 0.5,
+   "live_bytes": 2023752,
+   "live_row": "node SequenceExpression sequences [live]"
+  },
+  "AssignmentExpression": {
+   "bytes_per_gas": 8.14,
+   "row": "node AssignmentExpression destructuring assignment [no-opt]",
+   "live_per_gas": 0.94,
+   "live_bytes": 2464154,
+   "live_row": "node AssignmentExpression named store [live]"
+  },
+  "TemplateLiteral": {
+   "bytes_per_gas": 6.13,
+   "row": "dense TemplateLiteral short [no-opt]",
+   "live_per_gas": 1.51,
+   "live_bytes": 3030385,
+   "live_row": "syntax template [live]"
+  },
+  "TemplateElement": {
+   "bytes_per_gas": 4.99,
+   "row": "node TemplateElement many quasis [no-opt]",
+   "live_per_gas": 2.12,
+   "live_bytes": 3638559,
+   "live_row": "node TemplateElement many quasis [live]"
+  },
+  "ExpressionStatement": {
+   "bytes_per_gas": 9.17,
+   "row": "node ExpressionStatement bare reads [no-opt]",
+   "live_per_gas": -0.03,
+   "live_bytes": 1488978,
+   "live_row": "node ExpressionStatement bare reads [live no-opt]"
+  },
+  "BlockStatement": {
+   "bytes_per_gas": 6.12,
+   "row": "dense BlockStatement let block [no-opt]",
+   "live_per_gas": 0.3,
+   "live_bytes": 1824522,
+   "live_row": "node BlockStatement nested blocks with let [live no-opt]"
+  },
+  "ChainExpression": {
+   "bytes_per_gas": 14.61,
+   "row": "node ChainExpression optional calls [no-opt]",
+   "live_per_gas": 1.23,
+   "live_bytes": 2747269,
+   "live_row": "node ChainExpression optional calls [live]"
+  },
+  "CatchClause": {
+   "bytes_per_gas": 11.33,
+   "row": "syntax error kept by finally [no-opt]",
+   "live_per_gas": 1.6,
+   "live_bytes": 3124756,
+   "live_row": "syntax caught error naming a long key [live]"
+  },
+  "EmptyStatement": {
+   "bytes_per_gas": 9.17,
+   "row": "node EmptyStatement empty statements [no-opt]",
+   "live_per_gas": -0.02,
+   "live_bytes": 1499464,
+   "live_row": "node EmptyStatement empty statements [live]"
+  },
+  "ObjectPattern": {
+   "bytes_per_gas": 9.23,
+   "row": "node ObjectPattern object rest",
+   "live_per_gas": 0.29,
+   "live_bytes": 1814036,
+   "live_row": "node ObjectPattern object rest [live]"
+  },
+  "ReturnStatement": {
+   "bytes_per_gas": 7.49,
+   "row": "node ReturnStatement return of a literal [no-opt]",
+   "live_per_gas": 0.8,
+   "live_bytes": 2317353,
+   "live_row": "node ReturnStatement return of a literal [live]"
+  },
+  "ArrayPattern": {
+   "bytes_per_gas": 40.71,
+   "row": "node ArrayPattern array pattern of a string [no-opt]",
+   "live_per_gas": 1.97,
+   "live_bytes": 3491758,
+   "live_row": "node ArrayPattern array pattern of a string [live no-opt]"
+  },
+  "LabeledStatement": {
+   "bytes_per_gas": 8.07,
+   "row": "node LabeledStatement labelled block [no-opt]",
+   "live_per_gas": 0.6,
+   "live_bytes": 2118124,
+   "live_row": "node LabeledStatement labelled block [live]"
+  },
+  "NewExpression": {
+   "bytes_per_gas": 7.54,
+   "row": "syntax instance [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "syntax derived array [live]"
+  },
+  "BreakStatement": {
+   "bytes_per_gas": 8.8,
+   "row": "node BreakStatement break out of loop [no-opt]",
+   "live_per_gas": 0.71,
+   "live_bytes": 2233467,
+   "live_row": "node BreakStatement break out of loop [live no-opt]"
+  },
+  "ClassExpression": {
+   "bytes_per_gas": 7.55,
+   "row": "syntax class instance [no-opt]",
+   "live_per_gas": 2.34,
+   "live_bytes": 3858760,
+   "live_row": "syntax empty class [live no-opt]"
+  },
+  "ContinueStatement": {
+   "bytes_per_gas": 7.79,
+   "row": "node ContinueStatement continue [no-opt]",
+   "live_per_gas": 0.8,
+   "live_bytes": 2317353,
+   "live_row": "node ContinueStatement continue [live no-opt]"
+  },
+  "IfStatement": {
+   "bytes_per_gas": 74.92,
+   "row": "dense IfStatement if [no-opt]",
+   "live_per_gas": 0.44,
+   "live_bytes": 1960837,
+   "live_row": "dense IfStatement if [live]"
+  },
+  "AssignmentPattern": {
+   "bytes_per_gas": 8.58,
+   "row": "node AssignmentPattern default params [no-opt]",
+   "live_per_gas": 0.81,
+   "live_bytes": 2327839,
+   "live_row": "node AssignmentPattern default values [live no-opt]"
+  },
+  "UnaryExpression": {
+   "bytes_per_gas": 13.5,
+   "row": "dense UnaryExpression -x [no-opt]",
+   "live_per_gas": 2.86,
+   "live_bytes": 4383048,
+   "live_row": "syntax delete from a literal [live]"
+  },
+  "SwitchStatement": {
+   "bytes_per_gas": 8,
+   "row": "node SwitchStatement cases [no-opt]",
+   "live_per_gas": 0.28,
+   "live_bytes": 1803551,
+   "live_row": "node SwitchStatement cases [live]"
+  },
+  "UpdateExpression": {
+   "bytes_per_gas": 7.74,
+   "row": "node UpdateExpression double update [no-opt]",
+   "live_per_gas": 0.7,
+   "live_bytes": 2222981,
+   "live_row": "dense UpdateExpression prefix -- [live]"
+  },
+  "SpreadElement": {
+   "bytes_per_gas": 39.19,
+   "row": "node SpreadElement spread string [no-opt]",
+   "live_per_gas": 2.93,
+   "live_bytes": 4445962,
+   "live_row": "syntax delete from a spread copy [live]"
+  },
+  "SwitchCase": {
+   "bytes_per_gas": 8.72,
+   "row": "node SwitchCase string cases [no-opt]",
+   "live_per_gas": 0.6,
+   "live_bytes": 2118124,
+   "live_row": "node SwitchCase string cases [live no-opt]"
+  },
+  "ObjectExpression": {
+   "bytes_per_gas": 5.73,
+   "row": "syntax object literal with a prototype [no-opt]",
+   "live_per_gas": 2.87,
+   "live_bytes": 4393533,
+   "live_row": "syntax wide literal as a prototype [live]"
+  },
+  "ThrowStatement": {
+   "bytes_per_gas": 7.95,
+   "row": "node ThrowStatement throw an object [no-opt]",
+   "live_per_gas": 0.82,
+   "live_bytes": 2338324,
+   "live_row": "node ThrowStatement throw an object [live no-opt]"
+  },
+  "MemberExpression": {
+   "bytes_per_gas": 61.27,
+   "row": "syntax primitive receiver [no-opt]",
+   "live_per_gas": 3.24,
+   "live_bytes": 4760535,
+   "live_row": "syntax primitive receiver [live no-opt]"
+  },
+  "FunctionExpression": {
+   "bytes_per_gas": 7.49,
+   "row": "syntax captured scope [no-opt]",
+   "live_per_gas": 1.54,
+   "live_bytes": 3061842,
+   "live_row": "syntax name read off a bound function [live]"
+  },
+  "RestElement": {
+   "bytes_per_gas": 37.24,
+   "row": "syntax array rest [no-opt]",
+   "live_per_gas": 0.83,
+   "live_bytes": 2348810,
+   "live_row": "node RestElement array rest of a big array [live]"
+  },
+  "TryStatement": {
+   "bytes_per_gas": 9.71,
+   "row": "node TryStatement try finally [no-opt]",
+   "live_per_gas": 0.69,
+   "live_bytes": 2212495,
+   "live_row": "node TryStatement try finally [live no-opt]"
+  },
+  "LogicalExpression": {
+   "bytes_per_gas": 6.1,
+   "row": "dense LogicalExpression && [no-opt]",
+   "live_per_gas": 1.04,
+   "live_bytes": 2558525,
+   "live_row": "node LogicalExpression default objects [live no-opt]"
+  },
+  "ForOfStatement": {
+   "bytes_per_gas": 17.19,
+   "row": "node ForOfStatement string chars [no-opt]",
+   "live_per_gas": 0.94,
+   "live_bytes": 2464154,
+   "live_row": "syntax for of entries [live no-opt]"
+  },
+  "WhileStatement": {
+   "bytes_per_gas": 6.56,
+   "row": "node WhileStatement while [no-opt]",
+   "live_per_gas": 0.73,
+   "live_bytes": 2254438,
+   "live_row": "dense WhileStatement inner while [live]"
+  },
+  "DoWhileStatement": {
+   "bytes_per_gas": 7.09,
+   "row": "node DoWhileStatement do while [no-opt]",
+   "live_per_gas": 0.12,
+   "live_bytes": 1635779,
+   "live_row": "node DoWhileStatement do while [live]"
+  },
+  "ForInStatement": {
+   "bytes_per_gas": 12.99,
+   "row": "node ForInStatement index keys of an array [no-opt]",
+   "live_per_gas": 1.17,
+   "live_bytes": 2694840,
+   "live_row": "syntax for in keys [live]"
+  },
+  "ForStatement": {
+   "bytes_per_gas": 7.06,
+   "row": "node ForStatement let per iteration captured [no-opt]",
+   "live_per_gas": 0.86,
+   "live_bytes": 2380268,
+   "live_row": "node ForStatement many let bindings captured [live]"
+  },
+  "BinaryExpression": {
+   "bytes_per_gas": 7.01,
+   "row": "dense BinaryExpression string + [no-opt]",
+   "live_per_gas": 1.87,
+   "live_bytes": 3386900,
+   "live_row": "syntax concat used as a key [live]"
+  },
+  "ConditionalExpression": {
+   "bytes_per_gas": 74.91,
+   "row": "dense ConditionalExpression ?: [no-opt]",
+   "live_per_gas": 0.45,
+   "live_bytes": 1971323,
+   "live_row": "dense ConditionalExpression ?: [live]"
+  },
+  "FunctionDeclaration": {
+   "bytes_per_gas": 7.05,
+   "row": "node FunctionDeclaration declared in a block [no-opt]",
+   "live_per_gas": 1.2,
+   "live_bytes": 2715812,
+   "live_row": "node FunctionDeclaration many declared in a block [live no-opt]"
+  },
+  "ArrowFunctionExpression": {
+   "bytes_per_gas": 16.63,
+   "row": "dense ArrowFunctionExpression immediate [no-opt]",
+   "live_per_gas": 1.26,
+   "live_bytes": 2778726,
+   "live_row": "node ArrowFunctionExpression arrows [live no-opt]"
+  },
+  "VariableDeclaration": {
+   "bytes_per_gas": 7.14,
+   "row": "node VariableDeclaration let and const [no-opt]",
+   "live_per_gas": 0.24,
+   "live_bytes": 1761608,
+   "live_row": "node VariableDeclaration let and const [live no-opt]"
+  },
+  "VariableDeclarator": {
+   "bytes_per_gas": 4.93,
+   "row": "node VariableDeclarator many declarators [no-opt]",
+   "live_per_gas": 0.8,
+   "live_bytes": 2317353,
+   "live_row": "node VariableDeclarator many declarators [live]"
+  },
+  "ClassDeclaration": {
+   "bytes_per_gas": 2.47,
+   "row": "node ClassDeclaration class with many methods",
+   "live_per_gas": 1.39,
+   "live_bytes": 2915041,
+   "live_row": "node ClassDeclaration class with many methods [live]"
+  },
+  "ClassBody": {
+   "bytes_per_gas": 4.19,
+   "row": "node ClassBody empty class bodies [no-opt]",
+   "live_per_gas": 2.32,
+   "live_bytes": 3837788,
+   "live_row": "node ClassBody empty class bodies [live no-opt]"
+  },
+  "MethodDefinition": {
+   "bytes_per_gas": 7.32,
+   "row": "node MethodDefinition computed method names",
+   "live_per_gas": 0.87,
+   "live_bytes": 2390753,
+   "live_row": "node MethodDefinition computed method names [live]"
+  },
+  "Identifier": {
+   "bytes_per_gas": 6.09,
+   "row": "dense Identifier read [no-opt]",
+   "live_per_gas": 1.17,
+   "live_bytes": 2694840,
+   "live_row": "node Identifier global reads [live no-opt]"
+  },
+  "Literal": {
+   "bytes_per_gas": 6.09,
+   "row": "dense Literal number [no-opt]",
+   "live_per_gas": 1.16,
+   "live_bytes": 2684355,
+   "live_row": "node Literal double literals [live no-opt]"
+  },
+  "ThisExpression": {
+   "bytes_per_gas": 10.69,
+   "row": "node ThisExpression this in a method [no-opt]",
+   "live_per_gas": 0.63,
+   "live_bytes": 2149581,
+   "live_row": "node ThisExpression this in a method [live no-opt]"
+  },
+  "Super": {
+   "bytes_per_gas": 11.8,
+   "row": "node Super super method call [no-opt]",
+   "live_per_gas": 0.81,
+   "live_bytes": 2327839,
+   "live_row": "node Super super method call [live no-opt]"
+  },
+  "ArrayExpression": {
+   "bytes_per_gas": 4.21,
+   "row": "node ArrayExpression long array literal of objects [no-opt]",
+   "live_per_gas": 1.03,
+   "live_bytes": 2548040,
+   "live_row": "node ArrayExpression long array literal of objects [live]"
+  },
+  "Property": {
+   "bytes_per_gas": 5.67,
+   "row": "node Property shorthand and methods [no-opt]",
+   "live_per_gas": 1.64,
+   "live_bytes": 3156214,
+   "live_row": "node Property shorthand and methods [live no-opt]"
+  },
+  "TaggedTemplateExpression": {
+   "bytes_per_gas": 16.35,
+   "row": "syntax tagged template [no-opt]",
+   "live_per_gas": 1.35,
+   "live_bytes": 2873098,
+   "live_row": "syntax tagged template [live]"
+  }
+ },
+ "builtins": {
+  "globalThis.__setconcat": {
+   "bytes_per_gas": 2.13,
+   "row": "globalThis.__setconcat direct small x1 [no-opt]",
+   "live_per_gas": 0.67,
+   "live_bytes": 2191524,
+   "live_row": "globalThis.__setconcat direct small x1 [live]"
+  },
+  "set Iterator.prototype.constructor": {
+   "bytes_per_gas": 10.45,
+   "row": "set Iterator.prototype.constructor bind large x1 [no-opt]",
+   "live_per_gas": 0.86,
+   "live_bytes": 2380268,
+   "live_row": "set Iterator.prototype.constructor bind small x60 [live no-opt]"
+  },
+  "globalThis.String": {
+   "bytes_per_gas": 7.59,
+   "row": "globalThis.String direct small x1 [no-opt]",
+   "live_per_gas": 1.08,
+   "live_bytes": 2600468,
+   "live_row": "globalThis.String direct small x60 [live no-opt]"
+  },
+  "get error.stack": {
+   "bytes_per_gas": 6.09,
+   "row": "get error.stack direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get error.stack direct small x60 [live no-opt]"
+  },
+  "globalThis.SyntaxError": {
+   "bytes_per_gas": 8.81,
+   "row": "globalThis.SyntaxError direct large x1 [no-opt]",
+   "live_per_gas": 1.06,
+   "live_bytes": 2579497,
+   "live_row": "globalThis.SyntaxError direct small x4 [live]"
+  },
+  "set error.stack": {
+   "bytes_per_gas": 3.29,
+   "row": "set error.stack direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.4,
+   "live_bytes": 1918894,
+   "live_row": "set error.stack direct small x60 [live no-opt]"
+  },
+  "globalThis.ArrayBuffer": {
+   "bytes_per_gas": 18.53,
+   "row": "globalThis.ArrayBuffer direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.37,
+   "live_bytes": 2894070,
+   "live_row": "globalThis.ArrayBuffer direct small x60 [live no-opt]"
+  },
+  "globalThis.__setconcatL": {
+   "bytes_per_gas": 2.02,
+   "row": "globalThis.__setconcatL direct small x1",
+   "live_per_gas": 0.24,
+   "live_bytes": 1761608,
+   "live_row": "globalThis.__setconcatL direct large x1 [live]"
+  },
+  "globalThis.TypeError": {
+   "bytes_per_gas": 8.81,
+   "row": "globalThis.TypeError direct large x1 [no-opt]",
+   "live_per_gas": 1.04,
+   "live_bytes": 2558525,
+   "live_row": "globalThis.TypeError direct small x4 [live]"
+  },
+  "globalThis.Map": {
+   "bytes_per_gas": 25.8,
+   "row": "globalThis.Map direct large x4 [no-opt]",
+   "live_per_gas": 3.03,
+   "live_bytes": 4550820,
+   "live_row": "globalThis.Map direct small x60 [live no-opt]"
+  },
+  "ArrayIterator.prototype.next": {
+   "bytes_per_gas": 30.3,
+   "row": "ArrayIterator.prototype.next call small x60 dropped [no-opt]",
+   "live_per_gas": 3.22,
+   "live_bytes": 4739564,
+   "live_row": "ArrayIterator.prototype.next direct small x60 [live]"
+  },
+  "globalThis.__tmpltag": {
+   "bytes_per_gas": 19.49,
+   "row": "globalThis.__tmpltag direct large x4 [no-opt]",
+   "live_per_gas": 1.41,
+   "live_bytes": 2925527,
+   "live_row": "globalThis.__tmpltag direct small x60 [live]"
+  },
+  "globalThis.Array": {
+   "bytes_per_gas": 18,
+   "row": "globalThis.Array direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.92,
+   "live_bytes": 3439329,
+   "live_row": "globalThis.Array direct small x60 [live]"
+  },
+  "set Iterator.prototype[Symbol.toStringTag]": {
+   "bytes_per_gas": 10.46,
+   "row": "set Iterator.prototype[Symbol.toStringTag] bind large x1 [no-opt]",
+   "live_per_gas": 0.86,
+   "live_bytes": 2380268,
+   "live_row": "set Iterator.prototype[Symbol.toStringTag] bind small x60 [live no-opt]"
+  },
+  "globalThis.URIError": {
+   "bytes_per_gas": 8.81,
+   "row": "globalThis.URIError direct large x1 [no-opt]",
+   "live_per_gas": 1.04,
+   "live_bytes": 2558525,
+   "live_row": "globalThis.URIError direct small x4 [live]"
+  },
+  "globalThis.__tmpltagm": {
+   "bytes_per_gas": 19.49,
+   "row": "globalThis.__tmpltagm direct large x1 [no-opt]",
+   "live_per_gas": 1.13,
+   "live_bytes": 2652897,
+   "live_row": "globalThis.__tmpltagm direct small x60 [live]"
+  },
+  "globalThis.__tmpl": {
+   "bytes_per_gas": 7.3,
+   "row": "globalThis.__tmpl direct small x1 [no-opt]",
+   "live_per_gas": 0.6,
+   "live_bytes": 2118124,
+   "live_row": "globalThis.__tmpl direct small x60 [live no-opt]"
+  },
+  "globalThis.Uint8Array": {
+   "bytes_per_gas": 19.97,
+   "row": "globalThis.Uint8Array direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.81,
+   "live_bytes": 4330619,
+   "live_row": "globalThis.Uint8Array direct small x60 [live no-opt]"
+  },
+  "globalThis.Set": {
+   "bytes_per_gas": 32.5,
+   "row": "globalThis.Set direct large x4 [no-opt]",
+   "live_per_gas": 2.19,
+   "live_bytes": 3711959,
+   "live_row": "globalThis.Set apply small x60 [live]"
+  },
+  "globalThis.__arrspread": {
+   "bytes_per_gas": 38.86,
+   "row": "globalThis.__arrspread direct large x4 [no-opt]",
+   "live_per_gas": 3.42,
+   "live_bytes": 4938793,
+   "live_row": "globalThis.__arrspread direct small x60 [live no-opt]"
+  },
+  "globalThis.decodeURI": {
+   "bytes_per_gas": 82.7,
+   "row": "globalThis.decodeURI direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.1,
+   "live_bytes": 3617587,
+   "live_row": "globalThis.decodeURI apply small x60 [live no-opt]"
+  },
+  "Iterator.prototype.map": {
+   "bytes_per_gas": 31.49,
+   "row": "Iterator.prototype.map direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.76,
+   "live_bytes": 4278190,
+   "live_row": "Iterator.prototype.map direct small x60 [live no-opt]"
+  },
+  "StringIterator.prototype.next": {
+   "bytes_per_gas": 47.81,
+   "row": "StringIterator.prototype.next direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.71,
+   "live_bytes": 4225761,
+   "live_row": "StringIterator.prototype.next apply small x60 [live no-opt]"
+  },
+  "globalThis.Int8Array": {
+   "bytes_per_gas": 19.97,
+   "row": "globalThis.Int8Array direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.81,
+   "live_bytes": 4330619,
+   "live_row": "globalThis.Int8Array direct small x60 [live no-opt]"
+  },
+  "globalThis.__objspread": {
+   "bytes_per_gas": 17.26,
+   "row": "globalThis.__objspread direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.43,
+   "live_bytes": 2946499,
+   "live_row": "globalThis.__objspread direct small x60 [live]"
+  },
+  "Function.prototype": {
+   "bytes_per_gas": 74.9,
+   "row": "Function.prototype direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.08,
+   "live_bytes": 2600468,
+   "live_row": "Function.prototype direct small x60 [live]"
+  },
+  "globalThis.WeakMap": {
+   "bytes_per_gas": 19.24,
+   "row": "globalThis.WeakMap direct large x4 [no-opt]",
+   "live_per_gas": 1.8,
+   "live_bytes": 3323986,
+   "live_row": "globalThis.WeakMap apply small x60 [live]"
+  },
+  "TypedArray": {
+   "bytes_per_gas": 8.07,
+   "row": "TypedArray direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.83,
+   "live_bytes": 2348810,
+   "live_row": "TypedArray direct small x60 [live no-opt]"
+  },
+  "globalThis.Number": {
+   "bytes_per_gas": 5.7,
+   "row": "globalThis.Number direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.57,
+   "live_bytes": 2086666,
+   "live_row": "globalThis.Number direct small x60 [live no-opt]"
+  },
+  "globalThis.Boolean": {
+   "bytes_per_gas": 9.98,
+   "row": "globalThis.Boolean direct large x1 [no-opt]",
+   "live_per_gas": 0.73,
+   "live_bytes": 2254438,
+   "live_row": "globalThis.Boolean direct small x60 [live]"
+  },
+  "Iterator.prototype.filter": {
+   "bytes_per_gas": 31.49,
+   "row": "Iterator.prototype.filter direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.76,
+   "live_bytes": 4278190,
+   "live_row": "Iterator.prototype.filter direct small x60 [live no-opt]"
+  },
+  "globalThis.DataView": {
+   "bytes_per_gas": 4.35,
+   "row": "globalThis.DataView direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.2,
+   "live_bytes": 2715812,
+   "live_row": "globalThis.DataView direct small x60 [live]"
+  },
+  "globalThis.Iterator": {
+   "bytes_per_gas": 8.62,
+   "row": "globalThis.Iterator direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.38,
+   "live_bytes": 1897923,
+   "live_row": "globalThis.Iterator direct small x60 [live]"
+  },
+  "globalThis.__objspreadmeter": {
+   "bytes_per_gas": 124.18,
+   "row": "globalThis.__objspreadmeter direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.23,
+   "live_bytes": 2747269,
+   "live_row": "globalThis.__objspreadmeter direct small x60 [live no-opt]"
+  },
+  "globalThis.decodeURIComponent": {
+   "bytes_per_gas": 82.71,
+   "row": "globalThis.decodeURIComponent direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.1,
+   "live_bytes": 3617587,
+   "live_row": "globalThis.decodeURIComponent apply small x60 [live no-opt]"
+  },
+  "globalThis.Uint16Array": {
+   "bytes_per_gas": 22.14,
+   "row": "globalThis.Uint16Array direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.69,
+   "live_bytes": 4215276,
+   "live_row": "globalThis.Uint16Array direct small x60 [live no-opt]"
+  },
+  "globalThis.parseFloat": {
+   "bytes_per_gas": 12.96,
+   "row": "globalThis.parseFloat direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.28,
+   "live_bytes": 1803551,
+   "live_row": "globalThis.parseFloat direct large x1 [live]"
+  },
+  "globalThis.parseInt": {
+   "bytes_per_gas": 12.81,
+   "row": "globalThis.parseInt direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.71,
+   "live_bytes": 2233467,
+   "live_row": "globalThis.parseInt direct small x60 [live no-opt]"
+  },
+  "globalThis.__gas": {
+   "bytes_per_gas": 44.5,
+   "row": "globalThis.__gas direct small x60 dropped [no-opt]",
+   "live_per_gas": 4.07,
+   "live_bytes": 5588910,
+   "live_row": "globalThis.__gas direct small x60 [live]"
+  },
+  "globalThis.__depth_enter": {
+   "bytes_per_gas": 0.18,
+   "row": "globalThis.__depth_enter direct small x60",
+   "live_per_gas": 0.18,
+   "live_bytes": 1698693,
+   "live_row": "globalThis.__depth_enter direct small x60 [live]"
+  },
+  "globalThis.isFinite": {
+   "bytes_per_gas": 77.44,
+   "row": "globalThis.isFinite direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.42,
+   "live_bytes": 1939866,
+   "live_row": "globalThis.isFinite direct small x60 [live no-opt]"
+  },
+  "globalThis.WeakSet": {
+   "bytes_per_gas": 19.25,
+   "row": "globalThis.WeakSet direct large x4 [no-opt]",
+   "live_per_gas": 1.8,
+   "live_bytes": 3323986,
+   "live_row": "globalThis.WeakSet direct small x60 [live]"
+  },
+  "globalThis.__depth_exit": {
+   "bytes_per_gas": 127.99,
+   "row": "globalThis.__depth_exit direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.07,
+   "live_bytes": 2589983,
+   "live_row": "globalThis.__depth_exit direct small x60 [live]"
+  },
+  "Iterator.prototype.take": {
+   "bytes_per_gas": 29.34,
+   "row": "Iterator.prototype.take direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.68,
+   "live_bytes": 3198157,
+   "live_row": "Iterator.prototype.take direct small x60 [live no-opt]"
+  },
+  "globalThis.isNaN": {
+   "bytes_per_gas": 77.44,
+   "row": "globalThis.isNaN direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.42,
+   "live_bytes": 1939866,
+   "live_row": "globalThis.isNaN direct small x60 [live no-opt]"
+  },
+  "MapIterator.prototype.next": {
+   "bytes_per_gas": 26.22,
+   "row": "MapIterator.prototype.next bind small x60 [no-opt]",
+   "live_per_gas": 2.66,
+   "live_bytes": 4183818,
+   "live_row": "MapIterator.prototype.next bind small x60 [live no-opt]"
+  },
+  "get Function.prototype.arguments": {
+   "bytes_per_gas": 83.6,
+   "row": "get Function.prototype.arguments direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.2,
+   "live_bytes": 2715812,
+   "live_row": "get Function.prototype.arguments direct small x60 [live]"
+  },
+  "globalThis.Int16Array": {
+   "bytes_per_gas": 22.14,
+   "row": "globalThis.Int16Array direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.68,
+   "live_bytes": 4204790,
+   "live_row": "globalThis.Int16Array direct small x60 [live no-opt]"
+  },
+  "Function.prototype.apply": {
+   "bytes_per_gas": 10.27,
+   "row": "Function.prototype.apply direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.24,
+   "live_bytes": 3764388,
+   "live_row": "Function.prototype.apply direct small x60 [live no-opt]"
+  },
+  "globalThis.Symbol": {
+   "bytes_per_gas": 48.54,
+   "row": "globalThis.Symbol direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.9,
+   "live_bytes": 3418358,
+   "live_row": "globalThis.Symbol direct small x60 [live]"
+  },
+  "Function.prototype.call": {
+   "bytes_per_gas": 14.06,
+   "row": "Function.prototype.call direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.15,
+   "live_bytes": 3670016,
+   "live_row": "Function.prototype.call direct small x60 [live no-opt]"
+  },
+  "globalThis.unescape": {
+   "bytes_per_gas": 109.74,
+   "row": "globalThis.unescape direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.16,
+   "live_bytes": 3680502,
+   "live_row": "globalThis.unescape direct small x60 [live no-opt]"
+  },
+  "Function.prototype[Symbol.hasInstance]": {
+   "bytes_per_gas": 74.93,
+   "row": "Function.prototype[Symbol.hasInstance] direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.98,
+   "live_bytes": 2495611,
+   "live_row": "Function.prototype[Symbol.hasInstance] direct small x60 [live no-opt]"
+  },
+  "globalThis.Error": {
+   "bytes_per_gas": 8.81,
+   "row": "globalThis.Error direct large x1 [no-opt]",
+   "live_per_gas": 1.06,
+   "live_bytes": 2579497,
+   "live_row": "globalThis.Error direct small x4 [live]"
+  },
+  "arguments.callee": {
+   "bytes_per_gas": 10.39,
+   "row": "arguments.callee direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.87,
+   "live_bytes": 3386900,
+   "live_row": "arguments.callee direct small x60 [live no-opt]"
+  },
+  "Function.prototype.bind": {
+   "bytes_per_gas": 9.95,
+   "row": "Function.prototype.bind call small x60 dropped [no-opt]",
+   "live_per_gas": 2.6,
+   "live_bytes": 4120904,
+   "live_row": "Function.prototype.bind call small x60 [live]"
+  },
+  "Iterator.prototype.drop": {
+   "bytes_per_gas": 35.48,
+   "row": "Iterator.prototype.drop call small x60 dropped [no-opt]",
+   "live_per_gas": 1.42,
+   "live_bytes": 2936013,
+   "live_row": "Iterator.prototype.drop direct small x60 [live]"
+  },
+  "globalThis.Uint32Array": {
+   "bytes_per_gas": 21.63,
+   "row": "globalThis.Uint32Array direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.67,
+   "live_bytes": 4194304,
+   "live_row": "globalThis.Uint32Array call small x60 [live]"
+  },
+  "globalThis.AggregateError": {
+   "bytes_per_gas": 18.56,
+   "row": "globalThis.AggregateError direct large x1 [no-opt]",
+   "live_per_gas": 1.15,
+   "live_bytes": 2673869,
+   "live_row": "globalThis.AggregateError direct small x60 [live]"
+  },
+  "Function.prototype.toString": {
+   "bytes_per_gas": 18.23,
+   "row": "Function.prototype.toString direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.15,
+   "live_bytes": 2673869,
+   "live_row": "Function.prototype.toString direct small x60 [live]"
+  },
+  "SetIterator.prototype.next": {
+   "bytes_per_gas": 26.22,
+   "row": "SetIterator.prototype.next bind small x60 [no-opt]",
+   "live_per_gas": 2.66,
+   "live_bytes": 4183818,
+   "live_row": "SetIterator.prototype.next bind small x60 [live no-opt]"
+  },
+  "globalThis.Object": {
+   "bytes_per_gas": 12.58,
+   "row": "globalThis.Object direct large x4 [no-opt]",
+   "live_per_gas": 0.84,
+   "live_bytes": 2359296,
+   "live_row": "globalThis.Object direct small x4 [live]"
+  },
+  "Iterator.prototype.flatMap": {
+   "bytes_per_gas": 31.79,
+   "row": "Iterator.prototype.flatMap direct small x60 dropped [no-opt]",
+   "live_per_gas": 3.27,
+   "live_bytes": 4791992,
+   "live_row": "Iterator.prototype.flatMap direct small x60 [live no-opt]"
+  },
+  "globalThis.encodeURI": {
+   "bytes_per_gas": 53.11,
+   "row": "globalThis.encodeURI direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.69,
+   "live_bytes": 3208643,
+   "live_row": "globalThis.encodeURI direct small x60 [live]"
+  },
+  "globalThis.Int32Array": {
+   "bytes_per_gas": 21.64,
+   "row": "globalThis.Int32Array direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.66,
+   "live_bytes": 4183818,
+   "live_row": "globalThis.Int32Array direct small x60 [live]"
+  },
+  "globalThis.EvalError": {
+   "bytes_per_gas": 8.81,
+   "row": "globalThis.EvalError direct large x1 [no-opt]",
+   "live_per_gas": 1.04,
+   "live_bytes": 2558525,
+   "live_row": "globalThis.EvalError direct small x4 [live]"
+  },
+  "globalThis.RangeError": {
+   "bytes_per_gas": 8.81,
+   "row": "globalThis.RangeError direct large x1 [no-opt]",
+   "live_per_gas": 1.04,
+   "live_bytes": 2558525,
+   "live_row": "globalThis.RangeError direct small x4 [live]"
+  },
+  "globalThis.Uint8ClampedArray": {
+   "bytes_per_gas": 19.98,
+   "row": "globalThis.Uint8ClampedArray direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.82,
+   "live_bytes": 4341105,
+   "live_row": "globalThis.Uint8ClampedArray direct small x60 [live no-opt]"
+  },
+  "Iterator.prototype.toArray": {
+   "bytes_per_gas": 35.86,
+   "row": "Iterator.prototype.toArray direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.42,
+   "live_bytes": 2936013,
+   "live_row": "Iterator.prototype.toArray direct large x1 [live]"
+  },
+  "arguments[Symbol.iterator]": {
+   "bytes_per_gas": 48.51,
+   "row": "arguments[Symbol.iterator] call small x60 dropped [no-opt]",
+   "live_per_gas": 3.03,
+   "live_bytes": 4550820,
+   "live_row": "arguments[Symbol.iterator] apply small x60 [live]"
+  },
+  "globalThis.encodeURIComponent": {
+   "bytes_per_gas": 53.11,
+   "row": "globalThis.encodeURIComponent direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.68,
+   "live_bytes": 3198157,
+   "live_row": "globalThis.encodeURIComponent direct small x60 [live]"
+  },
+  "IteratorHelper.prototype.next": {
+   "bytes_per_gas": 72.81,
+   "row": "IteratorHelper.prototype.next direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.68,
+   "live_bytes": 3198157,
+   "live_row": "IteratorHelper.prototype.next call small x60 [live]"
+  },
+  "globalThis.ReferenceError": {
+   "bytes_per_gas": 8.81,
+   "row": "globalThis.ReferenceError direct large x1 [no-opt]",
+   "live_per_gas": 1.05,
+   "live_bytes": 2569011,
+   "live_row": "globalThis.ReferenceError direct small x4 [live]"
+  },
+  "globalThis.escape": {
+   "bytes_per_gas": 61.91,
+   "row": "globalThis.escape direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.82,
+   "live_bytes": 3344957,
+   "live_row": "globalThis.escape direct small x60 [live]"
+  },
+  "globalThis.Iterator.from": {
+   "bytes_per_gas": 21.23,
+   "row": "globalThis.Iterator.from bind small x60 [no-opt]",
+   "live_per_gas": 1.67,
+   "live_bytes": 3187671,
+   "live_row": "globalThis.Iterator.from bind small x60 [live no-opt]"
+  },
+  "IteratorHelper.prototype.return": {
+   "bytes_per_gas": 32.31,
+   "row": "IteratorHelper.prototype.return direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.66,
+   "live_bytes": 4183818,
+   "live_row": "IteratorHelper.prototype.return bind small x60 [live no-opt]"
+  },
+  "globalThis.__concat": {
+   "bytes_per_gas": 8.02,
+   "row": "globalThis.__concat direct small x1 [no-opt]",
+   "live_per_gas": 0.74,
+   "live_bytes": 2264924,
+   "live_row": "globalThis.__concat direct small x4 [live]"
+  },
+  "String.prototype.at": {
+   "bytes_per_gas": 82.5,
+   "row": "String.prototype.at direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.46,
+   "live_bytes": 3984589,
+   "live_row": "String.prototype.at direct small x60 [live]"
+  },
+  "String.prototype.charAt": {
+   "bytes_per_gas": 82.51,
+   "row": "String.prototype.charAt direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.46,
+   "live_bytes": 3984589,
+   "live_row": "String.prototype.charAt direct small x60 [live]"
+  },
+  "WrapForValidIterator.prototype.next": {
+   "bytes_per_gas": 11.09,
+   "row": "WrapForValidIterator.prototype.next direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.94,
+   "live_bytes": 2464154,
+   "live_row": "WrapForValidIterator.prototype.next bind small x60 [live]"
+  },
+  "String.prototype.charCodeAt": {
+   "bytes_per_gas": 74.94,
+   "row": "String.prototype.charCodeAt direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.1,
+   "live_bytes": 2621440,
+   "live_row": "String.prototype.charCodeAt direct small x60 [live]"
+  },
+  "String.prototype.codePointAt": {
+   "bytes_per_gas": 74.94,
+   "row": "String.prototype.codePointAt direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.1,
+   "live_bytes": 2621440,
+   "live_row": "String.prototype.codePointAt direct small x60 [live]"
+  },
+  "WrapForValidIterator.prototype.return": {
+   "bytes_per_gas": 47.81,
+   "row": "WrapForValidIterator.prototype.return direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.69,
+   "live_bytes": 4215276,
+   "live_row": "WrapForValidIterator.prototype.return direct small x60 [live no-opt]"
+  },
+  "String.prototype.endsWith": {
+   "bytes_per_gas": 151.38,
+   "row": "String.prototype.endsWith direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.09,
+   "live_bytes": 2610954,
+   "live_row": "String.prototype.endsWith direct small x60 [live no-opt]"
+  },
+  "String.prototype.includes": {
+   "bytes_per_gas": 151.38,
+   "row": "String.prototype.includes direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.09,
+   "live_bytes": 2610954,
+   "live_row": "String.prototype.includes direct small x60 [live no-opt]"
+  },
+  "get Iterator.prototype.constructor": {
+   "bytes_per_gas": 6.1,
+   "row": "get Iterator.prototype.constructor direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get Iterator.prototype.constructor direct small x60 [live no-opt]"
+  },
+  "get Iterator.prototype[Symbol.toStringTag]": {
+   "bytes_per_gas": 87.33,
+   "row": "get Iterator.prototype[Symbol.toStringTag] direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.84,
+   "live_bytes": 2359296,
+   "live_row": "get Iterator.prototype[Symbol.toStringTag] direct small x60 [live no-opt]"
+  },
+  "Iterator.prototype[Symbol.iterator]": {
+   "bytes_per_gas": 74.94,
+   "row": "Iterator.prototype[Symbol.iterator] direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.96,
+   "live_bytes": 2485125,
+   "live_row": "Iterator.prototype[Symbol.iterator] direct small x60 [live no-opt]"
+  },
+  "Iterator.prototype.reduce": {
+   "bytes_per_gas": 90.9,
+   "row": "Iterator.prototype.reduce direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.74,
+   "live_bytes": 2264924,
+   "live_row": "Iterator.prototype.reduce direct small x60 [live no-opt]"
+  },
+  "Iterator.prototype.forEach": {
+   "bytes_per_gas": 103.04,
+   "row": "Iterator.prototype.forEach direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.41,
+   "live_bytes": 1929380,
+   "live_row": "Iterator.prototype.forEach direct small x60 [live]"
+  },
+  "Iterator.prototype.some": {
+   "bytes_per_gas": 118.09,
+   "row": "Iterator.prototype.some direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.88,
+   "live_bytes": 2401239,
+   "live_row": "Iterator.prototype.some direct small x60 [live]"
+  },
+  "Iterator.prototype.every": {
+   "bytes_per_gas": 103.05,
+   "row": "Iterator.prototype.every direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.39,
+   "live_bytes": 1908408,
+   "live_row": "Iterator.prototype.every direct small x60 [live]"
+  },
+  "Iterator.prototype.find": {
+   "bytes_per_gas": 118.1,
+   "row": "Iterator.prototype.find direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.86,
+   "live_bytes": 2380268,
+   "live_row": "Iterator.prototype.find direct small x60 [live]"
+  },
+  "String.prototype.indexOf": {
+   "bytes_per_gas": 151.39,
+   "row": "String.prototype.indexOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.09,
+   "live_bytes": 2610954,
+   "live_row": "String.prototype.indexOf direct small x60 [live no-opt]"
+  },
+  "String.prototype.isWellFormed": {
+   "bytes_per_gas": 118.96,
+   "row": "String.prototype.isWellFormed direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "String.prototype.isWellFormed direct small x60 [live]"
+  },
+  "String.prototype.bold": {
+   "bytes_per_gas": 25.11,
+   "row": "String.prototype.bold direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.36,
+   "live_bytes": 2883584,
+   "live_row": "String.prototype.bold call small x60 [live]"
+  },
+  "String.prototype.lastIndexOf": {
+   "bytes_per_gas": 151.39,
+   "row": "String.prototype.lastIndexOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.09,
+   "live_bytes": 2610954,
+   "live_row": "String.prototype.lastIndexOf direct small x60 [live no-opt]"
+  },
+  "String.prototype.startsWith": {
+   "bytes_per_gas": 151.38,
+   "row": "String.prototype.startsWith direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.09,
+   "live_bytes": 2610954,
+   "live_row": "String.prototype.startsWith direct small x60 [live no-opt]"
+  },
+  "String.prototype.concat": {
+   "bytes_per_gas": 10.07,
+   "row": "String.prototype.concat call small x60 dropped [no-opt]",
+   "live_per_gas": 0.84,
+   "live_bytes": 2359296,
+   "live_row": "String.prototype.concat apply small x60 [live no-opt]"
+  },
+  "String.prototype.toString": {
+   "bytes_per_gas": 74.93,
+   "row": "String.prototype.toString direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.07,
+   "live_bytes": 2589983,
+   "live_row": "String.prototype.toString direct small x60 [live]"
+  },
+  "String.prototype.fixed": {
+   "bytes_per_gas": 24.39,
+   "row": "String.prototype.fixed direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.27,
+   "live_bytes": 2789212,
+   "live_row": "String.prototype.fixed direct small x60 [live no-opt]"
+  },
+  "String.prototype.replace": {
+   "bytes_per_gas": 12.23,
+   "row": "String.prototype.replace direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.83,
+   "live_bytes": 2348810,
+   "live_row": "String.prototype.replace direct small x4 [live no-opt]"
+  },
+  "String.prototype.valueOf": {
+   "bytes_per_gas": 74.92,
+   "row": "String.prototype.valueOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.08,
+   "live_bytes": 2600468,
+   "live_row": "String.prototype.valueOf direct small x60 [live]"
+  },
+  "String.prototype.anchor": {
+   "bytes_per_gas": 21.49,
+   "row": "String.prototype.anchor direct small x60 dropped [no-opt]",
+   "live_per_gas": 3.24,
+   "live_bytes": 4760535,
+   "live_row": "String.prototype.anchor direct small x60 [live]"
+  },
+  "String.prototype.replaceAll": {
+   "bytes_per_gas": 12.23,
+   "row": "String.prototype.replaceAll direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.83,
+   "live_bytes": 2348810,
+   "live_row": "String.prototype.replaceAll direct small x4 [live no-opt]"
+  },
+  "String.prototype.italics": {
+   "bytes_per_gas": 25.11,
+   "row": "String.prototype.italics direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.35,
+   "live_bytes": 2873098,
+   "live_row": "String.prototype.italics direct small x60 [live]"
+  },
+  "String.prototype.fontcolor": {
+   "bytes_per_gas": 19.78,
+   "row": "String.prototype.fontcolor direct small x60 dropped [no-opt]",
+   "live_per_gas": 3.76,
+   "live_bytes": 5284823,
+   "live_row": "String.prototype.fontcolor apply small x60 [live]"
+  },
+  "String.prototype.trim": {
+   "bytes_per_gas": 118.95,
+   "row": "String.prototype.trim direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "String.prototype.trim bind small x60 [live]"
+  },
+  "globalThis.String.fromCharCode": {
+   "bytes_per_gas": 12.02,
+   "row": "globalThis.String.fromCharCode direct large x4 [no-opt]",
+   "live_per_gas": 1.85,
+   "live_bytes": 3365929,
+   "live_row": "globalThis.String.fromCharCode direct large x4 [live]"
+  },
+  "String.prototype.split": {
+   "bytes_per_gas": 15.53,
+   "row": "String.prototype.split direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.72,
+   "live_bytes": 2243953,
+   "live_row": "String.prototype.split apply small x60 [live]"
+  },
+  "globalThis.Symbol.keyFor": {
+   "bytes_per_gas": 74.95,
+   "row": "globalThis.Symbol.keyFor direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.11,
+   "live_bytes": 2631926,
+   "live_row": "globalThis.Symbol.keyFor direct small x60 [live]"
+  },
+  "String.prototype.small": {
+   "bytes_per_gas": 22,
+   "row": "String.prototype.small direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.85,
+   "live_bytes": 3365929,
+   "live_row": "String.prototype.small direct small x60 [live]"
+  },
+  "globalThis.Number.isFinite": {
+   "bytes_per_gas": 4.61,
+   "row": "globalThis.Number.isFinite direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.73,
+   "live_bytes": 2254438,
+   "live_row": "globalThis.Number.isFinite direct small x60 [live]"
+  },
+  "globalThis.Number.isInteger": {
+   "bytes_per_gas": 4.62,
+   "row": "globalThis.Number.isInteger direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.74,
+   "live_bytes": 2264924,
+   "live_row": "globalThis.Number.isInteger direct small x60 [live]"
+  },
+  "String.prototype.fontsize": {
+   "bytes_per_gas": 20.02,
+   "row": "String.prototype.fontsize direct small x60 dropped [no-opt]",
+   "live_per_gas": 3.59,
+   "live_bytes": 5106565,
+   "live_row": "String.prototype.fontsize direct small x60 [live no-opt]"
+  },
+  "globalThis.Number.isNaN": {
+   "bytes_per_gas": 4.61,
+   "row": "globalThis.Number.isNaN direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.72,
+   "live_bytes": 2243953,
+   "live_row": "globalThis.Number.isNaN direct small x60 [live]"
+  },
+  "globalThis.Number.isSafeInteger": {
+   "bytes_per_gas": 4.62,
+   "row": "globalThis.Number.isSafeInteger direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.73,
+   "live_bytes": 2254438,
+   "live_row": "globalThis.Number.isSafeInteger direct small x60 [live]"
+  },
+  "globalThis.Math.floor": {
+   "bytes_per_gas": 5.07,
+   "row": "globalThis.Math.floor direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.08,
+   "live_bytes": 1604321,
+   "live_row": "globalThis.Math.floor direct small x60 [live]"
+  },
+  "globalThis.String.fromCodePoint": {
+   "bytes_per_gas": 7.22,
+   "row": "globalThis.String.fromCodePoint direct large x1 [no-opt]",
+   "live_per_gas": 1.2,
+   "live_bytes": 2715812,
+   "live_row": "globalThis.String.fromCodePoint call large x1 [live]"
+  },
+  "globalThis.Math.ceil": {
+   "bytes_per_gas": 5.06,
+   "row": "globalThis.Math.ceil direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.09,
+   "live_bytes": 1614807,
+   "live_row": "globalThis.Math.ceil direct small x60 [live]"
+  },
+  "globalThis.Math.round": {
+   "bytes_per_gas": 5.07,
+   "row": "globalThis.Math.round direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.06,
+   "live_bytes": 1583350,
+   "live_row": "globalThis.Math.round direct small x60 [live]"
+  },
+  "globalThis.Math.abs": {
+   "bytes_per_gas": 5.14,
+   "row": "globalThis.Math.abs direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.14,
+   "live_bytes": 1656750,
+   "live_row": "globalThis.Math.abs direct small x60 [live]"
+  },
+  "String.prototype.padEnd": {
+   "bytes_per_gas": 108.02,
+   "row": "String.prototype.padEnd direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.38,
+   "live_bytes": 3900703,
+   "live_row": "String.prototype.padEnd direct small x60 [live]"
+  },
+  "globalThis.Math.min": {
+   "bytes_per_gas": 5.14,
+   "row": "globalThis.Math.min direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.13,
+   "live_bytes": 1646264,
+   "live_row": "globalThis.Math.min direct small x60 [live]"
+  },
+  "String.prototype.trimStart": {
+   "bytes_per_gas": 118.96,
+   "row": "String.prototype.trimStart direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.2,
+   "live_bytes": 2715812,
+   "live_row": "String.prototype.trimStart direct small x60 [live]"
+  },
+  "globalThis.Math.max": {
+   "bytes_per_gas": 5.14,
+   "row": "globalThis.Math.max direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.14,
+   "live_bytes": 1656750,
+   "live_row": "globalThis.Math.max direct small x60 [live]"
+  },
+  "globalThis.Math.sign": {
+   "bytes_per_gas": 5.06,
+   "row": "globalThis.Math.sign direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.02,
+   "live_bytes": 1541407,
+   "live_row": "globalThis.Math.sign direct small x60 [live]"
+  },
+  "String.prototype.strike": {
+   "bytes_per_gas": 21.21,
+   "row": "String.prototype.strike direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.07,
+   "live_bytes": 3586130,
+   "live_row": "String.prototype.strike call small x60 [live no-opt]"
+  },
+  "globalThis.Math.trunc": {
+   "bytes_per_gas": 5.07,
+   "row": "globalThis.Math.trunc direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.06,
+   "live_bytes": 1583350,
+   "live_row": "globalThis.Math.trunc direct small x60 [live]"
+  },
+  "String.prototype.link": {
+   "bytes_per_gas": 21.49,
+   "row": "String.prototype.link direct small x60 dropped [no-opt]",
+   "live_per_gas": 3.25,
+   "live_bytes": 4771021,
+   "live_row": "String.prototype.link call small x60 [live]"
+  },
+  "TypedArray.prototype.keys": {
+   "bytes_per_gas": 48.51,
+   "row": "TypedArray.prototype.keys call small x60 dropped [no-opt]",
+   "live_per_gas": 2.63,
+   "live_bytes": 4152361,
+   "live_row": "TypedArray.prototype.keys call small x60 [live]"
+  },
+  "TypedArray.prototype.values": {
+   "bytes_per_gas": 48.52,
+   "row": "TypedArray.prototype.values call small x60 dropped [no-opt]",
+   "live_per_gas": 2.62,
+   "live_bytes": 4141875,
+   "live_row": "TypedArray.prototype.values apply small x60 [live]"
+  },
+  "Symbol.prototype.toString": {
+   "bytes_per_gas": 46.53,
+   "row": "Symbol.prototype.toString direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.63,
+   "live_bytes": 3145728,
+   "live_row": "Symbol.prototype.toString direct small x60 [live]"
+  },
+  "TypedArray.prototype.with": {
+   "bytes_per_gas": 14.32,
+   "row": "TypedArray.prototype.with direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.78,
+   "live_bytes": 3303014,
+   "live_row": "TypedArray.prototype.with bind small x60 [live]"
+  },
+  "globalThis.String.raw": {
+   "bytes_per_gas": 6.87,
+   "row": "globalThis.String.raw direct small x1 [no-opt]",
+   "live_per_gas": 0.82,
+   "live_bytes": 2338324,
+   "live_row": "globalThis.String.raw direct small x1 [live]"
+  },
+  "String.prototype.sub": {
+   "bytes_per_gas": 23.32,
+   "row": "String.prototype.sub call small x60 dropped [no-opt]",
+   "live_per_gas": 1.5,
+   "live_bytes": 3019899,
+   "live_row": "String.prototype.sub call small x60 [live]"
+  },
+  "String.prototype.big": {
+   "bytes_per_gas": 23.32,
+   "row": "String.prototype.big direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.47,
+   "live_bytes": 2988442,
+   "live_row": "String.prototype.big direct small x60 [live]"
+  },
+  "Number.prototype.toExponential": {
+   "bytes_per_gas": 11.22,
+   "row": "Number.prototype.toExponential bind small x60 [no-opt]",
+   "live_per_gas": 1.23,
+   "live_bytes": 2747269,
+   "live_row": "Number.prototype.toExponential bind small x60 [live]"
+  },
+  "TypedArray.prototype.subarray": {
+   "bytes_per_gas": 24.94,
+   "row": "TypedArray.prototype.subarray direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.84,
+   "live_bytes": 2359296,
+   "live_row": "TypedArray.prototype.subarray direct small x4 [live]"
+  },
+  "String.prototype.padStart": {
+   "bytes_per_gas": 108.03,
+   "row": "String.prototype.padStart direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.36,
+   "live_bytes": 3879731,
+   "live_row": "String.prototype.padStart direct small x60 [live]"
+  },
+  "String.prototype.trimLeft": {
+   "bytes_per_gas": 0.13,
+   "row": "String.prototype.trimLeft direct large x1",
+   "live_per_gas": 0.13,
+   "live_bytes": 1646264,
+   "live_row": "String.prototype.trimLeft direct large x1 [live]"
+  },
+  "TypedArray.of": {
+   "bytes_per_gas": 15.96,
+   "row": "TypedArray.of direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.67,
+   "live_bytes": 3187671,
+   "live_row": "TypedArray.of apply small x60 [live]"
+  },
+  "globalThis.DataView.prototype.getInt32": {
+   "bytes_per_gas": 4.6,
+   "row": "globalThis.DataView.prototype.getInt32 direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.7,
+   "live_bytes": 2222981,
+   "live_row": "globalThis.DataView.prototype.getInt32 direct small x60 [live]"
+  },
+  "globalThis.Symbol.for": {
+   "bytes_per_gas": 6.74,
+   "row": "globalThis.Symbol.for direct small x1 [no-opt]",
+   "live_per_gas": 1.32,
+   "live_bytes": 2841641,
+   "live_row": "globalThis.Symbol.for apply small x60 [live]"
+  },
+  "globalThis.DataView.prototype.getUint32": {
+   "bytes_per_gas": 4.61,
+   "row": "globalThis.DataView.prototype.getUint32 direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.74,
+   "live_bytes": 2264924,
+   "live_row": "globalThis.DataView.prototype.getUint32 direct small x60 [live]"
+  },
+  "globalThis.DataView.prototype.setInt8": {
+   "bytes_per_gas": 4.6,
+   "row": "globalThis.DataView.prototype.setInt8 direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.72,
+   "live_bytes": 2243953,
+   "live_row": "globalThis.DataView.prototype.setInt8 direct small x60 [live]"
+  },
+  "String.prototype.trimEnd": {
+   "bytes_per_gas": 118.95,
+   "row": "String.prototype.trimEnd direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.2,
+   "live_bytes": 2715812,
+   "live_row": "String.prototype.trimEnd direct small x60 [live]"
+  },
+  "globalThis.DataView.prototype.setUint8": {
+   "bytes_per_gas": 4.6,
+   "row": "globalThis.DataView.prototype.setUint8 direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.71,
+   "live_bytes": 2233467,
+   "live_row": "globalThis.DataView.prototype.setUint8 direct small x60 [live]"
+  },
+  "globalThis.DataView.prototype.setInt16": {
+   "bytes_per_gas": 4.6,
+   "row": "globalThis.DataView.prototype.setInt16 direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.74,
+   "live_bytes": 2264924,
+   "live_row": "globalThis.DataView.prototype.setInt16 direct small x60 [live]"
+  },
+  "String.prototype.sup": {
+   "bytes_per_gas": 23.32,
+   "row": "String.prototype.sup call small x60 dropped [no-opt]",
+   "live_per_gas": 1.48,
+   "live_bytes": 2998927,
+   "live_row": "String.prototype.sup direct small x60 [live]"
+  },
+  "String.prototype.blink": {
+   "bytes_per_gas": 22,
+   "row": "String.prototype.blink direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.85,
+   "live_bytes": 3365929,
+   "live_row": "String.prototype.blink direct small x60 [live]"
+  },
+  "globalThis.DataView.prototype.setUint16": {
+   "bytes_per_gas": 4.6,
+   "row": "globalThis.DataView.prototype.setUint16 direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.73,
+   "live_bytes": 2254438,
+   "live_row": "globalThis.DataView.prototype.setUint16 direct small x60 [live]"
+  },
+  "Number.prototype.toFixed": {
+   "bytes_per_gas": 11.07,
+   "row": "Number.prototype.toFixed bind small x60 [no-opt]",
+   "live_per_gas": 0.96,
+   "live_bytes": 2485125,
+   "live_row": "Number.prototype.toFixed bind small x60 [live]"
+  },
+  "globalThis.DataView.prototype.setInt32": {
+   "bytes_per_gas": 4.61,
+   "row": "globalThis.DataView.prototype.setInt32 direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.72,
+   "live_bytes": 2243953,
+   "live_row": "globalThis.DataView.prototype.setInt32 direct small x60 [live]"
+  },
+  "globalThis.DataView.prototype.setUint32": {
+   "bytes_per_gas": 4.6,
+   "row": "globalThis.DataView.prototype.setUint32 direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.73,
+   "live_bytes": 2254438,
+   "live_row": "globalThis.DataView.prototype.setUint32 direct small x60 [live]"
+  },
+  "get TypedArray[Symbol.species]": {
+   "bytes_per_gas": 87.34,
+   "row": "get TypedArray[Symbol.species] direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.85,
+   "live_bytes": 2369782,
+   "live_row": "get TypedArray[Symbol.species] direct small x60 [live no-opt]"
+  },
+  "TypedArray.from": {
+   "bytes_per_gas": 34.2,
+   "row": "TypedArray.from direct large x4 [no-opt]",
+   "live_per_gas": 1.48,
+   "live_bytes": 2998927,
+   "live_row": "TypedArray.from call small x60 [live]"
+  },
+  "get TypedArray.prototype.buffer": {
+   "bytes_per_gas": 6.1,
+   "row": "get TypedArray.prototype.buffer direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get TypedArray.prototype.buffer direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.hasOwn": {
+   "bytes_per_gas": 5.66,
+   "row": "globalThis.Object.hasOwn direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.93,
+   "live_bytes": 2453668,
+   "live_row": "globalThis.Object.hasOwn direct small x60 [live]"
+  },
+  "get TypedArray.prototype.byteLength": {
+   "bytes_per_gas": 6.1,
+   "row": "get TypedArray.prototype.byteLength direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get TypedArray.prototype.byteLength direct small x60 [live no-opt]"
+  },
+  "get TypedArray.prototype.byteOffset": {
+   "bytes_per_gas": 6.1,
+   "row": "get TypedArray.prototype.byteOffset direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get TypedArray.prototype.byteOffset direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.is": {
+   "bytes_per_gas": 4.61,
+   "row": "globalThis.Object.is direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.72,
+   "live_bytes": 2243953,
+   "live_row": "globalThis.Object.is direct small x60 [live]"
+  },
+  "get TypedArray.prototype.length": {
+   "bytes_per_gas": 6.1,
+   "row": "get TypedArray.prototype.length direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get TypedArray.prototype.length direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.getPrototypeOf": {
+   "bytes_per_gas": 4.62,
+   "row": "globalThis.Object.getPrototypeOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.77,
+   "live_bytes": 2285896,
+   "live_row": "globalThis.Object.getPrototypeOf direct small x60 [live]"
+  },
+  "get TypedArray.prototype[Symbol.toStringTag]": {
+   "bytes_per_gas": 87.33,
+   "row": "get TypedArray.prototype[Symbol.toStringTag] direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.85,
+   "live_bytes": 2369782,
+   "live_row": "get TypedArray.prototype[Symbol.toStringTag] direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.isExtensible": {
+   "bytes_per_gas": 4.62,
+   "row": "globalThis.Object.isExtensible direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.77,
+   "live_bytes": 2285896,
+   "live_row": "globalThis.Object.isExtensible direct small x60 [live]"
+  },
+  "String.prototype.repeat": {
+   "bytes_per_gas": 68.98,
+   "row": "String.prototype.repeat direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.98,
+   "live_bytes": 3502244,
+   "live_row": "String.prototype.repeat bind small x60 [live]"
+  },
+  "TypedArray.prototype.at": {
+   "bytes_per_gas": 74.91,
+   "row": "TypedArray.prototype.at direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.02,
+   "live_bytes": 2537554,
+   "live_row": "TypedArray.prototype.at direct small x60 [live]"
+  },
+  "proto(Function.prototype).hasOwnProperty": {
+   "bytes_per_gas": 74.95,
+   "row": "proto(Function.prototype).hasOwnProperty direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.09,
+   "live_bytes": 2610954,
+   "live_row": "proto(Function.prototype).hasOwnProperty direct small x60 [live]"
+  },
+  "Number.prototype.toPrecision": {
+   "bytes_per_gas": 11.07,
+   "row": "Number.prototype.toPrecision bind small x60 [no-opt]",
+   "live_per_gas": 0.95,
+   "live_bytes": 2474639,
+   "live_row": "Number.prototype.toPrecision bind small x60 [live]"
+  },
+  "proto(Function.prototype).__lookupGetter__": {
+   "bytes_per_gas": 85.05,
+   "row": "proto(Function.prototype).__lookupGetter__ direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.24,
+   "live_bytes": 2757755,
+   "live_row": "proto(Function.prototype).__lookupGetter__ direct small x60 [live no-opt]"
+  },
+  "TypedArray.prototype.join": {
+   "bytes_per_gas": 42.21,
+   "row": "TypedArray.prototype.join direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.2,
+   "live_bytes": 2715812,
+   "live_row": "TypedArray.prototype.join call small x60 [live]"
+  },
+  "TypedArray.prototype.copyWithin": {
+   "bytes_per_gas": 120.18,
+   "row": "TypedArray.prototype.copyWithin direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.25,
+   "live_bytes": 1772093,
+   "live_row": "TypedArray.prototype.copyWithin direct large x1 [live]"
+  },
+  "String.prototype.trimRight": {
+   "bytes_per_gas": 0.13,
+   "row": "String.prototype.trimRight direct large x1",
+   "live_per_gas": 0.13,
+   "live_bytes": 1646264,
+   "live_row": "String.prototype.trimRight direct large x1 [live]"
+  },
+  "proto(Function.prototype).__lookupSetter__": {
+   "bytes_per_gas": 85.06,
+   "row": "proto(Function.prototype).__lookupSetter__ direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.24,
+   "live_bytes": 2757755,
+   "live_row": "proto(Function.prototype).__lookupSetter__ direct small x60 [live no-opt]"
+  },
+  "TypedArray.prototype.fill": {
+   "bytes_per_gas": 80.76,
+   "row": "TypedArray.prototype.fill direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.43,
+   "live_bytes": 1950351,
+   "live_row": "TypedArray.prototype.fill direct small x60 [live no-opt]"
+  },
+  "proto(Function.prototype).isPrototypeOf": {
+   "bytes_per_gas": 74.95,
+   "row": "proto(Function.prototype).isPrototypeOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.08,
+   "live_bytes": 2600468,
+   "live_row": "proto(Function.prototype).isPrototypeOf direct small x60 [live]"
+  },
+  "String.prototype.toWellFormed": {
+   "bytes_per_gas": 118.96,
+   "row": "String.prototype.toWellFormed direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "String.prototype.toWellFormed direct small x60 [live]"
+  },
+  "TypedArray.prototype.includes": {
+   "bytes_per_gas": 80.77,
+   "row": "TypedArray.prototype.includes direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.45,
+   "live_bytes": 1971323,
+   "live_row": "TypedArray.prototype.includes direct small x60 [live no-opt]"
+  },
+  "proto(Function.prototype).propertyIsEnumerable": {
+   "bytes_per_gas": 85.06,
+   "row": "proto(Function.prototype).propertyIsEnumerable direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.25,
+   "live_bytes": 2768241,
+   "live_row": "proto(Function.prototype).propertyIsEnumerable direct small x60 [live no-opt]"
+  },
+  "get proto(Function.prototype).__proto__": {
+   "bytes_per_gas": 6.09,
+   "row": "get proto(Function.prototype).__proto__ direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get proto(Function.prototype).__proto__ direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.assign": {
+   "bytes_per_gas": 29.79,
+   "row": "globalThis.Object.assign bind small x60 [no-opt]",
+   "live_per_gas": 1.12,
+   "live_bytes": 2642412,
+   "live_row": "globalThis.Object.assign direct small x60 [live no-opt]"
+  },
+  "Number.prototype.toString": {
+   "bytes_per_gas": 24.37,
+   "row": "Number.prototype.toString bind small x60 [no-opt]",
+   "live_per_gas": 2.06,
+   "live_bytes": 3575644,
+   "live_row": "Number.prototype.toString bind large x1 [live]"
+  },
+  "TypedArray.prototype.indexOf": {
+   "bytes_per_gas": 80.76,
+   "row": "TypedArray.prototype.indexOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.45,
+   "live_bytes": 1971323,
+   "live_row": "TypedArray.prototype.indexOf direct small x60 [live no-opt]"
+  },
+  "String.prototype.slice": {
+   "bytes_per_gas": 155.27,
+   "row": "String.prototype.slice direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.39,
+   "live_bytes": 3911188,
+   "live_row": "String.prototype.slice call small x60 [live]"
+  },
+  "globalThis.Object.keys": {
+   "bytes_per_gas": 21.94,
+   "row": "globalThis.Object.keys call small x60 dropped [no-opt]",
+   "live_per_gas": 1.51,
+   "live_bytes": 3030385,
+   "live_row": "globalThis.Object.keys call small x60 [live]"
+  },
+  "TypedArray.prototype.toString": {
+   "bytes_per_gas": 34.72,
+   "row": "TypedArray.prototype.toString direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.31,
+   "live_bytes": 2831155,
+   "live_row": "TypedArray.prototype.toString direct small x60 [live no-opt]"
+  },
+  "TypedArray.prototype.lastIndexOf": {
+   "bytes_per_gas": 80.78,
+   "row": "TypedArray.prototype.lastIndexOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.45,
+   "live_bytes": 1971323,
+   "live_row": "TypedArray.prototype.lastIndexOf direct small x60 [live]"
+  },
+  "globalThis.Object.entries": {
+   "bytes_per_gas": 10.44,
+   "row": "globalThis.Object.entries call small x60 dropped [no-opt]",
+   "live_per_gas": 1.49,
+   "live_bytes": 3009413,
+   "live_row": "globalThis.Object.entries call small x60 [live no-opt]"
+  },
+  "TypedArray.prototype.reverse": {
+   "bytes_per_gas": 84.34,
+   "row": "TypedArray.prototype.reverse direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.85,
+   "live_bytes": 2369782,
+   "live_row": "TypedArray.prototype.reverse direct small x60 [live]"
+  },
+  "TypedArray.prototype.filter": {
+   "bytes_per_gas": 200.7,
+   "row": "TypedArray.prototype.filter direct large x1 [no-opt]",
+   "live_per_gas": 1.8,
+   "live_bytes": 3323986,
+   "live_row": "TypedArray.prototype.filter direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.getOwnPropertyDescriptor": {
+   "bytes_per_gas": 32.51,
+   "row": "globalThis.Object.getOwnPropertyDescriptor direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.67,
+   "live_bytes": 4194304,
+   "live_row": "globalThis.Object.getOwnPropertyDescriptor direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.values": {
+   "bytes_per_gas": 25.36,
+   "row": "globalThis.Object.values call small x60 dropped [no-opt]",
+   "live_per_gas": 1.66,
+   "live_bytes": 3177185,
+   "live_row": "globalThis.Object.values apply small x60 [live]"
+  },
+  "TypedArray.prototype.set": {
+   "bytes_per_gas": 244.71,
+   "row": "TypedArray.prototype.set direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.72,
+   "live_bytes": 2243953,
+   "live_row": "TypedArray.prototype.set direct small x60 [live no-opt]"
+  },
+  "Number.prototype.valueOf": {
+   "bytes_per_gas": 74.93,
+   "row": "Number.prototype.valueOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.09,
+   "live_bytes": 2610954,
+   "live_row": "Number.prototype.valueOf direct small x60 [live]"
+  },
+  "String.prototype.toLowerCase": {
+   "bytes_per_gas": 43.82,
+   "row": "String.prototype.toLowerCase direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.27,
+   "live_bytes": 2789212,
+   "live_row": "String.prototype.toLowerCase direct small x60 [live no-opt]"
+  },
+  "TypedArray.prototype.sort": {
+   "bytes_per_gas": 28.53,
+   "row": "TypedArray.prototype.sort direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.72,
+   "live_bytes": 2243953,
+   "live_row": "TypedArray.prototype.sort direct small x60 [live]"
+  },
+  "globalThis.ArrayBuffer.isView": {
+   "bytes_per_gas": 74.95,
+   "row": "globalThis.ArrayBuffer.isView direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.1,
+   "live_bytes": 2621440,
+   "live_row": "globalThis.ArrayBuffer.isView direct small x60 [live]"
+  },
+  "TypedArray.prototype.toLocaleString": {
+   "bytes_per_gas": 1127.35,
+   "row": "TypedArray.prototype.toLocaleString direct large x1 dropped",
+   "live_per_gas": 0.36,
+   "live_bytes": 1876951,
+   "live_row": "TypedArray.prototype.toLocaleString direct large x1 [live]"
+  },
+  "Boolean.prototype.toString": {
+   "bytes_per_gas": 74.94,
+   "row": "Boolean.prototype.toString direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.12,
+   "live_bytes": 2642412,
+   "live_row": "Boolean.prototype.toString direct small x60 [live]"
+  },
+  "get globalThis.ArrayBuffer[Symbol.species]": {
+   "bytes_per_gas": 87.35,
+   "row": "get globalThis.ArrayBuffer[Symbol.species] direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.85,
+   "live_bytes": 2369782,
+   "live_row": "get globalThis.ArrayBuffer[Symbol.species] direct small x60 [live no-opt]"
+  },
+  "get globalThis.ArrayBuffer.prototype.byteLength": {
+   "bytes_per_gas": 6.1,
+   "row": "get globalThis.ArrayBuffer.prototype.byteLength direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get globalThis.ArrayBuffer.prototype.byteLength direct small x60 [live no-opt]"
+  },
+  "get globalThis.ArrayBuffer.prototype.maxByteLength": {
+   "bytes_per_gas": 6.1,
+   "row": "get globalThis.ArrayBuffer.prototype.maxByteLength direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get globalThis.ArrayBuffer.prototype.maxByteLength direct small x60 [live no-opt]"
+  },
+  "get globalThis.ArrayBuffer.prototype.resizable": {
+   "bytes_per_gas": 6.1,
+   "row": "get globalThis.ArrayBuffer.prototype.resizable direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get globalThis.ArrayBuffer.prototype.resizable direct small x60 [live no-opt]"
+  },
+  "Boolean.prototype.valueOf": {
+   "bytes_per_gas": 74.94,
+   "row": "Boolean.prototype.valueOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.07,
+   "live_bytes": 2589983,
+   "live_row": "Boolean.prototype.valueOf direct small x60 [live]"
+  },
+  "get globalThis.ArrayBuffer.prototype.detached": {
+   "bytes_per_gas": 6.09,
+   "row": "get globalThis.ArrayBuffer.prototype.detached direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get globalThis.ArrayBuffer.prototype.detached direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.getOwnPropertyDescriptors": {
+   "bytes_per_gas": 14.91,
+   "row": "globalThis.Object.getOwnPropertyDescriptors direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.48,
+   "live_bytes": 2998927,
+   "live_row": "globalThis.Object.getOwnPropertyDescriptors direct small x60 [live no-opt]"
+  },
+  "globalThis.ArrayBuffer.prototype.resize": {
+   "bytes_per_gas": 7.16,
+   "row": "globalThis.ArrayBuffer.prototype.resize direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.89,
+   "live_bytes": 2411725,
+   "live_row": "globalThis.ArrayBuffer.prototype.resize direct small x60 [live no-opt]"
+  },
+  "String.prototype.substr": {
+   "bytes_per_gas": 155.27,
+   "row": "String.prototype.substr direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.38,
+   "live_bytes": 3900703,
+   "live_row": "String.prototype.substr direct small x60 [live]"
+  },
+  "Symbol.prototype.valueOf": {
+   "bytes_per_gas": 74.94,
+   "row": "Symbol.prototype.valueOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.08,
+   "live_bytes": 2600468,
+   "live_row": "Symbol.prototype.valueOf direct small x60 [live]"
+  },
+  "globalThis.ArrayBuffer.prototype.slice": {
+   "bytes_per_gas": 11.61,
+   "row": "globalThis.ArrayBuffer.prototype.slice direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.9,
+   "live_bytes": 2422211,
+   "live_row": "globalThis.ArrayBuffer.prototype.slice direct small x1 [live]"
+  },
+  "get Symbol.prototype.description": {
+   "bytes_per_gas": 8.98,
+   "row": "get Symbol.prototype.description direct large x1 [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get Symbol.prototype.description direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.fromEntries": {
+   "bytes_per_gas": 37.77,
+   "row": "globalThis.Object.fromEntries direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.74,
+   "live_bytes": 4257219,
+   "live_row": "globalThis.Object.fromEntries direct small x60 [live]"
+  },
+  "Symbol.prototype[Symbol.toPrimitive]": {
+   "bytes_per_gas": 74.96,
+   "row": "Symbol.prototype[Symbol.toPrimitive] direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.09,
+   "live_bytes": 2610954,
+   "live_row": "Symbol.prototype[Symbol.toPrimitive] direct small x60 [live]"
+  },
+  "globalThis.Object.getOwnPropertyNames": {
+   "bytes_per_gas": 21.97,
+   "row": "globalThis.Object.getOwnPropertyNames direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.54,
+   "live_bytes": 3061842,
+   "live_row": "globalThis.Object.getOwnPropertyNames direct small x60 [live]"
+  },
+  "TypedArray.prototype.every": {
+   "bytes_per_gas": 487.51,
+   "row": "TypedArray.prototype.every direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.52,
+   "live_bytes": 2044723,
+   "live_row": "TypedArray.prototype.every direct small x60 [live]"
+  },
+  "globalThis.ArrayBuffer.prototype.transfer": {
+   "bytes_per_gas": 12.09,
+   "row": "globalThis.ArrayBuffer.prototype.transfer direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.27,
+   "live_bytes": 2789212,
+   "live_row": "globalThis.ArrayBuffer.prototype.transfer direct large x1 [live]"
+  },
+  "String.prototype.toUpperCase": {
+   "bytes_per_gas": 45.2,
+   "row": "String.prototype.toUpperCase direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.43,
+   "live_bytes": 2946499,
+   "live_row": "String.prototype.toUpperCase direct small x60 [live no-opt]"
+  },
+  "TypedArray.prototype.find": {
+   "bytes_per_gas": 312.21,
+   "row": "TypedArray.prototype.find direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.68,
+   "live_bytes": 2202010,
+   "live_row": "TypedArray.prototype.find direct small x60 [live]"
+  },
+  "globalThis.ArrayBuffer.prototype.transferToFixedLength": {
+   "bytes_per_gas": 12.1,
+   "row": "globalThis.ArrayBuffer.prototype.transferToFixedLength direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.27,
+   "live_bytes": 2789212,
+   "live_row": "globalThis.ArrayBuffer.prototype.transferToFixedLength direct large x1 [live]"
+  },
+  "TypedArray.prototype.findIndex": {
+   "bytes_per_gas": 312.21,
+   "row": "TypedArray.prototype.findIndex direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.68,
+   "live_bytes": 2202010,
+   "live_row": "TypedArray.prototype.findIndex direct small x60 [live]"
+  },
+  "globalThis.Object.getOwnPropertySymbols": {
+   "bytes_per_gas": 24.92,
+   "row": "globalThis.Object.getOwnPropertySymbols direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.29,
+   "live_bytes": 2810184,
+   "live_row": "globalThis.Object.getOwnPropertySymbols direct small x60 [live no-opt]"
+  },
+  "String.prototype.substring": {
+   "bytes_per_gas": 155.28,
+   "row": "String.prototype.substring direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.4,
+   "live_bytes": 3921674,
+   "live_row": "String.prototype.substring call small x60 [live]"
+  },
+  "TypedArray.prototype.findLast": {
+   "bytes_per_gas": 312.22,
+   "row": "TypedArray.prototype.findLast direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.69,
+   "live_bytes": 2212495,
+   "live_row": "TypedArray.prototype.findLast direct small x60 [live]"
+  },
+  "get globalThis.DataView.prototype.buffer": {
+   "bytes_per_gas": 6.09,
+   "row": "get globalThis.DataView.prototype.buffer direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get globalThis.DataView.prototype.buffer direct small x60 [live no-opt]"
+  },
+  "get globalThis.DataView.prototype.byteLength": {
+   "bytes_per_gas": 6.09,
+   "row": "get globalThis.DataView.prototype.byteLength direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get globalThis.DataView.prototype.byteLength direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.groupBy": {
+   "bytes_per_gas": 33.36,
+   "row": "globalThis.Object.groupBy direct large x1 [no-opt]",
+   "live_per_gas": 1.75,
+   "live_bytes": 3271557,
+   "live_row": "globalThis.Object.groupBy direct small x60 [live no-opt]"
+  },
+  "get globalThis.DataView.prototype.byteOffset": {
+   "bytes_per_gas": 6.1,
+   "row": "get globalThis.DataView.prototype.byteOffset direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get globalThis.DataView.prototype.byteOffset direct small x60 [live no-opt]"
+  },
+  "globalThis.DataView.prototype.getInt8": {
+   "bytes_per_gas": 4.6,
+   "row": "globalThis.DataView.prototype.getInt8 direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.71,
+   "live_bytes": 2233467,
+   "live_row": "globalThis.DataView.prototype.getInt8 direct small x60 [live]"
+  },
+  "String.prototype[Symbol.iterator]": {
+   "bytes_per_gas": 47.83,
+   "row": "String.prototype[Symbol.iterator] direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.72,
+   "live_bytes": 4236247,
+   "live_row": "String.prototype[Symbol.iterator] direct small x60 [live no-opt]"
+  },
+  "globalThis.DataView.prototype.getUint8": {
+   "bytes_per_gas": 4.61,
+   "row": "globalThis.DataView.prototype.getUint8 direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.72,
+   "live_bytes": 2243953,
+   "live_row": "globalThis.DataView.prototype.getUint8 direct small x60 [live]"
+  },
+  "globalThis.DataView.prototype.getInt16": {
+   "bytes_per_gas": 4.61,
+   "row": "globalThis.DataView.prototype.getInt16 direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.74,
+   "live_bytes": 2264924,
+   "live_row": "globalThis.DataView.prototype.getInt16 direct small x60 [live]"
+  },
+  "TypedArray.prototype.findLastIndex": {
+   "bytes_per_gas": 312.21,
+   "row": "TypedArray.prototype.findLastIndex direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.68,
+   "live_bytes": 2202010,
+   "live_row": "TypedArray.prototype.findLastIndex direct small x60 [live]"
+  },
+  "globalThis.DataView.prototype.getUint16": {
+   "bytes_per_gas": 4.61,
+   "row": "globalThis.DataView.prototype.getUint16 direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.72,
+   "live_bytes": 2243953,
+   "live_row": "globalThis.DataView.prototype.getUint16 direct small x60 [live]"
+  },
+  "TypedArray.prototype.forEach": {
+   "bytes_per_gas": 487.51,
+   "row": "TypedArray.prototype.forEach direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.51,
+   "live_bytes": 2034237,
+   "live_row": "TypedArray.prototype.forEach direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.preventExtensions": {
+   "bytes_per_gas": 7.08,
+   "row": "globalThis.Object.preventExtensions direct small x1 [no-opt]",
+   "live_per_gas": 1.5,
+   "live_bytes": 3019899,
+   "live_row": "globalThis.Object.preventExtensions direct large x1 [live]"
+  },
+  "TypedArray.prototype.map": {
+   "bytes_per_gas": 189.94,
+   "row": "TypedArray.prototype.map bind large x1 [no-opt]",
+   "live_per_gas": 1.44,
+   "live_bytes": 2956984,
+   "live_row": "TypedArray.prototype.map direct small x60 [live no-opt]"
+  },
+  "TypedArray.prototype.reduce": {
+   "bytes_per_gas": 477.19,
+   "row": "TypedArray.prototype.reduce direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.61,
+   "live_bytes": 2128609,
+   "live_row": "TypedArray.prototype.reduce direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.seal": {
+   "bytes_per_gas": 7.08,
+   "row": "globalThis.Object.seal direct small x1 [no-opt]",
+   "live_per_gas": 1.5,
+   "live_bytes": 3019899,
+   "live_row": "globalThis.Object.seal direct large x1 [live]"
+  },
+  "globalThis.Object.freeze": {
+   "bytes_per_gas": 7.08,
+   "row": "globalThis.Object.freeze direct small x1 [no-opt]",
+   "live_per_gas": 1.5,
+   "live_bytes": 3019899,
+   "live_row": "globalThis.Object.freeze direct large x1 [live]"
+  },
+  "TypedArray.prototype.reduceRight": {
+   "bytes_per_gas": 477.19,
+   "row": "TypedArray.prototype.reduceRight direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.61,
+   "live_bytes": 2128609,
+   "live_row": "TypedArray.prototype.reduceRight direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.create": {
+   "bytes_per_gas": 12.68,
+   "row": "globalThis.Object.create direct small x60 dropped [no-opt]",
+   "live_per_gas": 3.01,
+   "live_bytes": 4529848,
+   "live_row": "globalThis.Object.create direct large x4 [live no-opt]"
+  },
+  "TypedArray.prototype.some": {
+   "bytes_per_gas": 312.21,
+   "row": "TypedArray.prototype.some direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.67,
+   "live_bytes": 2191524,
+   "live_row": "TypedArray.prototype.some direct small x60 [live]"
+  },
+  "TypedArray.prototype.entries": {
+   "bytes_per_gas": 48.52,
+   "row": "TypedArray.prototype.entries call small x60 dropped [no-opt]",
+   "live_per_gas": 2.62,
+   "live_bytes": 4141875,
+   "live_row": "TypedArray.prototype.entries apply small x60 [live]"
+  },
+  "TypedArray.prototype.slice": {
+   "bytes_per_gas": 13.22,
+   "row": "TypedArray.prototype.slice direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.28,
+   "live_bytes": 2799698,
+   "live_row": "TypedArray.prototype.slice direct small x60 [live no-opt]"
+  },
+  "TypedArray.prototype.toReversed": {
+   "bytes_per_gas": 11.17,
+   "row": "TypedArray.prototype.toReversed direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.8,
+   "live_bytes": 3323986,
+   "live_row": "TypedArray.prototype.toReversed direct small x60 [live]"
+  },
+  "globalThis.Error.prototype.toString": {
+   "bytes_per_gas": 21.58,
+   "row": "globalThis.Error.prototype.toString direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.92,
+   "live_bytes": 2443182,
+   "live_row": "globalThis.Error.prototype.toString direct small x4 [live no-opt]"
+  },
+  "TypedArray.prototype.toSorted": {
+   "bytes_per_gas": 12.56,
+   "row": "TypedArray.prototype.toSorted direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.22,
+   "live_bytes": 3743416,
+   "live_row": "TypedArray.prototype.toSorted direct small x60 [live no-opt]"
+  },
+  "globalThis.JSON.stringify": {
+   "bytes_per_gas": 15.15,
+   "row": "globalThis.JSON.stringify direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.03,
+   "live_bytes": 2548040,
+   "live_row": "globalThis.JSON.stringify direct small x60 [live no-opt]"
+  },
+  "globalThis.Object.setPrototypeOf": {
+   "bytes_per_gas": 8.22,
+   "row": "globalThis.Object.setPrototypeOf direct small x1 [no-opt]",
+   "live_per_gas": 2.19,
+   "live_bytes": 3711959,
+   "live_row": "globalThis.Object.setPrototypeOf direct small x60 [live]"
+  },
+  "set proto(Function.prototype).__proto__": {
+   "bytes_per_gas": 7.19,
+   "row": "set proto(Function.prototype).__proto__ call small x60 dropped [no-opt]",
+   "live_per_gas": 1.68,
+   "live_bytes": 3198157,
+   "live_row": "set proto(Function.prototype).__proto__ direct small x60 [live no-opt]"
+  },
+  "globalThis.JSON.parse": {
+   "bytes_per_gas": 16.04,
+   "row": "globalThis.JSON.parse direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.04,
+   "live_bytes": 2558525,
+   "live_row": "globalThis.JSON.parse direct small x4 [live]"
+  },
+  "proto(Function.prototype).__defineGetter__": {
+   "bytes_per_gas": 8.01,
+   "row": "proto(Function.prototype).__defineGetter__ direct small x1 [no-opt]",
+   "live_per_gas": 0.84,
+   "live_bytes": 2359296,
+   "live_row": "proto(Function.prototype).__defineGetter__ direct large x4 [live]"
+  },
+  "globalThis.JSON.rawJSON": {
+   "bytes_per_gas": 7.57,
+   "row": "globalThis.JSON.rawJSON direct small x1 [no-opt]",
+   "live_per_gas": 0.78,
+   "live_bytes": 2296381,
+   "live_row": "globalThis.JSON.rawJSON direct small x60 [live no-opt]"
+  },
+  "proto(Function.prototype).__defineSetter__": {
+   "bytes_per_gas": 8.01,
+   "row": "proto(Function.prototype).__defineSetter__ direct small x1 [no-opt]",
+   "live_per_gas": 0.84,
+   "live_bytes": 2359296,
+   "live_row": "proto(Function.prototype).__defineSetter__ direct large x4 [live]"
+  },
+  "globalThis.Array.isArray": {
+   "bytes_per_gas": 74.95,
+   "row": "globalThis.Array.isArray direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.1,
+   "live_bytes": 2621440,
+   "live_row": "globalThis.Array.isArray direct small x60 [live]"
+  },
+  "get globalThis.Array[Symbol.species]": {
+   "bytes_per_gas": 87.34,
+   "row": "get globalThis.Array[Symbol.species] direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.85,
+   "live_bytes": 2369782,
+   "live_row": "get globalThis.Array[Symbol.species] direct small x60 [live no-opt]"
+  },
+  "get globalThis.Map[Symbol.species]": {
+   "bytes_per_gas": 87.34,
+   "row": "get globalThis.Map[Symbol.species] direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.85,
+   "live_bytes": 2369782,
+   "live_row": "get globalThis.Map[Symbol.species] direct small x60 [live no-opt]"
+  },
+  "get globalThis.Set[Symbol.species]": {
+   "bytes_per_gas": 87.34,
+   "row": "get globalThis.Set[Symbol.species] direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.85,
+   "live_bytes": 2369782,
+   "live_row": "get globalThis.Set[Symbol.species] direct small x60 [live no-opt]"
+  },
+  "proto(Function.prototype).toString": {
+   "bytes_per_gas": 25.8,
+   "row": "proto(Function.prototype).toString direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.73,
+   "live_bytes": 2254438,
+   "live_row": "proto(Function.prototype).toString call small x60 [live]"
+  },
+  "globalThis.Array.prototype.at": {
+   "bytes_per_gas": 74.92,
+   "row": "globalThis.Array.prototype.at direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.1,
+   "live_bytes": 2621440,
+   "live_row": "globalThis.Array.prototype.at direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.copyWithin": {
+   "bytes_per_gas": 217.55,
+   "row": "globalThis.Array.prototype.copyWithin direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.22,
+   "live_bytes": 2736783,
+   "live_row": "globalThis.Array.prototype.copyWithin direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.fill": {
+   "bytes_per_gas": 51.96,
+   "row": "globalThis.Array.prototype.fill direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.58,
+   "live_bytes": 2097152,
+   "live_row": "globalThis.Array.prototype.fill direct small x60 [live]"
+  },
+  "globalThis.WeakSet.prototype.has": {
+   "bytes_per_gas": 74.91,
+   "row": "globalThis.WeakSet.prototype.has direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.07,
+   "live_bytes": 2589983,
+   "live_row": "globalThis.WeakSet.prototype.has direct small x60 [live]"
+  },
+  "proto(Function.prototype).valueOf": {
+   "bytes_per_gas": 49.23,
+   "row": "proto(Function.prototype).valueOf call small x60 dropped [no-opt]",
+   "live_per_gas": 2.21,
+   "live_bytes": 3732931,
+   "live_row": "proto(Function.prototype).valueOf apply small x60 [live]"
+  },
+  "globalThis.Array.prototype.lastIndexOf": {
+   "bytes_per_gas": 146.2,
+   "row": "globalThis.Array.prototype.lastIndexOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.49,
+   "live_bytes": 2013266,
+   "live_row": "globalThis.Array.prototype.lastIndexOf direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.find": {
+   "bytes_per_gas": 312.25,
+   "row": "globalThis.Array.prototype.find direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.7,
+   "live_bytes": 2222981,
+   "live_row": "globalThis.Array.prototype.find direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.pop": {
+   "bytes_per_gas": 9.48,
+   "row": "globalThis.Array.prototype.pop direct large x1 [no-opt]",
+   "live_per_gas": 0.26,
+   "live_bytes": 1782579,
+   "live_row": "globalThis.Array.prototype.pop direct large x1 [live no-opt]"
+  },
+  "globalThis.Array.prototype.reverse": {
+   "bytes_per_gas": 13.42,
+   "row": "globalThis.Array.prototype.reverse direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.82,
+   "live_bytes": 2338324,
+   "live_row": "globalThis.Array.prototype.reverse direct small x60 [live no-opt]"
+  },
+  "globalThis.Array.prototype.shift": {
+   "bytes_per_gas": 10.87,
+   "row": "globalThis.Array.prototype.shift direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.74,
+   "live_bytes": 2264924,
+   "live_row": "globalThis.Array.prototype.shift direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.findIndex": {
+   "bytes_per_gas": 312.25,
+   "row": "globalThis.Array.prototype.findIndex direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.67,
+   "live_bytes": 2191524,
+   "live_row": "globalThis.Array.prototype.findIndex direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.sort": {
+   "bytes_per_gas": 20.27,
+   "row": "globalThis.Array.prototype.sort direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.83,
+   "live_bytes": 2348810,
+   "live_row": "globalThis.Array.prototype.sort direct small x60 [live no-opt]"
+  },
+  "globalThis.Array.prototype.findLast": {
+   "bytes_per_gas": 312.25,
+   "row": "globalThis.Array.prototype.findLast direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.69,
+   "live_bytes": 2212495,
+   "live_row": "globalThis.Array.prototype.findLast direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.includes": {
+   "bytes_per_gas": 146.19,
+   "row": "globalThis.Array.prototype.includes direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.5,
+   "live_bytes": 2023752,
+   "live_row": "globalThis.Array.prototype.includes direct small x60 [live]"
+  },
+  "globalThis.Error.captureStackTrace": {
+   "bytes_per_gas": 7.98,
+   "row": "globalThis.Error.captureStackTrace direct small x1 [no-opt]",
+   "live_per_gas": 0.94,
+   "live_bytes": 2464154,
+   "live_row": "globalThis.Error.captureStackTrace bind small x60 [live]"
+  },
+  "globalThis.Array.prototype.findLastIndex": {
+   "bytes_per_gas": 312.26,
+   "row": "globalThis.Array.prototype.findLastIndex direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.7,
+   "live_bytes": 2222981,
+   "live_row": "globalThis.Array.prototype.findLastIndex direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.indexOf": {
+   "bytes_per_gas": 146.19,
+   "row": "globalThis.Array.prototype.indexOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.51,
+   "live_bytes": 2034237,
+   "live_row": "globalThis.Array.prototype.indexOf direct small x60 [live]"
+  },
+  "globalThis.Array.from": {
+   "bytes_per_gas": 46.04,
+   "row": "globalThis.Array.from direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.23,
+   "live_bytes": 2747269,
+   "live_row": "globalThis.Array.from direct small x60 [live]"
+  },
+  "globalThis.Map.prototype.set": {
+   "bytes_per_gas": 12.79,
+   "row": "globalThis.Map.prototype.set direct large x4 [no-opt]",
+   "live_per_gas": 1.39,
+   "live_bytes": 2915041,
+   "live_row": "globalThis.Map.prototype.set apply small x60 [live]"
+  },
+  "globalThis.Error.prepareStackTrace": {
+   "bytes_per_gas": 74.95,
+   "row": "globalThis.Error.prepareStackTrace direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.09,
+   "live_bytes": 2610954,
+   "live_row": "globalThis.Error.prepareStackTrace direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.forEach": {
+   "bytes_per_gas": 292.02,
+   "row": "globalThis.Array.prototype.forEach direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.63,
+   "live_bytes": 2149581,
+   "live_row": "globalThis.Array.prototype.forEach direct small x60 [live no-opt]"
+  },
+  "globalThis.JSON.isRawJSON": {
+   "bytes_per_gas": 74.94,
+   "row": "globalThis.JSON.isRawJSON direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.08,
+   "live_bytes": 2600468,
+   "live_row": "globalThis.JSON.isRawJSON direct small x60 [live]"
+  },
+  "globalThis.Set.prototype.add": {
+   "bytes_per_gas": 13.05,
+   "row": "globalThis.Set.prototype.add direct large x4 [no-opt]",
+   "live_per_gas": 1.29,
+   "live_bytes": 2810184,
+   "live_row": "globalThis.Set.prototype.add direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.every": {
+   "bytes_per_gas": 292.02,
+   "row": "globalThis.Array.prototype.every direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.63,
+   "live_bytes": 2149581,
+   "live_row": "globalThis.Array.prototype.every direct small x60 [live no-opt]"
+  },
+  "globalThis.Array.prototype.toSorted": {
+   "bytes_per_gas": 33.42,
+   "row": "globalThis.Array.prototype.toSorted direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.11,
+   "live_bytes": 2631926,
+   "live_row": "globalThis.Array.prototype.toSorted direct small x60 [live]"
+  },
+  "globalThis.Array.of": {
+   "bytes_per_gas": 16.9,
+   "row": "globalThis.Array.of direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.23,
+   "live_bytes": 2747269,
+   "live_row": "globalThis.Array.of direct small x60 [live]"
+  },
+  "globalThis.WeakMap.prototype.set": {
+   "bytes_per_gas": 12.57,
+   "row": "globalThis.WeakMap.prototype.set direct large x4 [no-opt]",
+   "live_per_gas": 0.87,
+   "live_bytes": 2390753,
+   "live_row": "globalThis.WeakMap.prototype.set direct large x4 [live no-opt]"
+  },
+  "globalThis.Array.prototype.toSpliced": {
+   "bytes_per_gas": 26.85,
+   "row": "globalThis.Array.prototype.toSpliced direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.8,
+   "live_bytes": 2317353,
+   "live_row": "globalThis.Array.prototype.toSpliced call small x60 [live]"
+  },
+  "globalThis.Array.prototype.some": {
+   "bytes_per_gas": 208.35,
+   "row": "globalThis.Array.prototype.some direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.7,
+   "live_bytes": 2222981,
+   "live_row": "globalThis.Array.prototype.some direct small x60 [live no-opt]"
+  },
+  "globalThis.Map.groupBy": {
+   "bytes_per_gas": 33.36,
+   "row": "globalThis.Map.groupBy call large x1 dropped [no-opt]",
+   "live_per_gas": 1.33,
+   "live_bytes": 2852127,
+   "live_row": "globalThis.Map.groupBy direct small x60 [live no-opt]"
+  },
+  "globalThis.Set.prototype.union": {
+   "bytes_per_gas": 22.25,
+   "row": "globalThis.Set.prototype.union direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.43,
+   "live_bytes": 2946499,
+   "live_row": "globalThis.Set.prototype.union call small x60 [live]"
+  },
+  "globalThis.Set.prototype.entries": {
+   "bytes_per_gas": 47.81,
+   "row": "globalThis.Set.prototype.entries call small x60 dropped [no-opt]",
+   "live_per_gas": 2.68,
+   "live_bytes": 4204790,
+   "live_row": "globalThis.Set.prototype.entries call small x60 [live no-opt]"
+  },
+  "globalThis.Array.prototype.push": {
+   "bytes_per_gas": 44.13,
+   "row": "globalThis.Array.prototype.push bind small x60 [no-opt]",
+   "live_per_gas": 1.09,
+   "live_bytes": 2610954,
+   "live_row": "globalThis.Array.prototype.push bind small x60 [live]"
+  },
+  "globalThis.Array.prototype.reduce": {
+   "bytes_per_gas": 255.32,
+   "row": "globalThis.Array.prototype.reduce direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.04,
+   "live_bytes": 2558525,
+   "live_row": "globalThis.Array.prototype.reduce direct small x60 [live no-opt]"
+  },
+  "globalThis.WeakSet.prototype.add": {
+   "bytes_per_gas": 30.04,
+   "row": "globalThis.WeakSet.prototype.add bind small x60 [no-opt]",
+   "live_per_gas": 1.01,
+   "live_bytes": 2527068,
+   "live_row": "globalThis.WeakSet.prototype.add direct large x4 [live]"
+  },
+  "globalThis.Array.prototype.with": {
+   "bytes_per_gas": 27.98,
+   "row": "globalThis.Array.prototype.with direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.49,
+   "live_bytes": 3009413,
+   "live_row": "globalThis.Array.prototype.with direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.reduceRight": {
+   "bytes_per_gas": 255.32,
+   "row": "globalThis.Array.prototype.reduceRight direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.05,
+   "live_bytes": 2569011,
+   "live_row": "globalThis.Array.prototype.reduceRight direct small x60 [live no-opt]"
+  },
+  "globalThis.Map.prototype.get": {
+   "bytes_per_gas": 4.59,
+   "row": "globalThis.Map.prototype.get direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.71,
+   "live_bytes": 2233467,
+   "live_row": "globalThis.Map.prototype.get direct small x60 [live]"
+  },
+  "globalThis.Map.prototype.has": {
+   "bytes_per_gas": 4.58,
+   "row": "globalThis.Map.prototype.has direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.7,
+   "live_bytes": 2222981,
+   "live_row": "globalThis.Map.prototype.has direct small x60 [live]"
+  },
+  "globalThis.Map.prototype.delete": {
+   "bytes_per_gas": 4.59,
+   "row": "globalThis.Map.prototype.delete direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.7,
+   "live_bytes": 2222981,
+   "live_row": "globalThis.Map.prototype.delete direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.unshift": {
+   "bytes_per_gas": 23.59,
+   "row": "globalThis.Array.prototype.unshift call small x60 dropped [no-opt]",
+   "live_per_gas": 0.78,
+   "live_bytes": 2296381,
+   "live_row": "globalThis.Array.prototype.unshift apply small x60 [live]"
+  },
+  "globalThis.Set.prototype.intersection": {
+   "bytes_per_gas": 18.74,
+   "row": "globalThis.Set.prototype.intersection direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.55,
+   "live_bytes": 3072328,
+   "live_row": "globalThis.Set.prototype.intersection call small x60 [live]"
+  },
+  "globalThis.Array.prototype.concat": {
+   "bytes_per_gas": 25.22,
+   "row": "globalThis.Array.prototype.concat direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.58,
+   "live_bytes": 3103785,
+   "live_row": "globalThis.Array.prototype.concat direct small x60 [live]"
+  },
+  "globalThis.Map.prototype.forEach": {
+   "bytes_per_gas": 198.95,
+   "row": "globalThis.Map.prototype.forEach direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.98,
+   "live_bytes": 2495611,
+   "live_row": "globalThis.Map.prototype.forEach direct small x60 [live no-opt]"
+  },
+  "get globalThis.Map.prototype.size": {
+   "bytes_per_gas": 6.1,
+   "row": "get globalThis.Map.prototype.size direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get globalThis.Map.prototype.size direct small x60 [live no-opt]"
+  },
+  "globalThis.Set.prototype.has": {
+   "bytes_per_gas": 4.59,
+   "row": "globalThis.Set.prototype.has direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.72,
+   "live_bytes": 2243953,
+   "live_row": "globalThis.Set.prototype.has direct small x60 [live]"
+  },
+  "globalThis.Set.prototype.values": {
+   "bytes_per_gas": 47.81,
+   "row": "globalThis.Set.prototype.values call small x60 dropped [no-opt]",
+   "live_per_gas": 2.68,
+   "live_bytes": 4204790,
+   "live_row": "globalThis.Set.prototype.values call small x60 [live no-opt]"
+  },
+  "globalThis.xchain.emit.execute": {
+   "bytes_per_gas": 17.71,
+   "row": "globalThis.xchain.emit.execute direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.58,
+   "live_bytes": 2097152,
+   "live_row": "globalThis.xchain.emit.execute direct small x60 [live]"
+  },
+  "globalThis.Set.prototype.delete": {
+   "bytes_per_gas": 4.59,
+   "row": "globalThis.Set.prototype.delete direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.71,
+   "live_bytes": 2233467,
+   "live_row": "globalThis.Set.prototype.delete direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.keys": {
+   "bytes_per_gas": 48.52,
+   "row": "globalThis.Array.prototype.keys call small x60 dropped [no-opt]",
+   "live_per_gas": 2.66,
+   "live_bytes": 4183818,
+   "live_row": "globalThis.Array.prototype.keys call small x60 [live]"
+  },
+  "globalThis.xchain.emit.crossExecute": {
+   "bytes_per_gas": 17.8,
+   "row": "globalThis.xchain.emit.crossExecute direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.59,
+   "live_bytes": 2107638,
+   "live_row": "globalThis.xchain.emit.crossExecute direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.join": {
+   "bytes_per_gas": 51.53,
+   "row": "globalThis.Array.prototype.join direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.34,
+   "live_bytes": 2862612,
+   "live_row": "globalThis.Array.prototype.join direct small x60 [live no-opt]"
+  },
+  "globalThis.Set.prototype.forEach": {
+   "bytes_per_gas": 198.96,
+   "row": "globalThis.Set.prototype.forEach direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.98,
+   "live_bytes": 2495611,
+   "live_row": "globalThis.Set.prototype.forEach direct small x60 [live no-opt]"
+  },
+  "globalThis.Set.prototype.isSubsetOf": {
+   "bytes_per_gas": 20.36,
+   "row": "globalThis.Set.prototype.isSubsetOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.4,
+   "live_bytes": 1918894,
+   "live_row": "globalThis.Set.prototype.isSubsetOf direct small x60 [live]"
+  },
+  "globalThis.Set.prototype.difference": {
+   "bytes_per_gas": 19.92,
+   "row": "globalThis.Set.prototype.difference direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.52,
+   "live_bytes": 3040870,
+   "live_row": "globalThis.Set.prototype.difference direct small x60 [live]"
+  },
+  "globalThis.xchain.math.add": {
+   "bytes_per_gas": 64.63,
+   "row": "globalThis.xchain.math.add direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.71,
+   "live_bytes": 2233467,
+   "live_row": "globalThis.xchain.math.add direct small x60 [live]"
+  },
+  "globalThis.Set.prototype.isSupersetOf": {
+   "bytes_per_gas": 25.56,
+   "row": "globalThis.Set.prototype.isSupersetOf direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.7,
+   "live_bytes": 2222981,
+   "live_row": "globalThis.Set.prototype.isSupersetOf direct large x1 [live no-opt]"
+  },
+  "globalThis.Array.prototype.slice": {
+   "bytes_per_gas": 27.41,
+   "row": "globalThis.Array.prototype.slice direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.55,
+   "live_bytes": 3072328,
+   "live_row": "globalThis.Array.prototype.slice direct small x60 [live no-opt]"
+  },
+  "globalThis.Set.prototype.isDisjointFrom": {
+   "bytes_per_gas": 20.35,
+   "row": "globalThis.Set.prototype.isDisjointFrom direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.39,
+   "live_bytes": 1908408,
+   "live_row": "globalThis.Set.prototype.isDisjointFrom direct small x60 [live]"
+  },
+  "get globalThis.Set.prototype.size": {
+   "bytes_per_gas": 6.09,
+   "row": "get globalThis.Set.prototype.size direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.18,
+   "live_bytes": 2705326,
+   "live_row": "get globalThis.Set.prototype.size direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.math.subtract": {
+   "bytes_per_gas": 62.39,
+   "row": "globalThis.xchain.math.subtract direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.7,
+   "live_bytes": 2222981,
+   "live_row": "globalThis.xchain.math.subtract direct large x1 [live]"
+  },
+  "globalThis.WeakMap.prototype.delete": {
+   "bytes_per_gas": 74.92,
+   "row": "globalThis.WeakMap.prototype.delete direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.1,
+   "live_bytes": 2621440,
+   "live_row": "globalThis.WeakMap.prototype.delete direct small x60 [live]"
+  },
+  "globalThis.WeakMap.prototype.get": {
+   "bytes_per_gas": 74.91,
+   "row": "globalThis.WeakMap.prototype.get direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.06,
+   "live_bytes": 2579497,
+   "live_row": "globalThis.WeakMap.prototype.get direct small x60 [live]"
+  },
+  "globalThis.Set.prototype.symmetricDifference": {
+   "bytes_per_gas": 23.22,
+   "row": "globalThis.Set.prototype.symmetricDifference direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.43,
+   "live_bytes": 2946499,
+   "live_row": "globalThis.Set.prototype.symmetricDifference direct small x4 [live no-opt]"
+  },
+  "globalThis.Array.prototype.entries": {
+   "bytes_per_gas": 48.52,
+   "row": "globalThis.Array.prototype.entries call small x60 dropped [no-opt]",
+   "live_per_gas": 2.63,
+   "live_bytes": 4152361,
+   "live_row": "globalThis.Array.prototype.entries apply small x60 [live]"
+  },
+  "globalThis.WeakMap.prototype.has": {
+   "bytes_per_gas": 74.92,
+   "row": "globalThis.WeakMap.prototype.has direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.08,
+   "live_bytes": 2600468,
+   "live_row": "globalThis.WeakMap.prototype.has direct small x60 [live]"
+  },
+  "globalThis.xchain.math.multiply": {
+   "bytes_per_gas": 62.38,
+   "row": "globalThis.xchain.math.multiply direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.7,
+   "live_bytes": 2222981,
+   "live_row": "globalThis.xchain.math.multiply direct large x1 [live]"
+  },
+  "globalThis.Array.prototype.splice": {
+   "bytes_per_gas": 33.19,
+   "row": "globalThis.Array.prototype.splice call small x60 dropped [no-opt]",
+   "live_per_gas": 1.32,
+   "live_bytes": 2841641,
+   "live_row": "globalThis.Array.prototype.splice call small x60 [live no-opt]"
+  },
+  "globalThis.Array.prototype.filter": {
+   "bytes_per_gas": 57.17,
+   "row": "globalThis.Array.prototype.filter direct large x1 dropped [no-opt]",
+   "live_per_gas": 2.77,
+   "live_bytes": 4288676,
+   "live_row": "globalThis.Array.prototype.filter call small x60 [live]"
+  },
+  "globalThis.WeakSet.prototype.delete": {
+   "bytes_per_gas": 74.93,
+   "row": "globalThis.WeakSet.prototype.delete direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.1,
+   "live_bytes": 2621440,
+   "live_row": "globalThis.WeakSet.prototype.delete direct small x60 [live]"
+  },
+  "globalThis.xchain.math.divide": {
+   "bytes_per_gas": 27.91,
+   "row": "globalThis.xchain.math.divide direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.09,
+   "live_bytes": 2610954,
+   "live_row": "globalThis.xchain.math.divide direct small x60 [live]"
+  },
+  "globalThis.xchain.getBlockHeight": {
+   "bytes_per_gas": 389.07,
+   "row": "globalThis.xchain.getBlockHeight direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.03,
+   "live_bytes": 2548040,
+   "live_row": "globalThis.xchain.getBlockHeight direct small x60 [live]"
+  },
+  "globalThis.xchain.math.mod": {
+   "bytes_per_gas": 63.87,
+   "row": "globalThis.xchain.math.mod direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.62,
+   "live_bytes": 2139095,
+   "live_row": "globalThis.xchain.math.mod direct large x1 [live no-opt]"
+  },
+  "globalThis.Map.prototype.entries": {
+   "bytes_per_gas": 47.8,
+   "row": "globalThis.Map.prototype.entries call small x60 dropped [no-opt]",
+   "live_per_gas": 2.68,
+   "live_bytes": 4204790,
+   "live_row": "globalThis.Map.prototype.entries call small x60 [live no-opt]"
+  },
+  "globalThis.Array.prototype.toReversed": {
+   "bytes_per_gas": 21.38,
+   "row": "globalThis.Array.prototype.toReversed direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.46,
+   "live_bytes": 2977956,
+   "live_row": "globalThis.Array.prototype.toReversed direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.getBlockTimestamp": {
+   "bytes_per_gas": 144.93,
+   "row": "globalThis.xchain.getBlockTimestamp direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.8,
+   "live_bytes": 2317353,
+   "live_row": "globalThis.xchain.getBlockTimestamp direct small x60 [live]"
+  },
+  "globalThis.Map.prototype.clear": {
+   "bytes_per_gas": 12.68,
+   "row": "globalThis.Map.prototype.clear direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.91,
+   "live_bytes": 2432696,
+   "live_row": "globalThis.Map.prototype.clear bind large x1 [live]"
+  },
+  "globalThis.xchain.math.compare": {
+   "bytes_per_gas": 100.54,
+   "row": "globalThis.xchain.math.compare direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.75,
+   "live_bytes": 2275410,
+   "live_row": "globalThis.xchain.math.compare direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.getBlockHash": {
+   "bytes_per_gas": 73.54,
+   "row": "globalThis.xchain.getBlockHash direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.3,
+   "live_bytes": 2820669,
+   "live_row": "globalThis.xchain.getBlockHash direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.flat": {
+   "bytes_per_gas": 35.73,
+   "row": "globalThis.Array.prototype.flat direct small x60 dropped [no-opt]",
+   "live_per_gas": 2.79,
+   "live_bytes": 4309647,
+   "live_row": "globalThis.Array.prototype.flat direct small x60 [live]"
+  },
+  "globalThis.xchain.getSourceAddress": {
+   "bytes_per_gas": 94.46,
+   "row": "globalThis.xchain.getSourceAddress direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.79,
+   "live_bytes": 2306867,
+   "live_row": "globalThis.xchain.getSourceAddress direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.math.gt": {
+   "bytes_per_gas": 90.01,
+   "row": "globalThis.xchain.math.gt direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.52,
+   "live_bytes": 2044723,
+   "live_row": "globalThis.xchain.math.gt direct large x1 [live]"
+  },
+  "globalThis.Map.prototype.keys": {
+   "bytes_per_gas": 47.8,
+   "row": "globalThis.Map.prototype.keys call small x60 dropped [no-opt]",
+   "live_per_gas": 2.68,
+   "live_bytes": 4204790,
+   "live_row": "globalThis.Map.prototype.keys call small x60 [live no-opt]"
+  },
+  "globalThis.Set.prototype.clear": {
+   "bytes_per_gas": 12.06,
+   "row": "globalThis.Set.prototype.clear direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.87,
+   "live_bytes": 2390753,
+   "live_row": "globalThis.Set.prototype.clear direct small x1 [live]"
+  },
+  "globalThis.xchain.getContractAddress": {
+   "bytes_per_gas": 75.34,
+   "row": "globalThis.xchain.getContractAddress direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.78,
+   "live_bytes": 2296381,
+   "live_row": "globalThis.xchain.getContractAddress direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.getInputParams": {
+   "bytes_per_gas": 52.58,
+   "row": "globalThis.xchain.getInputParams direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.55,
+   "live_bytes": 2065695,
+   "live_row": "globalThis.xchain.getInputParams direct small x60 [live]"
+  },
+  "globalThis.Array.prototype.flatMap": {
+   "bytes_per_gas": 121.07,
+   "row": "globalThis.Array.prototype.flatMap direct large x4 [no-opt]",
+   "live_per_gas": 2.94,
+   "live_bytes": 4456448,
+   "live_row": "globalThis.Array.prototype.flatMap bind small x60 [live no-opt]"
+  },
+  "globalThis.xchain.math.gte": {
+   "bytes_per_gas": 90.01,
+   "row": "globalThis.xchain.math.gte direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.52,
+   "live_bytes": 2044723,
+   "live_row": "globalThis.xchain.math.gte direct large x1 [live]"
+  },
+  "globalThis.xchain.getInputParam": {
+   "bytes_per_gas": 139.4,
+   "row": "globalThis.xchain.getInputParam direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.61,
+   "live_bytes": 2128609,
+   "live_row": "globalThis.xchain.getInputParam direct small x60 [live]"
+  },
+  "globalThis.xchain.math.lt": {
+   "bytes_per_gas": 93.27,
+   "row": "globalThis.xchain.math.lt direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.81,
+   "live_bytes": 2327839,
+   "live_row": "globalThis.xchain.math.lt direct small x60 [live no-opt]"
+  },
+  "globalThis.Map.prototype.values": {
+   "bytes_per_gas": 47.8,
+   "row": "globalThis.Map.prototype.values call small x60 dropped [no-opt]",
+   "live_per_gas": 2.68,
+   "live_bytes": 4204790,
+   "live_row": "globalThis.Map.prototype.values call small x60 [live no-opt]"
+  },
+  "globalThis.xchain.getInputParamCount": {
+   "bytes_per_gas": 389.07,
+   "row": "globalThis.xchain.getInputParamCount direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.63,
+   "live_bytes": 2149581,
+   "live_row": "globalThis.xchain.getInputParamCount direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.math.lte": {
+   "bytes_per_gas": 93.27,
+   "row": "globalThis.xchain.math.lte direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.81,
+   "live_bytes": 2327839,
+   "live_row": "globalThis.xchain.math.lte direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.getCallDepth": {
+   "bytes_per_gas": 389.07,
+   "row": "globalThis.xchain.getCallDepth direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.06,
+   "live_bytes": 2579497,
+   "live_row": "globalThis.xchain.getCallDepth direct small x60 [live]"
+  },
+  "globalThis.xchain.math.eq": {
+   "bytes_per_gas": 90.01,
+   "row": "globalThis.xchain.math.eq direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.51,
+   "live_bytes": 2034237,
+   "live_row": "globalThis.xchain.math.eq direct small x60 [live no-opt]"
+  },
+  "globalThis.Array.prototype.map": {
+   "bytes_per_gas": 55.42,
+   "row": "globalThis.Array.prototype.map direct large x1 [no-opt]",
+   "live_per_gas": 1.53,
+   "live_bytes": 3051356,
+   "live_row": "globalThis.Array.prototype.map direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.isPayableAddress": {
+   "bytes_per_gas": 138.09,
+   "row": "globalThis.xchain.isPayableAddress direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.99,
+   "live_bytes": 2506097,
+   "live_row": "globalThis.xchain.isPayableAddress direct small x60 [live]"
+  },
+  "globalThis.xchain.math.min": {
+   "bytes_per_gas": 73.44,
+   "row": "globalThis.xchain.math.min direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.87,
+   "live_bytes": 2390753,
+   "live_row": "globalThis.xchain.math.min direct small x60 [live]"
+  },
+  "globalThis.xchain.math.max": {
+   "bytes_per_gas": 77.67,
+   "row": "globalThis.xchain.math.max direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.85,
+   "live_bytes": 2369782,
+   "live_row": "globalThis.xchain.math.max direct small x60 [live]"
+  },
+  "globalThis.xchain.getCrossHops": {
+   "bytes_per_gas": 389.06,
+   "row": "globalThis.xchain.getCrossHops direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.07,
+   "live_bytes": 2589983,
+   "live_row": "globalThis.xchain.getCrossHops direct small x60 [live]"
+  },
+  "globalThis.xchain.getBalance": {
+   "bytes_per_gas": 25.84,
+   "row": "globalThis.xchain.getBalance direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.68,
+   "live_bytes": 2202010,
+   "live_row": "globalThis.xchain.getBalance direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.getTokenInfo": {
+   "bytes_per_gas": 25.46,
+   "row": "globalThis.xchain.getTokenInfo direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.1,
+   "live_bytes": 1625293,
+   "live_row": "globalThis.xchain.getTokenInfo direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.getPollResult": {
+   "bytes_per_gas": 25.45,
+   "row": "globalThis.xchain.getPollResult direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.22,
+   "live_bytes": 1740636,
+   "live_row": "globalThis.xchain.getPollResult direct small x60 [live]"
+  },
+  "globalThis.xchain.math.abs": {
+   "bytes_per_gas": 106.42,
+   "row": "globalThis.xchain.math.abs direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.94,
+   "live_bytes": 2464154,
+   "live_row": "globalThis.xchain.math.abs direct small x60 [live]"
+  },
+  "globalThis.xchain.revert": {
+   "bytes_per_gas": 21.53,
+   "row": "globalThis.xchain.revert direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.69,
+   "live_bytes": 2212495,
+   "live_row": "globalThis.xchain.revert direct small x60 [live]"
+  },
+  "globalThis.xchain.math.isZero": {
+   "bytes_per_gas": 138.09,
+   "row": "globalThis.xchain.math.isZero direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.03,
+   "live_bytes": 2548040,
+   "live_row": "globalThis.xchain.math.isZero direct small x60 [live]"
+  },
+  "globalThis.xchain.require": {
+   "bytes_per_gas": 82.74,
+   "row": "globalThis.xchain.require direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.74,
+   "live_bytes": 2264924,
+   "live_row": "globalThis.xchain.require direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.math.sqrt": {
+   "bytes_per_gas": 28.83,
+   "row": "globalThis.xchain.math.sqrt direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.33,
+   "live_bytes": 2852127,
+   "live_row": "globalThis.xchain.math.sqrt direct small x60 [live]"
+  },
+  "globalThis.xchain.log": {
+   "bytes_per_gas": 139.39,
+   "row": "globalThis.xchain.log direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.51,
+   "live_bytes": 2034237,
+   "live_row": "globalThis.xchain.log direct small x60 [live]"
+  },
+  "globalThis.xchain.math.pow": {
+   "bytes_per_gas": 62.22,
+   "row": "globalThis.xchain.math.pow direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.71,
+   "live_bytes": 2233467,
+   "live_row": "globalThis.xchain.math.pow direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.isLogFull": {
+   "bytes_per_gas": 219.55,
+   "row": "globalThis.xchain.isLogFull direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.88,
+   "live_bytes": 2401239,
+   "live_row": "globalThis.xchain.isLogFull direct small x60 [live]"
+  },
+  "globalThis.xchain.getLogCount": {
+   "bytes_per_gas": 389.06,
+   "row": "globalThis.xchain.getLogCount direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.21,
+   "live_bytes": 2726298,
+   "live_row": "globalThis.xchain.getLogCount direct small x60 [live]"
+  },
+  "globalThis.xchain.state.get": {
+   "bytes_per_gas": 33.26,
+   "row": "globalThis.xchain.state.get direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.46,
+   "live_bytes": 2977956,
+   "live_row": "globalThis.xchain.state.get direct large x1 [live]"
+  },
+  "globalThis.xchain.state.has": {
+   "bytes_per_gas": 35.07,
+   "row": "globalThis.xchain.state.has direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.85,
+   "live_bytes": 2369782,
+   "live_row": "globalThis.xchain.state.has direct small x60 [live]"
+  },
+  "globalThis.xchain.state.set": {
+   "bytes_per_gas": 11.2,
+   "row": "globalThis.xchain.state.set direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.69,
+   "live_bytes": 2212495,
+   "live_row": "globalThis.xchain.state.set direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.state.delete": {
+   "bytes_per_gas": 34.55,
+   "row": "globalThis.xchain.state.delete direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.42,
+   "live_bytes": 1939866,
+   "live_row": "globalThis.xchain.state.delete direct small x60 [live]"
+  },
+  "globalThis.xchain.oracle.getPrice": {
+   "bytes_per_gas": 25.96,
+   "row": "globalThis.xchain.oracle.getPrice direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.8,
+   "live_bytes": 2317353,
+   "live_row": "globalThis.xchain.oracle.getPrice direct small x60 [live]"
+  },
+  "globalThis.xchain.oracle.getPriceAtRound": {
+   "bytes_per_gas": 25.97,
+   "row": "globalThis.xchain.oracle.getPriceAtRound direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.79,
+   "live_bytes": 2306867,
+   "live_row": "globalThis.xchain.oracle.getPriceAtRound direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.oracle.getSnapshotAge": {
+   "bytes_per_gas": 69.25,
+   "row": "globalThis.xchain.oracle.getSnapshotAge direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.86,
+   "live_bytes": 2380268,
+   "live_row": "globalThis.xchain.oracle.getSnapshotAge direct small x60 [live]"
+  },
+  "globalThis.xchain.crossChain.getAttestation": {
+   "bytes_per_gas": 25.85,
+   "row": "globalThis.xchain.crossChain.getAttestation direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.69,
+   "live_bytes": 2212495,
+   "live_row": "globalThis.xchain.crossChain.getAttestation direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.crossChain.isSettled": {
+   "bytes_per_gas": 33.72,
+   "row": "globalThis.xchain.crossChain.isSettled direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.15,
+   "live_bytes": 1667236,
+   "live_row": "globalThis.xchain.crossChain.isSettled direct small x60 [live]"
+  },
+  "globalThis.xchain.math.log": {
+   "bytes_per_gas": 29.11,
+   "row": "globalThis.xchain.math.log direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.77,
+   "live_bytes": 2285896,
+   "live_row": "globalThis.xchain.math.log direct small x60 [live]"
+  },
+  "globalThis.xchain.crossChain.getCallResult": {
+   "bytes_per_gas": 25.85,
+   "row": "globalThis.xchain.crossChain.getCallResult direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.69,
+   "live_bytes": 2212495,
+   "live_row": "globalThis.xchain.crossChain.getCallResult direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.attestation.request": {
+   "bytes_per_gas": 1.6,
+   "row": "globalThis.xchain.attestation.request direct small x60",
+   "live_per_gas": 0.71,
+   "live_bytes": 2233467,
+   "live_row": "globalThis.xchain.attestation.request direct small x60 [live]"
+  },
+  "globalThis.xchain.attestation.getResponse": {
+   "bytes_per_gas": 25.85,
+   "row": "globalThis.xchain.attestation.getResponse direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.69,
+   "live_bytes": 2212495,
+   "live_row": "globalThis.xchain.attestation.getResponse direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.contract.getStake": {
+   "bytes_per_gas": 32.64,
+   "row": "globalThis.xchain.contract.getStake direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.07,
+   "live_bytes": 1593836,
+   "live_row": "globalThis.xchain.contract.getStake direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.contract.getTotalStaked": {
+   "bytes_per_gas": 32.65,
+   "row": "globalThis.xchain.contract.getTotalStaked direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.08,
+   "live_bytes": 1604321,
+   "live_row": "globalThis.xchain.contract.getTotalStaked direct small x60 [live]"
+  },
+  "globalThis.xchain.contract.getStakers": {
+   "bytes_per_gas": 24.79,
+   "row": "globalThis.xchain.contract.getStakers direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.89,
+   "live_bytes": 2411725,
+   "live_row": "globalThis.xchain.contract.getStakers direct small x60 [live]"
+  },
+  "globalThis.xchain.contract.slash": {
+   "bytes_per_gas": 8.18,
+   "row": "globalThis.xchain.contract.slash direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.95,
+   "live_bytes": 2474639,
+   "live_row": "globalThis.xchain.contract.slash direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.send": {
+   "bytes_per_gas": 7.84,
+   "row": "globalThis.xchain.emit.send direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.85,
+   "live_bytes": 2369782,
+   "live_row": "globalThis.xchain.emit.send direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.destroy": {
+   "bytes_per_gas": 7.89,
+   "row": "globalThis.xchain.emit.destroy direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.86,
+   "live_bytes": 2380268,
+   "live_row": "globalThis.xchain.emit.destroy direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.issue": {
+   "bytes_per_gas": 7.9,
+   "row": "globalThis.xchain.emit.issue direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.86,
+   "live_bytes": 2380268,
+   "live_row": "globalThis.xchain.emit.issue direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.mint": {
+   "bytes_per_gas": 7.9,
+   "row": "globalThis.xchain.emit.mint direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.86,
+   "live_bytes": 2380268,
+   "live_row": "globalThis.xchain.emit.mint direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.order": {
+   "bytes_per_gas": 7.84,
+   "row": "globalThis.xchain.emit.order direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.85,
+   "live_bytes": 2369782,
+   "live_row": "globalThis.xchain.emit.order direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.dispenser": {
+   "bytes_per_gas": 7.93,
+   "row": "globalThis.xchain.emit.dispenser direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.91,
+   "live_bytes": 2432696,
+   "live_row": "globalThis.xchain.emit.dispenser direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.dividend": {
+   "bytes_per_gas": 7.9,
+   "row": "globalThis.xchain.emit.dividend direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.86,
+   "live_bytes": 2380268,
+   "live_row": "globalThis.xchain.emit.dividend direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.airdrop": {
+   "bytes_per_gas": 7.9,
+   "row": "globalThis.xchain.emit.airdrop direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.86,
+   "live_bytes": 2380268,
+   "live_row": "globalThis.xchain.emit.airdrop direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.callback": {
+   "bytes_per_gas": 7.89,
+   "row": "globalThis.xchain.emit.callback direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.86,
+   "live_bytes": 2380268,
+   "live_row": "globalThis.xchain.emit.callback direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.file": {
+   "bytes_per_gas": 7.92,
+   "row": "globalThis.xchain.emit.file direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.9,
+   "live_bytes": 2422211,
+   "live_row": "globalThis.xchain.emit.file direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.list": {
+   "bytes_per_gas": 7.92,
+   "row": "globalThis.xchain.emit.list direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.9,
+   "live_bytes": 2422211,
+   "live_row": "globalThis.xchain.emit.list direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.coinpay": {
+   "bytes_per_gas": 7.78,
+   "row": "globalThis.xchain.emit.coinpay direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.95,
+   "live_bytes": 2474639,
+   "live_row": "globalThis.xchain.emit.coinpay direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.emit.sweep": {
+   "bytes_per_gas": 7.85,
+   "row": "globalThis.xchain.emit.sweep direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.85,
+   "live_bytes": 2369782,
+   "live_row": "globalThis.xchain.emit.sweep direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.link": {
+   "bytes_per_gas": 7.89,
+   "row": "globalThis.xchain.emit.link direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.86,
+   "live_bytes": 2380268,
+   "live_row": "globalThis.xchain.emit.link direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.broadcast": {
+   "bytes_per_gas": 7.92,
+   "row": "globalThis.xchain.emit.broadcast direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.9,
+   "live_bytes": 2422211,
+   "live_row": "globalThis.xchain.emit.broadcast direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.message": {
+   "bytes_per_gas": 7.84,
+   "row": "globalThis.xchain.emit.message direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.85,
+   "live_bytes": 2369782,
+   "live_row": "globalThis.xchain.emit.message direct small x60 [live]"
+  },
+  "globalThis.xchain.emit.vote": {
+   "bytes_per_gas": 7.77,
+   "row": "globalThis.xchain.emit.vote direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.95,
+   "live_bytes": 2474639,
+   "live_row": "globalThis.xchain.emit.vote direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.math.log2": {
+   "bytes_per_gas": 28.82,
+   "row": "globalThis.xchain.math.log2 direct small x60 dropped [no-opt]",
+   "live_per_gas": 1.12,
+   "live_bytes": 2642412,
+   "live_row": "globalThis.xchain.math.log2 direct small x60 [live no-opt]"
+  },
+  "globalThis.xchain.math.log10": {
+   "bytes_per_gas": 28.49,
+   "row": "globalThis.xchain.math.log10 direct small x60 dropped [no-opt]",
+   "live_per_gas": 0.84,
+   "live_bytes": 2359296,
+   "live_row": "globalThis.xchain.math.log10 direct small x60 [live no-opt]"
+  }
+ },
+ "failed": [],
+ "unmeasured": [
+  "dense AssignmentExpression local **= [live no-opt]: error: banned syntax: banned operator: **= at line 1; expone",
+  "dense AssignmentExpression local **= [live]: error: banned syntax: banned operator: **= at line 1; expone",
+  "dense AssignmentExpression local **= [no-opt]: error: banned syntax: banned operator: **= at line 1; expone",
+  "dense AssignmentExpression local **=: error: banned syntax: banned operator: **= at line 1; expone",
+  "dense AssignmentExpression member **= [live no-opt]: error: banned syntax: banned operator: **= at line 1; expone",
+  "dense AssignmentExpression member **= [live]: error: banned syntax: banned operator: **= at line 1; expone",
+  "dense AssignmentExpression member **= [no-opt]: error: banned syntax: banned operator: **= at line 1; expone",
+  "dense AssignmentExpression member **=: error: banned syntax: banned operator: **= at line 1; expone",
+  "dense BinaryExpression double ** [live no-opt]: error: banned syntax: banned operator: ** at line 1; exponen",
+  "dense BinaryExpression double ** [live]: error: banned syntax: banned operator: ** at line 1; exponen",
+  "dense BinaryExpression double ** [no-opt]: error: banned syntax: banned operator: ** at line 1; exponen",
+  "dense BinaryExpression double **: error: banned syntax: banned operator: ** at line 1; exponen",
+  "dense BinaryExpression int ** [live no-opt]: error: banned syntax: banned operator: ** at line 1; exponen",
+  "dense BinaryExpression int ** [live]: error: banned syntax: banned operator: ** at line 1; exponen",
+  "dense BinaryExpression int ** [no-opt]: error: banned syntax: banned operator: ** at line 1; exponen",
+  "dense BinaryExpression int **: error: banned syntax: banned operator: ** at line 1; exponen",
+  "globalThis.Array.fromAsync apply small x60 [live no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync apply small x60 [live]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync apply small x60 [no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync apply small x60: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync bind small x60 [live no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync bind small x60 [live]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync bind small x60 [no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync bind small x60: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync call small x60 [live no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync call small x60 [live]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync call small x60 [no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync call small x60 dropped [no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync call small x60 dropped: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync call small x60: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x1 [live no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x1 [live]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x1 [no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x1: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x4 [live no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x4 [live]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x4 [no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x4: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x60 [live no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x60 [live]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x60 [no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x60 dropped [no-opt]: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x60 dropped: error: Array.fromAsync is not available",
+  "globalThis.Array.fromAsync direct small x60: error: Array.fromAsync is not available",
+  "globalThis.Object.isFrozen apply small x60 [live no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen apply small x60 [live]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen apply small x60 [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen apply small x60: error: this built-in function is not available",
+  "globalThis.Object.isFrozen bind small x60 [live no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen bind small x60 [live]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen bind small x60 [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen bind small x60: error: this built-in function is not available",
+  "globalThis.Object.isFrozen call small x60 [live no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen call small x60 [live]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen call small x60 [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen call small x60 dropped [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen call small x60 dropped: error: this built-in function is not available",
+  "globalThis.Object.isFrozen call small x60: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x1 [live no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x1 [live]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x1 [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x1: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x4 [live no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x4 [live]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x4 [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x4: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x60 [live no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x60 [live]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x60 [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x60 dropped [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x60 dropped: error: this built-in function is not available",
+  "globalThis.Object.isFrozen direct small x60: error: this built-in function is not available",
+  "globalThis.Object.isSealed apply small x60 [live no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed apply small x60 [live]: error: this built-in function is not available",
+  "globalThis.Object.isSealed apply small x60 [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed apply small x60: error: this built-in function is not available",
+  "globalThis.Object.isSealed bind small x60 [live no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed bind small x60 [live]: error: this built-in function is not available",
+  "globalThis.Object.isSealed bind small x60 [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed bind small x60: error: this built-in function is not available",
+  "globalThis.Object.isSealed call small x60 [live no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed call small x60 [live]: error: this built-in function is not available",
+  "globalThis.Object.isSealed call small x60 [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed call small x60 dropped [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed call small x60 dropped: error: this built-in function is not available",
+  "globalThis.Object.isSealed call small x60: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x1 [live no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x1 [live]: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x1 [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x1: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x4 [live no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x4 [live]: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x4 [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x4: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x60 [live no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x60 [live]: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x60 [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x60 dropped [no-opt]: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x60 dropped: error: this built-in function is not available",
+  "globalThis.Object.isSealed direct small x60: error: this built-in function is not available",
+  "node Literal long regexp literal [live no-opt]: error: banned syntax: banned literal: regex literal at line ",
+  "node Literal long regexp literal [live]: error: banned syntax: banned literal: regex literal at line ",
+  "node Literal long regexp literal [no-opt]: error: banned syntax: banned literal: regex literal at line ",
+  "node Literal long regexp literal: error: banned syntax: banned literal: regex literal at line ",
+  "node Literal regexp literal [live no-opt]: error: banned syntax: banned literal: regex literal at line ",
+  "node Literal regexp literal [live]: error: banned syntax: banned literal: regex literal at line ",
+  "node Literal regexp literal [no-opt]: error: banned syntax: banned literal: regex literal at line ",
+  "node Literal regexp literal exec [live no-opt]: error: banned syntax: banned literal: regex literal at line ",
+  "node Literal regexp literal exec [live]: error: banned syntax: banned literal: regex literal at line ",
+  "node Literal regexp literal exec [no-opt]: error: banned syntax: banned literal: regex literal at line ",
+  "node Literal regexp literal exec: error: banned syntax: banned literal: regex literal at line ",
+  "node Literal regexp literal: error: banned syntax: banned literal: regex literal at line ",
+  "node RestElement rest params [live no-opt]: error: banned syntax: unmeterable rest pattern: rest paramet",
+  "node RestElement rest params [live]: error: banned syntax: unmeterable rest pattern: rest paramet",
+  "node RestElement rest params [no-opt]: error: banned syntax: unmeterable rest pattern: rest paramet",
+  "node RestElement rest params: error: banned syntax: unmeterable rest pattern: rest paramet",
+  "node TaggedTemplateExpression tagged [live no-opt]: error: banned syntax: unmeterable rest pattern: rest paramet",
+  "node TaggedTemplateExpression tagged [live]: error: banned syntax: unmeterable rest pattern: rest paramet",
+  "node TaggedTemplateExpression tagged [no-opt]: error: banned syntax: unmeterable rest pattern: rest paramet",
+  "node TaggedTemplateExpression tagged: error: banned syntax: unmeterable rest pattern: rest paramet"
+ ]
+}
