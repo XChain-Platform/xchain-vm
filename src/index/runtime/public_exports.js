@@ -41,6 +41,7 @@ const {
     isConsensusWallClockActive, PKG3_SANDBOX_ACTIVATION,
     pkg3CoinFromAddress, isPkg3SandboxActive, EXEC_LINT_ACTIVATION, LINT_GLOBAL_ALIAS_ACTIVATION,
     isLintGlobalAliasActive, EXEC_LINT_GAS_BYTES_PER_UNIT, isExecLintActive,
+    RETURN_OVERSIZE_ACTIVATION, isReturnOversizeActive,
 } = require('./activations.js');
 const consensusRuntime = require('../../consensus-runtime.js');
 const { HostFaultError } = require('../../errors.js');
@@ -48,6 +49,10 @@ const sandbox = require('../../sandbox.js');
 const lintCore = require('../../lint-core.js');
 const { APPLY_LENGTH_METER_ACTIVATION, isApplyLengthMeterActive } = require('../apply_length_meter.js');
 const { HOST_CALL_BOUNDS_ACTIVATION, isHostCallBoundsActive } = require('../host_call_bounds.js');
+const { GATEWAY_OWN_KEY_ACTIVATION, isGatewayOwnKeyActive } = require('../height_gates/gateway_own_key.js');
+const { ATTEST_REQUEST_BYTES_ACTIVATION, isAttestRequestBytesActive } = require('../height_gates/attest_request_bytes.js');
+const { MATH_EXACT_ARITH_ACTIVATION, isMathExactArithActive } = require('../height_gates/math_exact_arith.js');
+const { VM_PAYABLE_ADDRESS_ACTIVATION, isVmPayableAddressActive } = require('../height_gates/payable_address.js');
 const { PER_ELEMENT_METER_ACTIVATION, isPerElementMeterActive } = require('../per_element_meter.js');
 const { STRING_RECEIVER_METER_ACTIVATION, isStringReceiverMeterActive } = require('../string_receiver_meter.js');
 const { FLOAT_SURFACE_STRIP_ACTIVATION, isFloatSurfaceStripActive } = require('../float_surface_strip/gate.js');
@@ -102,6 +107,10 @@ function attachHeightGates(target) {
     // `gas_ceiling_exhausted_heights.GAS_CEILING_EXHAUSTED_ACTIVATION`.
     target.GAS_CEILING_EXHAUSTED_ACTIVATION = GAS_CEILING_EXHAUSTED_ACTIVATION;
     target.isGasCeilingExhaustedActive = isGasCeilingExhaustedActive;
+    // Oversized return suppression, twinned with the indexer registry row
+    // `return_oversize_heights.RETURN_OVERSIZE_ACTIVATION`.
+    target.RETURN_OVERSIZE_ACTIVATION = RETURN_OVERSIZE_ACTIVATION;
+    target.isReturnOversizeActive = isReturnOversizeActive;
 }
 
 function attachTimeGates(target) {
@@ -252,6 +261,10 @@ function attachStatics(target) {
     const applyLengthMeterExports = Object.create(Object.getPrototypeOf(target), {
         APPLY_LENGTH_METER_ACTIVATION: { value: APPLY_LENGTH_METER_ACTIVATION }, isApplyLengthMeterActive: { value: isApplyLengthMeterActive },
         HOST_CALL_BOUNDS_ACTIVATION: { value: HOST_CALL_BOUNDS_ACTIVATION }, isHostCallBoundsActive: { value: isHostCallBoundsActive },
+        GATEWAY_OWN_KEY_ACTIVATION: { value: GATEWAY_OWN_KEY_ACTIVATION }, isGatewayOwnKeyActive: { value: isGatewayOwnKeyActive },
+        ATTEST_REQUEST_BYTES_ACTIVATION: { value: ATTEST_REQUEST_BYTES_ACTIVATION }, isAttestRequestBytesActive: { value: isAttestRequestBytesActive },
+        MATH_EXACT_ARITH_ACTIVATION: { value: MATH_EXACT_ARITH_ACTIVATION }, isMathExactArithActive: { value: isMathExactArithActive },
+        VM_PAYABLE_ADDRESS_ACTIVATION: { value: VM_PAYABLE_ADDRESS_ACTIVATION }, isVmPayableAddressActive: { value: isVmPayableAddressActive },
         PER_ELEMENT_METER_ACTIVATION: { value: PER_ELEMENT_METER_ACTIVATION }, isPerElementMeterActive: { value: isPerElementMeterActive },
         STRING_RECEIVER_METER_ACTIVATION: { value: STRING_RECEIVER_METER_ACTIVATION }, isStringReceiverMeterActive: { value: isStringReceiverMeterActive },
         OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION: { value: OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION }, isObservableNativeInputMeterActive: { value: isObservableNativeInputMeterActive },

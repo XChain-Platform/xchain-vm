@@ -23,7 +23,7 @@
 'use strict';
 
 const { HARNESS_SOURCE } = require('../runtime/harness_source.js');
-const { deriveHarness } = require('./derivation.js');
+const { deriveHarness, locateRules } = require('./derivation.js');
 const resourceFaultSignal = require('./resource_fault_signal.js');
 const hostErrorStackStrip = require('./host_error_stack_strip.js');
 const hostCallBounds = require('./host_call_bounds.js');
@@ -35,6 +35,7 @@ const observableNativeInputMeter = require('./observable_native_input_meter.js')
 const parseArgumentMeter = require('./parse_argument_meter.js');
 const toNumberSizeMeter = require('./tonumber_size_meter.js');
 const transactionPayment = require('./transaction_payment.js');
+const payableAddress = require('./payable_address.js');
 const nativeStackTerminal = require('../native_stack/harness_rule.js');
 const { isHostErrorStackStripActive } = require('../host_error_stack_strip_heights.js');
 const { isHostCallBoundsActive } = require('../host_call_bounds.js');
@@ -45,12 +46,13 @@ const { isToStringSizeMeterActive } = require('../tostring_size_meter.js');
 const { isObservableNativeInputMeterActive } = require('../height_gates/observable_native_input_meter.js');
 const { isParseArgumentMeterActive } = require('../height_gates/parse_argument_meter.js');
 const { isToNumberSizeMeterActive } = require('../height_gates/tonumber_size_meter.js');
+const { isVmPayableAddressActive } = require('../height_gates/payable_address.js');
 
 // The rules in their fixed order; a rule's bit is 1 << its index. The native stack
 // rule is last so it can be dropped without moving any other bit.
 const RULES = [resourceFaultSignal, hostErrorStackStrip, hostCallBounds, stringifyReentry, perElementMeter,
     stringReceiverMeter, toStringSizeMeter, observableNativeInputMeter, parseArgumentMeter,
-    toNumberSizeMeter, transactionPayment, nativeStackTerminal];
+    toNumberSizeMeter, transactionPayment, payableAddress, nativeStackTerminal];
 const bitOf = (rule) => 1 << RULES.indexOf(rule);
 
 // Replace one exact span of a rule's helper text, refusing a text it no longer matches.
@@ -149,8 +151,9 @@ function harnessSourceFor(mask) {
 
 // Load-time proof over every combination: each one derives (no two rules edit the
 // same harness line, every edit and coupling still matches), and the empty one is
-// the unarmed harness itself. Only the combinations an execution asks for are kept.
-for (let mask = 1; mask < 1 << RULES.length; mask++) deriveHarnessFor(mask);
+// the unarmed harness itself. The text is built only for a combination an execution
+// asks for, because building all of them slows every worker's start.
+for (let mask = 1; mask < 1 << RULES.length; mask++) locateRules(HARNESS_SOURCE, rulesFor(mask));
 if (deriveHarness(HARNESS_SOURCE, []) !== HARNESS_SOURCE) throw new Error('xchain-vm: the unarmed harness is not HARNESS_SOURCE');
 
 // One bit per rule, from the gates the execution resolved.
@@ -166,6 +169,7 @@ function harnessMask(gates) {
         (gates.parseArgumentMeter ? bitOf(parseArgumentMeter) : 0) |
         (gates.toNumberSizeMeter ? bitOf(toNumberSizeMeter) : 0) |
         (gates.transactionPayment ? bitOf(transactionPayment) : 0) |
+        (gates.payableAddress ? bitOf(payableAddress) : 0) |
         (gates.nativeStackTerminal ? bitOf(nativeStackTerminal) : 0);
 }
 
@@ -188,6 +192,7 @@ function executionHarnessMask(opts, coin, height, resourceFaultSignalOn, nativeS
         toNumberSizeMeter: toNumberSizeMeterOn === undefined
             ? isToNumberSizeMeterActive(opts.network, blockTime) : toNumberSizeMeterOn === true,
         transactionPayment: Object.hasOwn(opts, 'transactionPayment'),
+        payableAddress: isVmPayableAddressActive(opts.network, coin, height),
         nativeStackTerminal: nativeStackTerminalOn === true,
     });
 }

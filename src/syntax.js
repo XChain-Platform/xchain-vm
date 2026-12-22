@@ -24,8 +24,8 @@
 
 const ivm = require('isolated-vm');
 const { HostFaultError } = require('./errors.js');
-const { boundedTokenizer } = require('./lint-core/regex_group_depth.js');
-const { lintSource, nestingDepthFinding, syntaxDepthFinding, regexGroupDepthFinding, isHostStackOverflow, findFloatWarnings, findBannedMathCalls, findBannedLiterals, findBannedAsync, findBannedGenerator, findBannedWasm, findBannedRest, CONSENSUS_RULES, CONTRACT_ECMA_VERSION } = require('./lint-core.js');
+const { depthScanStop, tokenizerStopFinding } = require('./protocol/tokenizer_complete.js');
+const { lintSource, nestingDepthFinding, syntaxDepthFinding, regexGroupDepthFinding, isHostStackOverflow, findFloatWarnings, findBannedMathCalls, findBannedLiterals, findBannedAsync, findBannedGenerator, findBannedWasm, findBannedRest, CONSENSUS_RULES } = require('./lint-core.js');
 
 // Decide whether a lint error blocks under the active consensus feature flags.
 // Honor each gated rule before falling back to the consensus rule set.
@@ -42,21 +42,6 @@ function isBlockingConsensusError(error, bannedAsync, bannedGenerator, bannedWas
 // A source that parsed cannot reach this overflow-only branch, so its verdict cannot change.
 function overflowRegexFinding(code, enforceRegexGroupDepth) {
     return enforceRegexGroupDepth ? regexGroupDepthFinding(code) : null;
-}
-
-// Return the tokenizer error that stopped the depth scans early and left the rest unbounded.
-// A tokenizer overflow is not such a stop: it stays a host fault, so it returns null.
-function depthScanStop(code, enforceRegexGroupDepth) {
-    try {
-        // Create the same bounded tokenizer used by the depth checks.
-        const tokenizer = boundedTokenizer(code, enforceRegexGroupDepth);
-        // Consume every token so an incomplete scan exposes its stopping error.
-        for (;;) {
-            if (tokenizer.getToken().type.label === 'eof') return null;
-        }
-    } catch (e) {
-        return isHostStackOverflow(e) ? null : e;
-    }
 }
 
 // With overflowIsHostFault a V8 stack overflow on a source the depth scans bounded is a
@@ -101,14 +86,6 @@ function preParseFinding(code, nesting, syntaxDepth, regexGroupDepth) {
     return (nesting && nestingDepthFinding(code, regexGroupDepth)) ||
         (syntaxDepth && syntaxDepthFinding(code, regexGroupDepth)) ||
         (regexGroupDepth && !syntaxDepth && regexGroupDepthFinding(code)) || null;
-}
-
-// Refuse a source the depth scans could not tokenize to its end.
-// Quote only a tokenizer SyntaxError in the acorn parse refusal's words.
-function tokenizerStopFinding(code, enforceRegexGroupDepth) {
-    const stop = depthScanStop(code, enforceRegexGroupDepth);
-    if (!(stop instanceof SyntaxError)) return null;
-    return { valid: false, error: 'unsupported syntax (ES' + CONTRACT_ECMA_VERSION + ' maximum): ' + stop.message };
 }
 
 // The acorn rules, with a host stack overflow surfaced as HostFaultError when

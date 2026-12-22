@@ -88,9 +88,12 @@ const HEIGHT_GATES = [
     { name: 'resource-fault-signal', source: 'RESOURCE_FAULT_SIGNAL_ACTIVATION', active: XChainVM.isResourceFaultSignalActive },
     { name: 'native-stack-terminal', source: 'NATIVE_STACK_TERMINAL_ACTIVATION', active: XChainVM.isNativeStackTerminalActive },
     { name: 'gas-ceiling-exhausted', source: 'GAS_CEILING_EXHAUSTED_ACTIVATION', active: XChainVM.isGasCeilingExhaustedActive },
+    { name: 'return-oversize', source: 'RETURN_OVERSIZE_ACTIVATION', active: XChainVM.isReturnOversizeActive },
     { name: 'json-stringify-reentry', source: 'JSON_STRINGIFY_REENTRY_ACTIVATION', active: XChainVM.isJsonStringifyReentryActive },
     { name: 'host-error-stack-strip', source: 'HOST_ERROR_STACK_STRIP_ACTIVATION', active: XChainVM.isHostErrorStackStripActive },
     { name: 'host-fault-halt', source: 'HOST_FAULT_HALT_ACTIVATION', active: XChainVM.isHostFaultHaltActive },
+    { name: 'vm-payable-address', source: 'VM_PAYABLE_ADDRESS_ACTIVATION', active: XChainVM.isVmPayableAddressActive },
+    { name: 'math-exact-arith', source: 'MATH_EXACT_ARITH_ACTIVATION', active: XChainVM.isMathExactArithActive },
 ].map((g) => ({ ...g, table: XChainVM[g.source] }));
 // A per-coin height table keys on '<COIN>:<network>'; a per-network table keys on the bare network.
 const COIN_NETWORK_KEY = /^[A-Z]+:[a-z]+$/;
@@ -111,6 +114,8 @@ const NETWORK_GATES = [
     { name: 'tonumber-size-meter', source: 'TONUMBER_SIZE_METER_ACTIVATION', active: XChainVM.isToNumberSizeMeterActive },
     { name: 'gas-ceiling-success', source: 'GAS_CEILING_SUCCESS_ACTIVATION', active: XChainVM.isGasCeilingSuccessActive },
     { name: 'state-key-storable', source: 'STATE_KEY_STORABLE_ACTIVATION', active: XChainVM.isStateKeyStorableActive },
+    { name: 'gateway-own-key', source: 'GATEWAY_OWN_KEY_ACTIVATION', active: XChainVM.isGatewayOwnKeyActive },
+    { name: 'attest-request-bytes', source: 'ATTEST_REQUEST_BYTES_ACTIVATION', active: XChainVM.isAttestRequestBytesActive },
     // No is-active export exists for this one; the in-isolate check compares against the gate time.
     { name: 'json-stringify-hook', source: 'JSON_STRINGIFY_HOOK_ACTIVATION',
         active: (network, blockTime) => blockTime >= XChainVM.jsonStringifyHookGateTime(network) },

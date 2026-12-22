@@ -14,6 +14,7 @@
 const assert = require('assert');
 const XChainVM = require('../../../../src/index.js');
 const { validateSyntax } = require('../../../../src/syntax.js');
+const { runGate } = require('../../../../src/toolkit/gate.js');
 const { resolveDeployLintFlags } = require('../../../../src/toolkit/simulator/deploy_lint_flags.js');
 
 // Exercise the slash that the tokenizer reads as a regex after a block-classified brace.
@@ -51,6 +52,16 @@ describe('deploy-lint: tokenizer-complete activation', function () {
     it('refuses the ternary-brace prefix with a shallow tail when armed', function () {
         assert.deepStrictEqual(validateSyntax(SHALLOW, ARMED), REFUSAL);
         assert.deepStrictEqual(validateSyntax(SHALLOW), REFUSAL);
+    });
+
+    it('returns the same refusal text through validateSyntax and the toolkit gate', function () {
+        const contract = 'module.exports={meta:{name:"Tokenizer probe",' +
+            'description:"Exercises tokenizer completeness"},default:function(){return "ok";}};';
+        const source = PREFIX + contract;
+        const gateFinding = runGate(source).errors.find((e) => e.rule === 'unsupported-syntax');
+        assert.ok(gateFinding, 'runGate must expose the tokenizer refusal');
+        assert.deepStrictEqual(validateSyntax(source), REFUSAL);
+        assert.strictEqual(gateFinding.message, REFUSAL.error);
     });
 
     it('refuses the ternary-brace prefix with a deep tail instead of halting', function () {

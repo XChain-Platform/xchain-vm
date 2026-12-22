@@ -13,10 +13,13 @@
  **********************************************************************
  * XChain VM: gateway options
  *
- * The per-execution option object handed to buildGateway.
+ * The per-execution option object handed to buildGateway, and the step that
+ * builds the gateway from it and injects it into the isolate.
  ********************************************************************/
 // @ts-nocheck
 
+const { buildGateway } = require('../../gateway.js');
+const { hostSetupStep } = require('./host_setup/host_setup_step.js');
 // Canonical coercion for the per-root discriminator threaded into the request_id /
 // call_id preimages (keeps a BATCH subcommand's composite form intact).
 const { normalizeRootDiscriminator } = require('../../gateway-emit.js');
@@ -24,8 +27,12 @@ const {
     BINARY_ALLOC_GATE_BLOCK_TIME, isSlashTokenDelimGuardActive, isSlashAmountPrecisionActive,
 } = require('./activations.js');
 const { isHostCallBoundsActive } = require('../host_call_bounds.js');
+const { isGatewayOwnKeyActive } = require('../height_gates/gateway_own_key.js');
+const { isAttestRequestBytesActive } = require('../height_gates/attest_request_bytes.js');
+const { isMathExactArithActive } = require('../height_gates/math_exact_arith.js');
+const { isVmPayableAddressActive } = require('../height_gates/payable_address.js');
 
-function resolveGateFlags(opts) {
+function resolveGateFlags(opts, coin, blockHeight) {
     // F-MO gate: math output metering (charge for an oversized pow()/format
     // result host-side) moves gasUsed, so it activates fleet-wide only at/
     // after the same block-time flag-day as F3-binary/globals + F-NR. Below
@@ -43,12 +50,20 @@ function resolveGateFlags(opts) {
     // Check the emission cap before charging a reservation, prepay or request fee
     // (see host_call_bounds.js). Network-aware, on its own flag day.
     const hostCallBoundsOn = isHostCallBoundsActive(opts.network, mathBlockTime);
-    return { mathOutputMeterOn, slashTokenDelimGuardOn, slashAmountPrecisionOn, hostCallBoundsOn };
+    const gatewayOwnKeyOn = isGatewayOwnKeyActive(opts.network, mathBlockTime);
+    const attestRequestBytesOn = isAttestRequestBytesActive(opts.network, mathBlockTime);
+    const mathExactArithOn = isMathExactArithActive(opts.network, coin, blockHeight);
+    const payableAddressOn = isVmPayableAddressActive(opts.network, coin, blockHeight);
+    return {
+        mathOutputMeterOn, slashTokenDelimGuardOn, slashAmountPrecisionOn,
+        hostCallBoundsOn, gatewayOwnKeyOn, attestRequestBytesOn, mathExactArithOn,
+        payableAddressOn,
+    };
 }
 
-function buildGatewayOptions(vm, opts, accessors) {
+function buildGatewayOptions(vm, opts, accessors, gateFlags) {
     return {
-        ...resolveGateFlags(opts),
+        ...gateFlags,
         caller:          opts.caller,
         contractAddress: opts.contractAddress,
         contractIndex:   opts.contractIndex != null ? Number(opts.contractIndex) : null,
@@ -79,6 +94,7 @@ function buildGatewayOptions(vm, opts, accessors) {
         // Cross-chain call context: network + hop budget feed the
         // emit.crossExecute call_id derivation and hop gate.
         network:         opts.network || '',
+        coin:            opts.coin || (opts.contractAddress && String(opts.contractAddress).split(':')[1]) || '',
         crossHops:       Number.isInteger(opts.crossHops) ? opts.crossHops : 0,
         // Controller-guard mode: when the indexer runs a token's bound
         // contract `guard` method before a guarded native action settles,
@@ -100,8 +116,28 @@ function buildGatewayOptions(vm, opts, accessors) {
         attestationData:   accessors.attestationData,
         contractStakeData: accessors.contractStakeData,
         pollData:          accessors.pollData,
-        providerDeadlines: opts.providerDeadlines || null
+        providerDeadlines: opts.providerDeadlines || null,
+        providerRequestBytes: opts.providerRequestBytes || null
     };
 }
 
-module.exports = { buildGatewayOptions };
+/**
+ * Build the host-side gateway and inject its methods as ivm.Reference objects.
+ * The gate flags are resolved once, so the accessors and the bridge agree.
+ * @param {object} vm - the XChainVM instance
+ * @param {object} context - the isolate context
+ * @param {object} opts - the execute() options
+ * @param {object} run - { gasTracker, stateManager, emissionCollector, execContext,
+ *                         accessors, coin, height }
+ */
+function installGateway(vm, context, opts, run) {
+    const gateFlags = resolveGateFlags(opts, run.coin, run.height);
+    const gateway = buildGateway(
+        run.gasTracker, run.stateManager, run.emissionCollector,
+        buildGatewayOptions(vm, opts, run.accessors, gateFlags),
+        vm.gasSchedule, run.execContext);
+    hostSetupStep('injectGateway', () => vm.injectGateway(
+        context, gateway, gateFlags.gatewayOwnKeyOn));
+}
+
+module.exports = { installGateway };

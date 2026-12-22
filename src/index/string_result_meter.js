@@ -11,7 +11,7 @@
  ********************************************************************/
 // @ts-nocheck
 
-const { deriveHarness } = require('./armed_harness/derivation.js');
+const { deriveHarness, locateRules } = require('./armed_harness/derivation.js');
 
 // Block-time activation for string-result metering. Null leaves a network
 // unarmed, while zero activates the rule from genesis. Unknown networks fail
@@ -77,7 +77,7 @@ const GATED_PER_ELEMENT_RAW_RESULT =
     '    });\n' +
     '    // ----- end per-element meter -----';
 
-function buildStringResultMeterHarness(source) {
+function stringResultRules(source) {
     // The per-element rule suppresses the legacy String.raw wrapper and installs
     // its own. Accept exactly that derived guard or the released plain guard.
     const plainGuard = "if (typeof __stringRaw === 'function')";
@@ -91,11 +91,11 @@ function buildStringResultMeterHarness(source) {
     ];
     if (rawGuard === perElementGuard)
         edits.push([PER_ELEMENT_RAW_RESULT, GATED_PER_ELEMENT_RAW_RESULT]);
-    return deriveHarness(source, [{
-        label: 'string result meter',
-        edits,
-        helpers: '',
-    }]);
+    return [{ label: 'string result meter', edits, helpers: '' }];
+}
+
+function buildStringResultMeterHarness(source) {
+    return deriveHarness(source, stringResultRules(source));
 }
 
 function installStringResultMeterCompiler(selector) {
@@ -115,8 +115,10 @@ function installStringResultMeterCompiler(selector) {
     // Prove every rule combination at module load, matching the selector's own
     // refusal to start when an exact edit no longer matches. The proof keeps no
     // source; an execution derives and keeps the ones it uses.
-    for (let mask = 0; mask < 1 << selector.RULES.length; mask++)
-        buildStringResultMeterHarness(selector.deriveHarnessFor(mask));
+    for (let mask = 0; mask < 1 << selector.RULES.length; mask++) {
+        const source = selector.deriveHarnessFor(mask);
+        locateRules(source, stringResultRules(source));
+    }
     const compileHarness = function(vm, isolate, mask) {
         const cache = mask === 0 ? vm._harnessCachedData :
             (vm._armedHarnessCache && vm._armedHarnessCache.get(mask)) || null;

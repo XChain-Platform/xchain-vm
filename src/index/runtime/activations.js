@@ -289,22 +289,18 @@ function isSlashTokenDelimGuardActive(network, blockTime) {
 // value would let the VM emit an amount the slash arithmetic cannot represent. Declared in
 // gateway/slash_limits.js, which also builds the gateway's amount regex from it.
 const { MAX_SLASH_AMOUNT_DECIMALS } = require('../../gateway/slash_limits.js');
-const {
-    BIGINT_SURFACE_STRIP_ACTIVATION,
-    isBigIntSurfaceStripActive,
-} = require('../bigint_surface_strip_heights.js');
-const {
-    RESOURCE_FAULT_SIGNAL_ACTIVATION,
-    isResourceFaultSignalActive,
-} = require('../resource_fault_signal_heights.js');
-const {
-    HOST_ERROR_STACK_STRIP_ACTIVATION,
-    isHostErrorStackStripActive,
-} = require('../host_error_stack_strip_heights.js');
-const {
-    NATIVE_STACK_TERMINAL_ACTIVATION,
-    isNativeStackTerminalActive,
-} = require('../native_stack/activation.js');
+const { BIGINT_SURFACE_STRIP_ACTIVATION, isBigIntSurfaceStripActive }
+    = require('../bigint_surface_strip_heights.js');
+const { RESOURCE_FAULT_SIGNAL_ACTIVATION, isResourceFaultSignalActive }
+    = require('../resource_fault_signal_heights.js');
+const { HOST_ERROR_STACK_STRIP_ACTIVATION, isHostErrorStackStripActive }
+    = require('../host_error_stack_strip_heights.js');
+const { NATIVE_STACK_TERMINAL_ACTIVATION, isNativeStackTerminalActive }
+    = require('../native_stack/activation.js');
+const { MATH_EXACT_ARITH_ACTIVATION, isMathExactArithActive }
+    = require('../height_gates/math_exact_arith.js');
+const { RETURN_OVERSIZE_ACTIVATION, isReturnOversizeActive }
+    = require('../height_gates/return_oversize.js');
 
 // Activation for widening the contract.slash `amount` precision ceiling from 8 to
 // MAX_SLASH_AMOUNT_DECIMALS. The 8-dp regex contradicted the other side of the same
@@ -393,4 +389,8 @@ module.exports = {
     isHostErrorStackStripActive,
     NATIVE_STACK_TERMINAL_ACTIVATION,
     isNativeStackTerminalActive,
+    MATH_EXACT_ARITH_ACTIVATION,
+    isMathExactArithActive,
+    RETURN_OVERSIZE_ACTIVATION,
+    isReturnOversizeActive,
 };

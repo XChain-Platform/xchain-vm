@@ -21,7 +21,8 @@
  *
  * What this does NOT cover (needs the isolate, so it lives in the simulator
  * on Node-22/Linux): the V8 syntax compile. `runGate` therefore reports
- * "static-clean" for everything acorn can see; a V8-only syntax error
+ * "static-clean" after the bounded tokenizer reaches EOF and acorn accepts it;
+ * a V8-only syntax error
  * (extremely rare, e.g. a duplicate strict-mode binding) still needs
  * `xchain-foundry simulate`.
  *
@@ -36,6 +37,7 @@
 // @ts-nocheck
 
 const { lintSource, findFloatWarnings, CONSENSUS_RULES } = require('../lint-core.js');
+const { tokenizerCompleteFinding } = require('../protocol/tokenizer_complete.js');
 const { checkContractMeta, getExportedMeta, isValidMetaText } = require('./gate/meta_validation.js');
 const { gatedStripWarnings } = require('./gate/gated_strip_warnings.js');
 
@@ -83,7 +85,8 @@ function estimateGas(sourceCode) {
  *   ok         - true when there are zero blocking errors: the contract deploys and
  *                keeps executing under every consensus rule defined today
  *   errors     - blocking violations: every determinism rule (CONSENSUS_RULES) at full
- *                strength, the code-size cap, and the contract-identity rule
+ *                strength, the tokenizer-complete refusal, the code-size cap,
+ *                and the contract-identity rule
  *                ('contract-meta'). A superset of what one DEPLOY rejects: a rule not
  *                yet active at deploy is still here, because the execute-time re-lint
  *                rejects every call once it activates
@@ -94,10 +97,17 @@ function estimateGas(sourceCode) {
  */
 function runGate(code) {
     const lint = lintSource(code);
+    const lintErrors = Array.isArray(lint.errors) ? lint.errors.slice() : [];
+    const tokenizerFinding = typeof code === 'string' ? tokenizerCompleteFinding(code, true) : null;
+    if (tokenizerFinding && !lintErrors.some((e) => e.rule === tokenizerFinding.rule)) {
+        const preTokenizerRules = new Set(['code-size', 'nesting-depth', 'syntax-depth', 'regex-group-depth']);
+        const firstAcornFinding = lintErrors.findIndex((e) => !preTokenizerRules.has(e.rule));
+        lintErrors.splice(firstAcornFinding < 0 ? lintErrors.length : firstAcornFinding, 0, tokenizerFinding);
+    }
     // The identity findings ride the same array as the lint's, so one filter
     // decides what blocks; 'contract-meta-undecidable' lands in advisories by
     // being outside DEPLOY_BLOCKING, like any other non-blocking finding.
-    const allErrors = (lint.errors || []).concat(checkContractMeta(code));
+    const allErrors = lintErrors.concat(checkContractMeta(code));
 
     // Block on every CONSENSUS_RULES entry regardless of its activation (the on-chain
     // validator drops a not-yet-active one at deploy, see syntax.js validateSyntax,

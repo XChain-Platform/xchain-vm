@@ -248,12 +248,13 @@ module.exports = { guard: function(xchain) {
     // a closed set silently narrower than the indexer's. Pin the exact key set
     // so widening or narrowing it is a deliberate, test-breaking act.
     it('pins the exact execute() option key set call() and callGuard() build', async function() {
-        const EXPECTED = [
+        const BASE_EXPECTED = [
             'attestationData', 'actionIndex', 'balances', 'blockContext', 'callDepth', 'callPath',
             'caller', 'code', 'contractAddress', 'contractIndex', 'contractStakeData',
             'crossChainData', 'method', 'network', 'oracleData', 'params', 'pollData',
-            'providerDeadlines', 'rootActionIndex', 'state', 'tokenInfo', 'txHash'
+            'providerDeadlines', 'providerRequestBytes', 'rootActionIndex', 'state', 'tokenInfo', 'txHash'
         ].sort();
+        const PAYMENT_EXPECTED = BASE_EXPECTED.concat(['transactionPayment']).sort();
         const sim = new ContractSimulator();
         try {
             const dep = await sim.deploy('module.exports = function(){ return "x"; };');
@@ -262,15 +263,15 @@ module.exports = { guard: function(xchain) {
             sim.vm.execute = (o) => { seen.push(o); return real(o); };
 
             await sim.call(dep.contractIndex, 'default', []);
-            assert.deepStrictEqual(Object.keys(seen[0]).sort(), EXPECTED, 'call() option set drifted');
+            assert.deepStrictEqual(Object.keys(seen[0]).sort(), PAYMENT_EXPECTED, 'call() option set drifted');
             assert.deepStrictEqual(seen[0].providerDeadlines, { http_get: 100, llm: 20 });
 
             await sim.callGuard(dep.contractIndex, { actionType: 'SEND' });
-            assert.deepStrictEqual(Object.keys(seen[1]).sort(), EXPECTED.concat(['gasCeiling', 'isGuard']).sort(),
+            assert.deepStrictEqual(Object.keys(seen[1]).sort(), BASE_EXPECTED.concat(['gasCeiling', 'isGuard']).sort(),
                 'callGuard() option set drifted');
 
             await sim.callXcallCallback(dep.contractIndex, 'default', [], { crossHops: 1 });
-            assert.deepStrictEqual(Object.keys(seen[2]).sort(), EXPECTED.concat(['crossHops', 'gasCeiling']).sort(),
+            assert.deepStrictEqual(Object.keys(seen[2]).sort(), PAYMENT_EXPECTED.concat(['crossHops', 'gasCeiling']).sort(),
                 'callXcallCallback() option set drifted');
         } finally { await sim.close(); }
     });

@@ -82,7 +82,7 @@
     "mutation": "stryker run test/mutation/stryker.config.json",
     "mutation:critical": "stryker run test/mutation/stryker.config.json --mutate 'src/gas.js,src/sandbox.js,src/metering.js,src/index.js,src/index/*.js,src/index/methods/*.js'",
     "mutation:high": "stryker run test/mutation/stryker.config.json --mutate 'src/gateway.js,src/gateway-emit.js,src/state.js,src/math.js,src/gateway/*.js,src/gateway_emit/*.js'",
-    "mutation:medium": "stryker run test/mutation/stryker.config.json --mutate 'src/collector.js,src/validator.js,src/syntax.js'",
+    "mutation:medium": "stryker run test/mutation/stryker.config.json --mutate 'src/collector.js,src/validator.js,src/syntax.js,src/protocol/tokenizer_complete.js'",
     "mutation:quick": "stryker run test/mutation/stryker.config.json --mutate 'src/gas.js,src/collector.js,src/errors.js,src/validator.js' --concurrency 2",
     "mutation:custom": "node test/mutation/support/stryker-xchain-vm-mutator/index.js",
     "mutation:custom:critical": "node test/mutation/support/stryker-xchain-vm-mutator/index.js --mutate 'src/gas.js,src/sandbox.js,src/metering.js,src/index.js,src/index/*.js,src/index/methods/*.js'",

@@ -17,10 +17,11 @@ const { toContractJs } = require('../transpile.js');
 const GasTracker = require('../../gas.js');
 const { GUARD_GAS_CEILING, GUARD_METHOD, GUARD_PARAM_ORDER } = require('./constants.js');
 const { isDeployInitStrictActive } = require('./manifest_gate.js');
+const { transactionPaymentOptions } = require('./transaction_payment.js');
 const { wireParams, callbackParams, paramsReshaped } = require('./wire_params.js');
 
 function executionOptions(simulator, contract, index, method, params, opts, caller) {
-    return {
+    return Object.assign({
         code: contract.code,
         state: contract.state,
         method: method || 'default',
@@ -49,8 +50,10 @@ function executionOptions(simulator, contract, index, method, params, opts, call
         callPath: typeof opts.callPath === 'string' ? opts.callPath : '',
         callDepth: Number.isInteger(opts.callDepth) ? opts.callDepth : 0,
         providerDeadlines: opts.providerDeadlines !== undefined
-            ? opts.providerDeadlines : simulator.providerDeadlines
-    };
+            ? opts.providerDeadlines : simulator.providerDeadlines,
+        providerRequestBytes: opts.providerRequestBytes !== undefined
+            ? opts.providerRequestBytes : simulator.providerRequestBytes
+    }, transactionPaymentOptions(simulator, opts));
 }
 
 module.exports = {
@@ -132,7 +135,9 @@ module.exports = {
         const strict = isDeployInitStrictActive(this.network, this.block.timestamp);
         if (!(strict ? (hasInitialize || args.length > 0) : args.length > 0)) return null;
         return this.execute(index, 'initialize', args,
-            { caller: opts.caller }, { attestationData: null, contractStakeData: null });
+            { caller: opts.caller }, {
+                attestationData: null, contractStakeData: null, omitTransactionPayment: true
+            });
     },
 
     /**
@@ -169,6 +174,10 @@ module.exports = {
      * @param {number} [opts.callDepth]         call_id match a real one.
      * @param {object|null} [opts.providerDeadlines] - per-call ATTEST provider deadline
      *        windows; defaults to the simulator's registry-mirrored map
+     * @param {object|null} [opts.providerRequestBytes] - per-call ATTEST provider
+     *        request byte limits; defaults to the simulator's registry-mirrored map
+     * @param {object} [opts.transactionPayment] - deposits since this true source's prior
+     *        execution of this contract in the transaction, scoped to this call
      * @returns {Promise<object>} the VM result with gasUsed capped to the settled ceiling;
      *          gasUsedRaw carries the uncapped value only when the cap applies.
      */
@@ -232,6 +241,7 @@ module.exports = {
             // surface narrow by passing null here. Seeded responses are NOT
             // visible to a guard, and that is the point.
             attestationData: null,
+            omitTransactionPayment: true,
             // A guard is a root execution for its own subtree.
             callPath: '',
             gasCeiling: (opts.gasLimit != null) ? Number(opts.gasLimit) : GUARD_GAS_CEILING
@@ -288,6 +298,10 @@ module.exports = {
         const execOpts = executionOptions(this, contract, index, method, params, opts, caller);
         if (opts.gasLimit != null) execOpts.gasCeiling = Number(opts.gasLimit);
         if (modeOverrides) Object.assign(execOpts, modeOverrides);
+        if (execOpts.omitTransactionPayment) {
+            delete execOpts.transactionPayment;
+            delete execOpts.omitTransactionPayment;
+        }
         this.warnIfStakeOutOfScope(execOpts.contractStakeData, execOpts.attestationData);
         this.warnIfStakeShapeDiverges(execOpts.contractStakeData, execOpts.isGuard === true);
 

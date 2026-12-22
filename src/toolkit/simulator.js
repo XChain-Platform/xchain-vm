@@ -141,6 +141,7 @@ const {
     GUARD_GAS_CEILING,
     DEFAULT_GAS_CEILING,
     DEFAULT_PROVIDER_DEADLINES,
+    DEFAULT_PROVIDER_REQUEST_BYTES,
     GUARD_METHOD,
     GUARD_PARAM_ORDER
 } = require('./simulator/constants.js');
@@ -282,6 +283,8 @@ class ContractSimulator {
      * @param {string} [opts.defaultCaller]  - caller address used when a call omits one
      * @param {object|null} [opts.providerDeadlines] - ATTEST provider deadline
      *        windows. Defaults to the indexer registry mirror; null opts out.
+     * @param {object|null} [opts.providerRequestBytes] - ATTEST provider request
+     *        byte limits. Defaults to the indexer registry mirror; null opts out.
      * @param {string} [opts.execution='in-process'] - VM execution mode. Not a
      *        pure latency knob: the two modes differ on a RESULT. in-process
      *        gives millisecond feedback with no per-block fork, but has no worker
@@ -301,6 +304,8 @@ class ContractSimulator {
         this.defaultCaller = opts.defaultCaller || 'sim_caller';
         this.providerDeadlines = opts.providerDeadlines === undefined
             ? DEFAULT_PROVIDER_DEADLINES : opts.providerDeadlines;
+        this.providerRequestBytes = opts.providerRequestBytes === undefined
+            ? DEFAULT_PROVIDER_REQUEST_BYTES : opts.providerRequestBytes;
 
         initializeBlockContext.call(this, opts);
 
@@ -350,5 +355,6 @@ module.exports = {
     ContractSimulator, DEFAULT_GAS_SCHEDULE, DEFAULT_LIMITS, DEFAULT_BLOCK_TIME,
     SCHEDULED_BLOCK_TIME, liveBlockTime,
     GUARD_GAS_CEILING, DEFAULT_GAS_CEILING, DEFAULT_PROVIDER_DEADLINES,
+    DEFAULT_PROVIDER_REQUEST_BYTES,
     GUARD_METHOD, GUARD_PARAM_ORDER
 };

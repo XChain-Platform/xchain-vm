@@ -331,7 +331,10 @@ const sim = new ContractSimulator({ coin: 'BTC', defaultCaller: 'alice' });
 sim.setBalance('alice', 'GOLD', '1000');
 sim.setAttestationResponse('req-1', '{"ok":true}');  // and the async read surfaces
 const { contractIndex } = await sim.deploy(source, { constructorParams: ['5'] });
-const res = await sim.call(contractIndex, 'increment', ['3']); // state persists across calls
+const res = await sim.call(contractIndex, 'increment', ['3'], {
+    // Per-call deposits since this source's prior execution of this contract in the transaction.
+    transactionPayment: { XCP: '110' }
+}); // state persists across calls; the payment context does not
 
 // A controller-bound guard runs in the mode the indexer runs it: isGuard on
 // (attestation.request / emit.crossExecute throw) at the 200000 guard ceiling.

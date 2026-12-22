@@ -66,6 +66,8 @@ const BASE_STATIC_ROWS = [
     ["isLintOptionalChainActive", true, true, true, "function", 3],
     ["GAS_CEILING_EXHAUSTED_ACTIVATION", true, true, true, "object", null],
     ["isGasCeilingExhaustedActive", true, true, true, "function", 3],
+    ["RETURN_OVERSIZE_ACTIVATION", true, true, true, "object", null],
+    ["isReturnOversizeActive", true, true, true, "function", 3],
     ["BINARY_ALLOC_GATE_BLOCK_TIME", true, true, true, "number", null],
     ["JSON_STRINGIFY_HOOK_GATE_BLOCK_TIME", true, true, true, "number", null],
     ["JSON_STRINGIFY_HOOK_ACTIVATION", true, true, true, "object", null],

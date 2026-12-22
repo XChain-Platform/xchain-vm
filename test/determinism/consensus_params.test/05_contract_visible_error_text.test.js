@@ -144,7 +144,8 @@ const GOLDEN_THROW_TEXTS = {
         'Error: attestation.request: providerId must be a non-empty string (max 32 bytes)',
         'Error: attestation.request: redundancy must be 1, 3, or 5',
         'Error: attestation.request: requestPayload exceeds 8192 bytes',
-        'Error: attestation.request: requestPayload must be a string'
+        'Error: attestation.request: requestPayload must be a string',
+        `Error: attestation.request: requestPayload {requestBytes = Buffer.byteLength(requestPayload, 'utf8')} bytes exceeds the "{providerId}" provider max of {providerLimit = Number(providerRequestBytes[providerId])} bytes`
     ],
     'gateway/accessors.js': [],
     'gateway/contract_stake.js': [
@@ -181,7 +182,9 @@ const GOLDEN_THROW_TEXTS = {
         'Error: \x03REVERT:{e.message}',
         'throw e'
     ],
+    'index/height_gates/math_exact_arith.js': [],
     'index/height_gates/regtest_genesis.js': [],
+    'index/height_gates/return_oversize.js': [],
     'index/host_error_stack_strip_heights.js': [],
     'index/native_stack/activation.js': [],
     'index/resource_fault_signal_heights.js': [],
@@ -195,12 +198,20 @@ const GOLDEN_THROW_TEXTS = {
     'math.js': [
         'ContractRevertError: math error: {e.message}',
         'Error: Division by zero',
+        'Error: Division by zero',
+        'Error: exact operation exceeds exponent bound',
+        'Error: exact operation exceeds exponent bound',
+        'Error: exact operation exceeds precision bound ({EXACT_PRECISION = 528} digits)',
+        'Error: exact result exceeds maximum length ({MAX_EXACT_OUTPUT_LENGTH = 256} chars)',
+        'Error: input is not a finite number',
         'Error: math input exceeds maximum length ({MAX_MATH_INPUT_LENGTH = 256} chars)',
         'Error: result is not a finite number',
         'Error: result is not a real number',
+        'Error: unsupported exact operation',
         'throw e'
     ],
     'protocol/constants.js': [],
+    'protocol/payable_address.js': [],
     'state.js': [
         'Error: contract exceeds max state keys ({this.limits.maxStateKeys})',
         'Error: state key contains a NUL (0x00) byte',
@@ -216,7 +227,7 @@ const GOLDEN_THROW_TEXTS = {
         'Error: state value must be JSON-serializable'
     ]
 };
-const GOLDEN_THROW_TEXTS_SHA256 = '10254c0562aa31bb75be65dc6dce27be01590eef5c976ac6d57b354ab7c06cb6';
+const GOLDEN_THROW_TEXTS_SHA256 = 'bce95a2821522a131613ba9e0b41ccf1151184324997bbe73fc44255b2fcc2f8';
 
 // Trigger each host error a contract can catch from state, math and emit, at the default limits.
 function hostApiMessages() {

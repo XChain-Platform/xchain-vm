@@ -70,9 +70,9 @@ function locateOnce(source, label, edits) {
     return located;
 }
 
-// Derive the armed harness for an ordered list of rules, each { label, edits, helpers }.
-// The helpers of every rule are inserted in list order before the closing line.
-function deriveHarness(source, rules) {
+// Locate every edit of an ordered list of rules, each { label, edits, helpers }. Throws
+// when the rules cannot be combined, so locating alone proves that a combination derives.
+function locateRules(source, rules) {
     if (!source.endsWith(CLOSING))
         throw new Error('xchain-vm: harness no longer ends with its closing line');
     const located = [];
@@ -88,6 +88,13 @@ function deriveHarness(source, rules) {
             located.push(edit);
         }
     }
+    return located;
+}
+
+// Derive the armed harness for an ordered list of rules. The helpers of every rule are
+// inserted in list order before the closing line.
+function deriveHarness(source, rules) {
+    const located = locateRules(source, rules);
     // Rebuild the text in one pass in source order with each span replaced, copying
     // the harness once instead of once per edit; spans on disjoint lines never overlap.
     located.sort((a, b) => a.start - b.start);
@@ -103,4 +110,4 @@ function deriveHarness(source, rules) {
     return out.slice(0, out.length - CLOSING.length) + helpers + CLOSING;
 }
 
-module.exports = { deriveHarness };
+module.exports = { deriveHarness, locateRules };

@@ -97,27 +97,6 @@
     "057e8e6fcc307691": [
       "process_executor: out-of-process execution a queued request never times out on queue wait (watchdog starts at dispatch)"
     ],
-    "06ec53fb0afea61e": [
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-2 numeric state key: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-MO pow below gate: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-MO pow big (gated): in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-NR deep stringify: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-PS nested proto: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) getBalance: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) getTokenInfo: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) input params: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) large return string: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) math small: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) multi emit + delete: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) numeric state values: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) oracle price: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) out_of_gas loop: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) out_of_stack recursion: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) preloaded state: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) revert: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) simple state+emit: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) unicode return: in-process result == subprocess result"
-    ],
     "074abd88cc3edaf4": [
       "resource fault signal activation arms mainnet from genesis and testnet from its v0.24.0 height",
       "resource fault signal activation exports a frozen map with mainnet armed from genesis and testnet at its v0.24.0 heights",
@@ -370,6 +349,12 @@
       "sparse callback Array method metering gate some: a hostile loop ends in out_of_gas under the wall",
       "sparse callback Array method metering gate uses the apply-length activation without changing native results"
     ],
+    "0e09eb1abf758d14": [
+      "Benchmark contract path confinement loads contracts within bench/contracts",
+      "Benchmark contract path confinement refuses names that resolve outside bench/contracts",
+      "E2E contract path confinement loads contracts within test/e2e/fixtures/contracts",
+      "E2E contract path confinement refuses names that resolve outside test/e2e/fixtures/contracts"
+    ],
     "108c1ff893247f25": [
       "lint CLI (bin/lint.js) deploy parity CLI process level (exit codes + output) --json emits a machine-readable report matching lintFile()",
       "lint CLI (bin/lint.js) deploy parity CLI process level (exit codes + output) a glob matching nothing \u2192 exit 2 naming the pattern, even when another argument matched",
@@ -386,6 +371,11 @@
       "lint CLI (bin/lint.js) deploy parity lintFile() float literal: non-blocking warning, ok=true",
       "lint CLI (bin/lint.js) deploy parity lintFile() good contract: ok=true, no errors",
       "lint CLI (bin/lint.js) deploy parity lintFile() unreadable file: ok=false with readError"
+    ],
+    "109aca88b4ee7239": [
+      "native payment-address validator accepts and rejects every shared coin and network vector",
+      "native payment-address validator fails closed on unknown chains, networks and empty values",
+      "native payment-address validator keeps the chain parameters and conformance rows frozen"
     ],
     "11d0b1fc21a8726f": [
       "process_executor: out-of-process execution SIGHUP sent to the worker mid-execution is ignored and the execution resolves normally",
@@ -476,12 +466,25 @@
       "BigInt native surface strip: typed arrays and DataView neuters every DataView BigInt64 method at activation",
       "BigInt native surface strip: typed arrays and DataView removes both typed-array globals at activation"
     ],
+    "14c6c4801597bc8b": [
+      "VM payable-address gateway gate exposes the chain-bound validator only when the gate is active",
+      "VM payable-address gateway gate keeps the contract method absent below the gate and enables it on regtest"
+    ],
     "152090cf008c6ee4": [
       "Determinism should produce identical gasUsed for ArrayBuffer allocation (post-flag-day)",
       "Determinism should produce identical gasUsed for Float64Array allocation (post-flag-day)",
       "Determinism should produce identical gasUsed for TypedArray view (no new backing store, no charge)",
       "Determinism should produce identical gasUsed for Uint8Array allocation (post-flag-day)",
       "Determinism should produce no binary-alloc charge below the flag-day timestamp"
+    ],
+    "16c61e2e7a011168": [
+      "VM value hardening activation gates bridges a non-JSON result as null only at or above the gate",
+      "VM value hardening activation gates enforces a provider request limit only when the gate and map apply",
+      "VM value hardening activation gates hands the bridge the flag each network resolves for the accessors",
+      "VM value hardening activation gates keeps live networks unarmed and enables both rules on regtest",
+      "VM value hardening activation gates returns inherited accessor keys before the gate and null after it",
+      "VM value hardening activation gates returns null for prototype keys through both executor bridges",
+      "VM value hardening activation gates throws the provider payload error at call time through both executors"
     ],
     "179bdb98a6b6cd74": [
       "Chaos: Memory Cliff (Exp 1) CHAOS-101: allocation below limit succeeds",
@@ -1729,6 +1732,10 @@
       "Security: Math Input Limits RISK-12e: should reject oversized input in abs",
       "Security: Math Input Limits RISK-12f: should reject oversized input in isZero"
     ],
+    "5cb4e771359b479f": [
+      "VM payable-address activation is active from regtest genesis and fails closed for unknown inputs",
+      "VM payable-address activation is frozen and unarmed on every live-network chain"
+    ],
     "5ccef837b1ec0694": [
       "Toolkit ContractSimulator: provider deadlines allows a per-call window override",
       "Toolkit ContractSimulator: provider deadlines allows an explicit null constructor opt-out",
@@ -1858,6 +1865,14 @@
     "61ae155b9812e7ac": [
       "XChainVM default config should use default gasCeiling if not provided",
       "XChainVM default config should use default limits if not provided"
+    ],
+    "62148222a507e0d5": [
+      "toolkit simulator defaults agree with the chain that charges them pins provider request byte defaults and applies them to new simulators",
+      "toolkit simulator defaults agree with the chain that charges them sibling provider registry carries the same request byte limits"
+    ],
+    "64e7150ae393015f": [
+      "Toolkit gate: tokenizer completeness blocks a valid contract whose bounded tokenizer stops before EOF",
+      "Toolkit gate: tokenizer completeness keeps the same contract clean without the tokenizer-stopping prefix"
     ],
     "651bfc469072d5d2": [
       "Gateway context accessors should provide block height",
@@ -2087,6 +2102,13 @@
       "gateway.d.ts parity with the runtime gateway exposes exactly the expected namespaces",
       "gateway.d.ts parity with the runtime gateway the .d.ts exists and declares the XChainGateway interface"
     ],
+    "6fb8956b202e10b3": [
+      "Toolkit ContractSimulator: transaction payment exposes an empty context on regtest and keeps supplied payments per call",
+      "Toolkit ContractSimulator: transaction payment modes keeps payment context out of constructors and controller guards",
+      "Toolkit ContractSimulator: transaction payment modes passes a supplied payment context through subprocess execution",
+      "Toolkit ContractSimulator: transaction payment omits an early supplied context and warns once",
+      "Toolkit ContractSimulator: transaction payment switches the accessor on at the mainnet activation boundary"
+    ],
     "6fd03d7e8ef88554": [
       "readManifest (Phase E) carries the contract-identity fields beside the permissions manifest",
       "readManifest (Phase E) does NOT dispatch a method (a throwing guard does not affect the read)",
@@ -2290,13 +2312,6 @@
       "bin/suite-title-map pure helpers mochaArgsFor identifies non-mocha commands in the skip reason",
       "bin/suite-title-map pure helpers mochaArgsFor resolves npm run composites",
       "bin/suite-title-map pure helpers splitCommand keeps quoted grep patterns and globs as single tokens"
-    ],
-    "7a98d52286e86821": [
-      "Boundary: Return Value Truncation R-1: return value under 65536 bytes not truncated",
-      "Boundary: Return Value Truncation R-2: return value over 65536 bytes truncated",
-      "Boundary: Return Value Truncation R-3: return undefined gives null returnValue",
-      "Boundary: Return Value Truncation R-4: return null gives \"null\" returnValue",
-      "Boundary: Return Value Truncation R-5: return non-serializable value handled gracefully"
     ],
     "7b80a544ad80565e": [
       "Gateway (host-function surface) logging log stringifies and joins args; counters reflect collector"
@@ -2542,6 +2557,17 @@
       "bin/mutation-report (static contract) performs no network I/O (report generation is offline)",
       "bin/mutation-report (static contract) reads the Stryker and custom mutant report inputs"
     ],
+    "8e5b3e11f585a588": [
+      "consensus parameters are frozen (track 8 guard) GAS_CEILING_EXHAUSTED_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut",
+      "consensus parameters are frozen (track 8 guard) HOST_CALL_BOUNDS_ACTIVATION is sealed, armed on mainnet from genesis and on testnet at the v0.24.0 cut",
+      "consensus parameters are frozen (track 8 guard) HOST_ERROR_STACK_STRIP_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut",
+      "consensus parameters are frozen (track 8 guard) HOST_FAULT_HALT_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.25.0 cut",
+      "consensus parameters are frozen (track 8 guard) JSON_STRINGIFY_REENTRY_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut",
+      "consensus parameters are frozen (track 8 guard) LINT_SYNTAX_DEPTH_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut",
+      "consensus parameters are frozen (track 8 guard) PER_ELEMENT_METER_ACTIVATION is sealed, armed on mainnet from genesis and on testnet at the v0.24.0 cut",
+      "consensus parameters are frozen (track 8 guard) RESOURCE_FAULT_SIGNAL_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut",
+      "consensus parameters are frozen (track 8 guard) RETURN_OVERSIZE_ACTIVATION is frozen, unarmed on live networks, and active on regtest"
+    ],
     "8ebd8645fb5f954a": [
       "[P2] Functional Regression Syntax validation should accept valid ES2020",
       "[P2] Functional Regression Syntax validation should allow string \"__gas\"",
@@ -2681,6 +2707,29 @@
       "Toolkit ContractSimulator resolves the gate flags at the configured epoch, not hardcoded on",
       "Toolkit ContractSimulator runs a TypeScript contract via the strip step"
     ],
+    "9974addf6b886694": [
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-2 numeric state key: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-MO pow below gate: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-MO pow big (gated): in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-NR deep stringify: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-PS nested proto: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) exact bounded math: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) exact floor remainder: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) getBalance: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) getTokenInfo: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) input params: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) large return string: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) math small: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) multi emit + delete: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) numeric state values: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) oracle price: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) out_of_gas loop: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) out_of_stack recursion: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) preloaded state: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) revert: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) simple state+emit: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) unicode return: in-process result == subprocess result"
+    ],
     "9982100e6ac48c11": [
       "Security: Gas Metering Bypass RISK-05a: getter traps should be blocked (Object.defineProperty removed)",
       "Security: Gas Metering Bypass RISK-05b: Object.create with descriptors should be blocked",
@@ -2816,6 +2865,17 @@
       "cross-repo request_id / call_id byte-match (consensus-critical) @regression ATTEST request_id golden vector: VM derivation matches checked-in expected hex",
       "cross-repo request_id / call_id byte-match (consensus-critical) @regression ATTEST request_id two forest roots under one tx (same call-path, differing root) derive DISTINCT request_ids (#4244)",
       "cross-repo request_id / call_id byte-match (consensus-critical) @regression ATTEST request_id two nested runs of the same contract derive DISTINCT request_ids (no collision)"
+    ],
+    "9e2b3c45bdfa28e0": [
+      "Boundary: Return Value Oversize Activation R-6: the activated rule suppresses and flags an oversized return in both executors",
+      "Boundary: Return Value Oversize Activation R-7: the unarmed rule preserves the historical cut and surrogate split in both executors",
+      "Boundary: Return Value Oversize Readers R-8: exactly 65536 serialized units remain a valid success after activation",
+      "Boundary: Return Value Oversize Readers R-9: readManifest converts an activated oversized report to a failed read",
+      "Boundary: Return Value Truncation R-1: return value under 65536 bytes not truncated",
+      "Boundary: Return Value Truncation R-2: return value over 65536 bytes truncated",
+      "Boundary: Return Value Truncation R-3: return undefined gives null returnValue",
+      "Boundary: Return Value Truncation R-4: return null gives \"null\" returnValue",
+      "Boundary: Return Value Truncation R-5: return non-serializable value handled gracefully"
     ],
     "9e2e4b4b480ca78f": [
       "Regression: deterministic math golden values @regression @determinism add(0.1, 0.2) === golden",
@@ -3296,16 +3356,6 @@
     "b9eb8d08efebc271": [
       "process executor snapshot accessors preserves isSettled and getCallResult across snapshot-backed worker execution"
     ],
-    "bb4facef742aa435": [
-      "consensus parameters are frozen (track 8 guard) GAS_CEILING_EXHAUSTED_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut",
-      "consensus parameters are frozen (track 8 guard) HOST_CALL_BOUNDS_ACTIVATION is sealed, armed on mainnet from genesis and on testnet at the v0.24.0 cut",
-      "consensus parameters are frozen (track 8 guard) HOST_ERROR_STACK_STRIP_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut",
-      "consensus parameters are frozen (track 8 guard) HOST_FAULT_HALT_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.25.0 cut",
-      "consensus parameters are frozen (track 8 guard) JSON_STRINGIFY_REENTRY_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut",
-      "consensus parameters are frozen (track 8 guard) LINT_SYNTAX_DEPTH_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut",
-      "consensus parameters are frozen (track 8 guard) PER_ELEMENT_METER_ACTIVATION is sealed, armed on mainnet from genesis and on testnet at the v0.24.0 cut",
-      "consensus parameters are frozen (track 8 guard) RESOURCE_FAULT_SIGNAL_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut"
-    ],
     "bb5f9e144115a926": [
       "differential-fuzz leg identity check check-legs exits non-zero on a missing leg and zero on a full set",
       "differential-fuzz leg identity check checks a post-gate leg set by its own file names and targeted count",
@@ -3401,12 +3451,6 @@
       "toolkit simulator gas ceiling agrees with the chain that enforces it caps the gate gas suggestion at the same ceiling",
       "toolkit simulator gas ceiling agrees with the chain that enforces it pins the simulator default ceiling at the golden value",
       "toolkit simulator gas ceiling agrees with the chain that enforces it sibling xchain-indexer execute, VM options and deploy copies match the simulator"
-    ],
-    "c329c2e551e90a70": [
-      "deploy-lint: tokenizer-complete activation arms mainnet and regtest from genesis and leaves testnet on the unarmed sentinel",
-      "deploy-lint: tokenizer-complete activation keeps the historical verdict below the activation",
-      "deploy-lint: tokenizer-complete activation refuses the ternary-brace prefix with a deep tail instead of halting",
-      "deploy-lint: tokenizer-complete activation refuses the ternary-brace prefix with a shallow tail when armed"
     ],
     "c32c0aef0f4ff518": [
       "optional-chain execute-time lint threading partitions the cache and forwards the exact boolean"
@@ -3945,6 +3989,13 @@
     "de4b7e3480b6da81": [
       "toolkit: simulator delimiter-nesting deploy gate enforces delimiter nesting at deploy only where the indexer has armed it"
     ],
+    "dea5f991683c9953": [
+      "deploy-lint: tokenizer-complete activation arms mainnet and regtest from genesis and testnet at its own instant",
+      "deploy-lint: tokenizer-complete activation keeps the historical verdict below the activation",
+      "deploy-lint: tokenizer-complete activation refuses the ternary-brace prefix with a deep tail instead of halting",
+      "deploy-lint: tokenizer-complete activation refuses the ternary-brace prefix with a shallow tail when armed",
+      "deploy-lint: tokenizer-complete activation returns the same refusal text through validateSyntax and the toolkit gate"
+    ],
     "df6be2e520c81122": [
       "Fuzz: Differential execution in-process and subprocess execution agree on every case",
       "Fuzz: Differential execution reproduces the committed cross-arch reference manifest (if present)",
@@ -4116,6 +4167,16 @@
       "Chaos: Gateway Error Atomicity (Exp 3) CHAOS-305: logs are preserved despite gateway fault",
       "Chaos: Gateway Error Atomicity (Exp 3) CHAOS-306: VM recovers after gateway fault",
       "Chaos: Gateway Error Atomicity (Exp 3) CHAOS-307: null oracle return does not crash VM"
+    ],
+    "e9d542963c43c89d": [
+      "exact bounded contract arithmetic activates only on regtest through the contract gateway",
+      "exact bounded contract arithmetic keeps legacy rounding off-gate and returns exact bounded results on-gate",
+      "exact bounded contract arithmetic matches legacy add, subtract and multiply when legacy is exact",
+      "exact bounded contract arithmetic pins the exact arithmetic limits to the golden and to the values the math API applies",
+      "exact bounded contract arithmetic rejects decimal exponent overflow and underflow with a bound error",
+      "exact bounded contract arithmetic rejects outputs beyond 256 characters and leaves divide rounded",
+      "exact bounded contract arithmetic returns the exact remainder through the activated contract gateway",
+      "exact bounded contract arithmetic uses exact floor remainders without the legacy comparison tolerance"
     ],
     "ea57dc2e64912b2d": [
       "XChainVM execution-mode selection accepts execution: 'in-process' explicitly",
@@ -4852,6 +4913,10 @@
       "emission proto-strip through the VM (F-PS gate) above the gate, nested __proto__/constructor are stripped from the emission",
       "emission proto-strip through the VM (F-PS gate) below the gate, nested __proto__ survives into the emission (replay preserved)"
     ],
+    "f99db9b1103b8445": [
+      "simulator transaction payment activation agrees with the indexer matches the registry predicate at every coin and boundary",
+      "simulator transaction payment activation agrees with the indexer mirrors every registry slot exactly"
+    ],
     "fada7324f96bad91": [
       "[P1] Security Regression Determinism should produce identical failure results",
       "[P1] Security Regression Determinism should produce identical gas usage across runs",
@@ -4936,8 +5001,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 167,
-      "titleCount": 2004,
+      "fileCount": 174,
+      "titleCount": 2034,
       "files": {
         "test/preflight.test.js": "440bdc853048b5d0",
         "test/toolkit/authoring.test.js": "651df68ac35ae890",
@@ -4950,6 +5015,7 @@
         "test/toolkit/e2e_harness_parity.test.js": "844d67fc48903daf",
         "test/toolkit/e2e_harness_parity.test/rest_gate.test.js": "ae965266b3e63c3e",
         "test/toolkit/gate.test.js": "dd91a79914e256c1",
+        "test/toolkit/gate.test/tokenizer_complete.test.js": "64e7150ae393015f",
         "test/toolkit/gated_strip_parity.test.js": "4b55c534f53800ea",
         "test/toolkit/index_exports.test.js": "9b023abc1dfa7113",
         "test/toolkit/meta_validation_codepoints.test.js": "e19a722d7c1969d6",
@@ -4968,6 +5034,7 @@
         "test/toolkit/simulator.test/10_xcall_callback_ceiling.test.js": "19d797097008c817",
         "test/toolkit/simulator.test/11_provider_deadlines.test.js": "5ccef837b1ec0694",
         "test/toolkit/simulator.test/12_subprocess_crosschain_seeding.test.js": "38b074e5ba3b53cd",
+        "test/toolkit/simulator.test/13_transaction_payment.test.js": "6fb8956b202e10b3",
         "test/toolkit/simulator_block_height.test.js": "6d15fb03288e2bb3",
         "test/toolkit/simulator_block_time.test.js": "329cb3b9c707501f",
         "test/toolkit/simulator_gas_settlement_cap.test.js": "f4db2cf98101bef9",
@@ -5000,10 +5067,12 @@
         "test/unit/gateway/gateway_emit.test/03_params_preserved_and_type_checks.test.js": "87981b542c56fcec",
         "test/unit/gateway/gateway_emit.test/04_vote_governance.test.js": "e926cad004ac1ee7",
         "test/unit/gateway/gateway_guard_mode.test.js": "8515568eab568709",
+        "test/unit/gateway/payable_address_gate.test.js": "14c6c4801597bc8b",
         "test/unit/gateway/slash_limits.test.js": "b4ce7169c2bcbbee",
         "test/unit/gateway/snapshot_age_unit_doc.test.js": "c9540e37a8e4be48",
         "test/unit/gateway/validator.test.js": "b6e5dbcaf7af8843",
         "test/unit/gateway/xcall_bounds_parity.test.js": "1faec72163e193aa",
+        "test/unit/gateway_values/vm_values_gate.test.js": "16c61e2e7a011168",
         "test/unit/index/block_lifecycle.test.js": "1891b0de3d68114b",
         "test/unit/index/error_results.test.js": "34e545469cbeaa6a",
         "test/unit/index/string_result_meter.test.js": "2413a9905654a585",
@@ -5037,11 +5106,12 @@
         "test/unit/lint/syntax_depth/heights.test.js": "b0c587134c9cec0b",
         "test/unit/lint/syntax_depth/lint_syntax_depth.test.js": "e787947c57d6d3df",
         "test/unit/lint/syntax_depth/regex_group_depth.test.js": "d7c7c48765bb7da4",
-        "test/unit/lint/syntax_depth/tokenizer_complete_gate.test.js": "c329c2e551e90a70",
+        "test/unit/lint/syntax_depth/tokenizer_complete_gate.test.js": "dea5f991683c9953",
         "test/unit/lint/syntax_depth/tokenizer_error_overflow.test.js": "68abeeac60663e04",
         "test/unit/lint/syntax_depth/tokenizer_valid_overflow.test.js": "086767c08dcbe9a4",
         "test/unit/lint/syntax_optional_chain_forward.test.js": "705a7cd475ac0261",
         "test/unit/math/errors.test.js": "6a3580da0a46a632",
+        "test/unit/math/exact_arith.test.js": "e9d542963c43c89d",
         "test/unit/math/math.test.js": "1ec905aa9509bdfe",
         "test/unit/math/mock_ledger_rounding.test.js": "e500d49619cd79b0",
         "test/unit/meta/bin_mutation_report.test.js": "8e3b2eda37052203",
@@ -5071,6 +5141,7 @@
         "test/unit/process_executor_snapshot_accessors.test.js": "b9eb8d08efebc271",
         "test/unit/process_executor_snapshot_ack.test.js": "002d9e92255f294f",
         "test/unit/process_executor_snapshot_mismatch.test.js": "5983d8ea241ff215",
+        "test/unit/protocol/payable_address.test.js": "109aca88b4ee7239",
         "test/unit/repo_guards/differential_fuzz_triggers.test.js": "c983ed6383f5440b",
         "test/unit/repo_guards/no_root_self_link.test.js": "2cef3ddaeb7ecb80",
         "test/unit/repo_guards/sibling_checkout.test.js": "595bbb01e039e4ad",
@@ -5085,6 +5156,7 @@
         "test/unit/runtime/gas_schedule_construction.test.js": "964e8f48bd4e4cdf",
         "test/unit/runtime/limits_backfill.test.js": "2a821bc2243b9531",
         "test/unit/runtime/native_stack_overflow_recognition.test.js": "5ac78cf7be50b991",
+        "test/unit/runtime/payable_address_heights.test.js": "5cb4e771359b479f",
         "test/unit/runtime/process_executor_replies.test.js": "68b552a5036df703",
         "test/unit/runtime/process_executor_snapshot_send_baseline.test.js": "f820a21fba418112",
         "test/unit/runtime/prototype_method_descriptors.test.js": "9a50a9f71381e849",
@@ -5109,8 +5181,8 @@
       }
     },
     "test:all": {
-      "fileCount": 396,
-      "titleCount": 4141,
+      "fileCount": 406,
+      "titleCount": 4186,
       "files": {
         "test/boundary/boundary.test.js": "f216b4dd6ab554c1",
         "test/boundary/boundary.test/01_boundary_state_management.test.js": "a3ff3402b6b70ffd",
@@ -5118,7 +5190,7 @@
         "test/boundary/boundary.test/03_boundary_emission_limits_integration.test.js": "e09b5459954d4655",
         "test/boundary/boundary.test/04_boundary_log_limits.test.js": "f8d353c6cb023ebf",
         "test/boundary/boundary.test/05_boundary_log_limits_integration.test.js": "ee46c11c512d331a",
-        "test/boundary/boundary.test/06_boundary_return_value_truncation.test.js": "7a98d52286e86821",
+        "test/boundary/boundary.test/06_boundary_return_value_truncation.test.js": "9e2b3c45bdfa28e0",
         "test/boundary/boundary.test/07_boundary_math_operations.test.js": "507d9c9cb82559b9",
         "test/boundary/boundary.test/08_boundary_metering.test.js": "77f76c24cc654718",
         "test/boundary/boundary.test/09_boundary_sandbox_escapes.test.js": "35c673c980670b2d",
@@ -5145,7 +5217,7 @@
         "test/determinism/consensus_params.test/03_bigint_surface_strip_digest.test.js": "093ece67af4a1be8",
         "test/determinism/consensus_params.test/04_destructure_matchers.test.js": "c818d9387f3cd4ac",
         "test/determinism/consensus_params.test/05_contract_visible_error_text.test.js": "8acbdf57f15303fd",
-        "test/determinism/consensus_params.test/06_regtest_only_activation_maps.test.js": "bb4facef742aa435",
+        "test/determinism/consensus_params.test/06_regtest_only_activation_maps.test.js": "8e5b3e11f585a588",
         "test/determinism/consensus_params.test/07_runtime_pin_epoch_digest.test.js": "a6d981ea32c470e6",
         "test/determinism/consensus_runtime_gate.test.js": "3afef40c3ebc71bd",
         "test/determinism/crossrepo_request_call_id_bytematch.test.js": "9e243f1c5241e0fc",
@@ -5158,11 +5230,13 @@
         "test/determinism/simulator_defaults_cross_repo.test.js": "f6d937f54c01b8f6",
         "test/determinism/simulator_deploy_lint_cross_repo.test.js": "cd9b0988ab5cd89e",
         "test/determinism/simulator_gas_ceiling_cross_repo.test.js": "c317b1553aca81ad",
+        "test/determinism/simulator_gates.test/provider_request_bytes_cross_repo.test.js": "62148222a507e0d5",
+        "test/determinism/simulator_gates.test/transaction_payment_cross_repo.test.js": "f99db9b1103b8445",
         "test/determinism/simulator_manifest_gate_cross_repo.test.js": "39e46e0bd745b759",
         "test/determinism/slash_amount_decimals_cross_repo.test.js": "821fe935e55ca722",
         "test/determinism/stack_depth_determinism.test.js": "3bda3cdc565512ab",
         "test/determinism/subprocess_parity.test.js": "553ed0355ac20c1f",
-        "test/determinism/subprocess_parity_gated.test.js": "06ec53fb0afea61e",
+        "test/determinism/subprocess_parity_gated.test.js": "9974addf6b886694",
         "test/determinism/syntax_depth_function_source.test.js": "b21fa7bb7ff2c785",
         "test/determinism/syntax_depth_stack_determinism.test.js": "a0e97f2dbff99541",
         "test/determinism/timeout_fee_determinism.test.js": "67c3d4f536bd3e0d",
@@ -5257,6 +5331,7 @@
         "test/regression/determinism.test/03_controller_guard.test.js": "ed402de19489fa89",
         "test/regression/determinism.test/04_binary_allocation.test.js": "152090cf008c6ee4",
         "test/regression/determinism_baseline.test.js": "a21052d57e20684d",
+        "test/regression/load_contract_path_regression.test.js": "0e09eb1abf758d14",
         "test/regression/math_golden_regression.test.js": "9e2e4b4b480ca78f",
         "test/regression/metering_ctor_statics_regression.test.js": "6d46cec5ed4ea555",
         "test/regression/metering_eval_order_gate_regression.test.js": "f8181997ab0053b1",
@@ -5352,6 +5427,7 @@
         "test/toolkit/e2e_harness_parity.test.js": "844d67fc48903daf",
         "test/toolkit/e2e_harness_parity.test/rest_gate.test.js": "ae965266b3e63c3e",
         "test/toolkit/gate.test.js": "dd91a79914e256c1",
+        "test/toolkit/gate.test/tokenizer_complete.test.js": "64e7150ae393015f",
         "test/toolkit/gated_strip_parity.test.js": "4b55c534f53800ea",
         "test/toolkit/index_exports.test.js": "9b023abc1dfa7113",
         "test/toolkit/meta_validation_codepoints.test.js": "e19a722d7c1969d6",
@@ -5370,6 +5446,7 @@
         "test/toolkit/simulator.test/10_xcall_callback_ceiling.test.js": "19d797097008c817",
         "test/toolkit/simulator.test/11_provider_deadlines.test.js": "5ccef837b1ec0694",
         "test/toolkit/simulator.test/12_subprocess_crosschain_seeding.test.js": "38b074e5ba3b53cd",
+        "test/toolkit/simulator.test/13_transaction_payment.test.js": "6fb8956b202e10b3",
         "test/toolkit/simulator_block_height.test.js": "6d15fb03288e2bb3",
         "test/toolkit/simulator_block_time.test.js": "329cb3b9c707501f",
         "test/toolkit/simulator_gas_settlement_cap.test.js": "f4db2cf98101bef9",
@@ -5402,10 +5479,12 @@
         "test/unit/gateway/gateway_emit.test/03_params_preserved_and_type_checks.test.js": "87981b542c56fcec",
         "test/unit/gateway/gateway_emit.test/04_vote_governance.test.js": "e926cad004ac1ee7",
         "test/unit/gateway/gateway_guard_mode.test.js": "8515568eab568709",
+        "test/unit/gateway/payable_address_gate.test.js": "14c6c4801597bc8b",
         "test/unit/gateway/slash_limits.test.js": "b4ce7169c2bcbbee",
         "test/unit/gateway/snapshot_age_unit_doc.test.js": "c9540e37a8e4be48",
         "test/unit/gateway/validator.test.js": "b6e5dbcaf7af8843",
         "test/unit/gateway/xcall_bounds_parity.test.js": "1faec72163e193aa",
+        "test/unit/gateway_values/vm_values_gate.test.js": "16c61e2e7a011168",
         "test/unit/index/block_lifecycle.test.js": "1891b0de3d68114b",
         "test/unit/index/error_results.test.js": "34e545469cbeaa6a",
         "test/unit/index/string_result_meter.test.js": "2413a9905654a585",
@@ -5439,11 +5518,12 @@
         "test/unit/lint/syntax_depth/heights.test.js": "b0c587134c9cec0b",
         "test/unit/lint/syntax_depth/lint_syntax_depth.test.js": "e787947c57d6d3df",
         "test/unit/lint/syntax_depth/regex_group_depth.test.js": "d7c7c48765bb7da4",
-        "test/unit/lint/syntax_depth/tokenizer_complete_gate.test.js": "c329c2e551e90a70",
+        "test/unit/lint/syntax_depth/tokenizer_complete_gate.test.js": "dea5f991683c9953",
         "test/unit/lint/syntax_depth/tokenizer_error_overflow.test.js": "68abeeac60663e04",
         "test/unit/lint/syntax_depth/tokenizer_valid_overflow.test.js": "086767c08dcbe9a4",
         "test/unit/lint/syntax_optional_chain_forward.test.js": "705a7cd475ac0261",
         "test/unit/math/errors.test.js": "6a3580da0a46a632",
+        "test/unit/math/exact_arith.test.js": "e9d542963c43c89d",
         "test/unit/math/math.test.js": "1ec905aa9509bdfe",
         "test/unit/math/mock_ledger_rounding.test.js": "e500d49619cd79b0",
         "test/unit/meta/bin_mutation_report.test.js": "8e3b2eda37052203",
@@ -5473,6 +5553,7 @@
         "test/unit/process_executor_snapshot_accessors.test.js": "b9eb8d08efebc271",
         "test/unit/process_executor_snapshot_ack.test.js": "002d9e92255f294f",
         "test/unit/process_executor_snapshot_mismatch.test.js": "5983d8ea241ff215",
+        "test/unit/protocol/payable_address.test.js": "109aca88b4ee7239",
         "test/unit/repo_guards/differential_fuzz_triggers.test.js": "c983ed6383f5440b",
         "test/unit/repo_guards/no_root_self_link.test.js": "2cef3ddaeb7ecb80",
         "test/unit/repo_guards/sibling_checkout.test.js": "595bbb01e039e4ad",
@@ -5487,6 +5568,7 @@
         "test/unit/runtime/gas_schedule_construction.test.js": "964e8f48bd4e4cdf",
         "test/unit/runtime/limits_backfill.test.js": "2a821bc2243b9531",
         "test/unit/runtime/native_stack_overflow_recognition.test.js": "5ac78cf7be50b991",
+        "test/unit/runtime/payable_address_heights.test.js": "5cb4e771359b479f",
         "test/unit/runtime/process_executor_replies.test.js": "68b552a5036df703",
         "test/unit/runtime/process_executor_snapshot_send_baseline.test.js": "f820a21fba418112",
         "test/unit/runtime/prototype_method_descriptors.test.js": "9a50a9f71381e849",
@@ -5512,7 +5594,7 @@
     },
     "test:boundary": {
       "fileCount": 16,
-      "titleCount": 125,
+      "titleCount": 129,
       "files": {
         "test/boundary/boundary.test.js": "f216b4dd6ab554c1",
         "test/boundary/boundary.test/01_boundary_state_management.test.js": "a3ff3402b6b70ffd",
@@ -5520,7 +5602,7 @@
         "test/boundary/boundary.test/03_boundary_emission_limits_integration.test.js": "e09b5459954d4655",
         "test/boundary/boundary.test/04_boundary_log_limits.test.js": "f8d353c6cb023ebf",
         "test/boundary/boundary.test/05_boundary_log_limits_integration.test.js": "ee46c11c512d331a",
-        "test/boundary/boundary.test/06_boundary_return_value_truncation.test.js": "7a98d52286e86821",
+        "test/boundary/boundary.test/06_boundary_return_value_truncation.test.js": "9e2b3c45bdfa28e0",
         "test/boundary/boundary.test/07_boundary_math_operations.test.js": "507d9c9cb82559b9",
         "test/boundary/boundary.test/08_boundary_metering.test.js": "77f76c24cc654718",
         "test/boundary/boundary.test/09_boundary_sandbox_escapes.test.js": "35c673c980670b2d",
@@ -5581,8 +5663,8 @@
       }
     },
     "test:determinism": {
-      "fileCount": 31,
-      "titleCount": 253,
+      "fileCount": 33,
+      "titleCount": 260,
       "files": {
         "test/determinism/cache_determinism.test.js": "2a49b92c6122dfae",
         "test/determinism/compile_fault_bound.test.js": "cfdf2d8f36f6c678",
@@ -5592,7 +5674,7 @@
         "test/determinism/consensus_params.test/03_bigint_surface_strip_digest.test.js": "093ece67af4a1be8",
         "test/determinism/consensus_params.test/04_destructure_matchers.test.js": "c818d9387f3cd4ac",
         "test/determinism/consensus_params.test/05_contract_visible_error_text.test.js": "8acbdf57f15303fd",
-        "test/determinism/consensus_params.test/06_regtest_only_activation_maps.test.js": "bb4facef742aa435",
+        "test/determinism/consensus_params.test/06_regtest_only_activation_maps.test.js": "8e5b3e11f585a588",
         "test/determinism/consensus_params.test/07_runtime_pin_epoch_digest.test.js": "a6d981ea32c470e6",
         "test/determinism/consensus_runtime_gate.test.js": "3afef40c3ebc71bd",
         "test/determinism/crossrepo_request_call_id_bytematch.test.js": "9e243f1c5241e0fc",
@@ -5605,11 +5687,13 @@
         "test/determinism/simulator_defaults_cross_repo.test.js": "f6d937f54c01b8f6",
         "test/determinism/simulator_deploy_lint_cross_repo.test.js": "cd9b0988ab5cd89e",
         "test/determinism/simulator_gas_ceiling_cross_repo.test.js": "c317b1553aca81ad",
+        "test/determinism/simulator_gates.test/provider_request_bytes_cross_repo.test.js": "62148222a507e0d5",
+        "test/determinism/simulator_gates.test/transaction_payment_cross_repo.test.js": "f99db9b1103b8445",
         "test/determinism/simulator_manifest_gate_cross_repo.test.js": "39e46e0bd745b759",
         "test/determinism/slash_amount_decimals_cross_repo.test.js": "821fe935e55ca722",
         "test/determinism/stack_depth_determinism.test.js": "3bda3cdc565512ab",
         "test/determinism/subprocess_parity.test.js": "553ed0355ac20c1f",
-        "test/determinism/subprocess_parity_gated.test.js": "06ec53fb0afea61e",
+        "test/determinism/subprocess_parity_gated.test.js": "9974addf6b886694",
         "test/determinism/syntax_depth_function_source.test.js": "b21fa7bb7ff2c785",
         "test/determinism/syntax_depth_stack_determinism.test.js": "a0e97f2dbff99541",
         "test/determinism/timeout_fee_determinism.test.js": "67c3d4f536bd3e0d",
@@ -5761,12 +5845,13 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 14,
-      "titleCount": 158,
+      "fileCount": 15,
+      "titleCount": 162,
       "files": {
         "test/preflight.test.js": "440bdc853048b5d0",
         "test/regression/binary_alloc_gate_regression.test.js": "c1e71be704c05dd6",
         "test/regression/compilation_cache_live_regression.test.js": "38a596baf07877d6",
+        "test/regression/load_contract_path_regression.test.js": "0e09eb1abf758d14",
         "test/regression/math_golden_regression.test.js": "9e2e4b4b480ca78f",
         "test/regression/metering_ctor_statics_regression.test.js": "6d46cec5ed4ea555",
         "test/regression/metering_eval_order_gate_regression.test.js": "f8181997ab0053b1",
@@ -5781,8 +5866,8 @@
       }
     },
     "test:regression:nightly": {
-      "fileCount": 39,
-      "titleCount": 358,
+      "fileCount": 40,
+      "titleCount": 362,
       "files": {
         "test/chaos/phase1/corrupted_state.test.js": "31821fd6084130bb",
         "test/chaos/phase1/gateway_error_atomicity.test.js": "e96a7e4a4ea2a4e9",
@@ -5812,6 +5897,7 @@
         "test/preflight.test.js": "440bdc853048b5d0",
         "test/regression/binary_alloc_gate_regression.test.js": "c1e71be704c05dd6",
         "test/regression/compilation_cache_live_regression.test.js": "38a596baf07877d6",
+        "test/regression/load_contract_path_regression.test.js": "0e09eb1abf758d14",
         "test/regression/math_golden_regression.test.js": "9e2e4b4b480ca78f",
         "test/regression/metering_ctor_statics_regression.test.js": "6d46cec5ed4ea555",
         "test/regression/metering_eval_order_gate_regression.test.js": "f8181997ab0053b1",
@@ -5913,8 +5999,8 @@
       "skipped": "not a mocha command (runs node)"
     },
     "test:toolkit": {
-      "fileCount": 38,
-      "titleCount": 269,
+      "fileCount": 40,
+      "titleCount": 276,
       "files": {
         "test/preflight.test.js": "440bdc853048b5d0",
         "test/toolkit/authoring.test.js": "651df68ac35ae890",
@@ -5927,6 +6013,7 @@
         "test/toolkit/e2e_harness_parity.test.js": "844d67fc48903daf",
         "test/toolkit/e2e_harness_parity.test/rest_gate.test.js": "ae965266b3e63c3e",
         "test/toolkit/gate.test.js": "dd91a79914e256c1",
+        "test/toolkit/gate.test/tokenizer_complete.test.js": "64e7150ae393015f",
         "test/toolkit/gated_strip_parity.test.js": "4b55c534f53800ea",
         "test/toolkit/index_exports.test.js": "9b023abc1dfa7113",
         "test/toolkit/meta_validation_codepoints.test.js": "e19a722d7c1969d6",
@@ -5945,6 +6032,7 @@
         "test/toolkit/simulator.test/10_xcall_callback_ceiling.test.js": "19d797097008c817",
         "test/toolkit/simulator.test/11_provider_deadlines.test.js": "5ccef837b1ec0694",
         "test/toolkit/simulator.test/12_subprocess_crosschain_seeding.test.js": "38b074e5ba3b53cd",
+        "test/toolkit/simulator.test/13_transaction_payment.test.js": "6fb8956b202e10b3",
         "test/toolkit/simulator_block_height.test.js": "6d15fb03288e2bb3",
         "test/toolkit/simulator_block_time.test.js": "329cb3b9c707501f",
         "test/toolkit/simulator_gas_settlement_cap.test.js": "f4db2cf98101bef9",

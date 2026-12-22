@@ -24,7 +24,6 @@ const GasTracker        = require('../../gas.js');
 const { effectiveCeiling } = require('../../gas.js');
 const StateManager      = require('../../state.js');
 const EmissionCollector = require('../../collector.js');
-const { buildGateway } = require('../../gateway.js');
 const sandbox = require('../../sandbox.js');
 const { HostFaultError } = require('../../errors.js');
 const { isHostFaultHaltActive } = require('../host_fault_halt_heights.js');
@@ -36,6 +35,7 @@ const {
     isStateKeyStorableActive, isMeteringEvalOrderActive, isCallSpreadMeterActive, isRestPatternMeterActive,
     pkg3CoinFromAddress, isPkg3SandboxActive, isBigIntSurfaceStripActive,
     isResourceFaultSignalActive, isNativeStackTerminalActive,
+    isReturnOversizeActive,
 } = require('./activations.js');
 const { checkExecLint } = require('./exec_lint.js');
 const { isGasCeilingExhaustedActive } = require('../gas_ceiling_exhausted_heights.js');
@@ -43,7 +43,7 @@ const { isLintSyntaxDepthActive } = require('../lint_syntax_depth_heights.js');
 const { isToNumberSizeMeterActive } = require('../height_gates/tonumber_size_meter.js');
 const { isHostStackOverflow } = require('../../lint-core.js');
 const { executionHarnessMask, compileHarness } = require('../armed_harness/select.js');
-const { buildGatewayOptions } = require('./gateway_options.js');
+const { installGateway } = require('./gateway_options.js');
 const { makeGasReference } = require('./gas_reference.js');
 const { injectExecutionGlobals } = require('./isolate_globals.js');
 const { buildContractSource, extractReturnValue } = require('./contract_io.js');
@@ -66,6 +66,8 @@ module.exports = {
      * @param {number} [opts.contractIndex]  - For compilation cache key
      * @param {object} [opts.providerDeadlines] - { [providerId]: maxDeadlineBlocks } map; enforces
      *                                            the per-provider deadline window inside attestation.request()
+     * @param {object} [opts.providerRequestBytes] - { [providerId]: maxRequestBytes } map; enforces
+     *                                               the provider payload envelope under its gate
      * @param {number} [opts.gasCeiling]     - Per-call gas ceiling for a cross-contract callee
      *                                         (the caller-funded gasLimit reservation). Clamped to
      *                                         the constructor ceiling; omitted for top-level runs.
@@ -220,16 +222,10 @@ module.exports = {
             const accessors = resolveAccessors(opts, isAccessorOwnKeyActive(
                 opts.network, opts.blockContext && opts.blockContext.timestamp));
 
-            // Build gateway on host side
-            const gateway = buildGateway(
-                gasTracker, stateManager, emissionCollector,
-                buildGatewayOptions(this, opts, accessors),
-                this.gasSchedule,
-                execContext
-            );
-
-            // Inject gateway methods as ivm.Reference objects
-            hostSetupStep('injectGateway', () => this.injectGateway(context, gateway));
+            // Build the gateway on the host side and inject its methods
+            installGateway(this, context, opts, {
+                gasTracker, stateManager, emissionCollector, execContext, accessors,
+                coin: __pkg3Coin, height: __pkg3Height });
 
             hostSetupStep('setGas', () => context.global.setSync('__gas', makeGasReference(gasTracker, opts)));
             // Native stack activation (per-coin height), resolved once so the harness
@@ -333,7 +329,7 @@ module.exports = {
             // finally; execute() runs contracts strictly sequentially, so this
             // window overlaps no other host work. (The in-isolate stackTraceLimit
             // set by sandbox.js covers the normal, non-overflow path.)
-            let returnValue = null;
+            let returnValue = null, returnOversize = false;
             const __hostStackLimit = Error.stackTraceLimit;
             const __hostPrepare = Error.prepareStackTrace;
             Error.stackTraceLimit = 0;
@@ -344,7 +340,10 @@ module.exports = {
                 // resolved above, NOT the node's limits.maxCpuTimeMs (which binds
                 // ungated executions only). See consensus-wall-clock.js.
                 const rawReturn = script.runSync(context, { timeout: hostSignals.wallBudgetMs });
-                returnValue = extractReturnValue(rawReturn);
+                const extracted = extractReturnValue(rawReturn);
+                returnOversize = extracted.returnOversize &&
+                    isReturnOversizeActive(opts.network, __execLintCoin, __execLintHeight);
+                returnValue = returnOversize ? null : extracted.returnValue;
             } catch (execError) {
                 // Classify the error
                 return this.classifyError(execError, gasTracker, emissionCollector, opts, execContext, hostSignals);
@@ -353,7 +352,6 @@ module.exports = {
                 Error.stackTraceLimit = __hostStackLimit;
                 Error.prepareStackTrace = __hostPrepare;
             }
-
             // Activation for failing a run whose gas-exhaustion fault was caught inside the
             // isolate (the Object.* statics wrappers swallow it) and so reached the host as a
             // success. Post-gate such a run is out_of_gas at the ceiling; pre-gate it replays as
@@ -387,9 +385,9 @@ module.exports = {
                 stateChanges:   changes,
                 stateDeletes:   deletes,
                 emittedActions: emittedActions,
-                logs:           emissionCollector.getLogs()
+                logs:           emissionCollector.getLogs(),
+                ...(returnOversize ? { returnOversize: true } : {})
             };
-
         } catch (outerError) {
             // Catch-all for unexpected errors
             return this.classifyError(outerError, gasTracker, emissionCollector, opts, execContext, hostSignals);

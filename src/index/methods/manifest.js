@@ -62,6 +62,8 @@ module.exports = {
         });
         if (!result.success)
             return { success: false, manifest: null, error: result.error };
+        if (result.returnOversize === true)
+            return { success: false, manifest: null, error: 'return payload too large', returnOversize: true };
         let manifest = null;
         try { manifest = JSON.parse(result.returnValue); } catch (e) { manifest = null; }
         return { success: true, manifest, error: null };

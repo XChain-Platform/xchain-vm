@@ -89,7 +89,10 @@ const HEIGHT_GATES = Object.freeze([
     { label: 'host error stack strip', map: 'HOST_ERROR_STACK_STRIP_ACTIVATION', isActive: 'isHostErrorStackStripActive' },
     { label: 'host-fault halt',        map: 'HOST_FAULT_HALT_ACTIVATION',       isActive: 'isHostFaultHaltActive' },
     { label: 'stringify re-entry',     map: 'JSON_STRINGIFY_REENTRY_ACTIVATION', isActive: 'isJsonStringifyReentryActive' },
-    { label: 'native stack terminal',  map: 'NATIVE_STACK_TERMINAL_ACTIVATION', isActive: 'isNativeStackTerminalActive' }
+    { label: 'native stack terminal',  map: 'NATIVE_STACK_TERMINAL_ACTIVATION', isActive: 'isNativeStackTerminalActive' },
+    { label: 'exact bounded math',       map: 'MATH_EXACT_ARITH_ACTIVATION', isActive: 'isMathExactArithActive' },
+    { label: 'VM payable address',       map: 'VM_PAYABLE_ADDRESS_ACTIVATION', isActive: 'isVmPayableAddressActive' },
+    { label: 'return oversize',          map: 'RETURN_OVERSIZE_ACTIVATION', isActive: 'isReturnOversizeActive' }
 ]);
 
 // Gas ceiling a controller guard runs under. The indexer reads it from
@@ -116,6 +119,13 @@ const DEFAULT_GAS_CEILING = 1000000;
 const DEFAULT_PROVIDER_DEADLINES = Object.freeze({
     http_get: 100,
     llm: 20
+});
+
+// Per-provider ATTEST request byte limits mirrored from the indexer registry, pinned by
+// test/determinism/simulator_gates.test/provider_request_bytes_cross_repo.test.js.
+const DEFAULT_PROVIDER_REQUEST_BYTES = Object.freeze({
+    http_get: 2048,
+    llm: 8192
 });
 
 // Method name the indexer invokes on a token's bound controller contract
@@ -152,6 +162,20 @@ const LINT_NESTING_DEPTH_HEIGHTS = Object.freeze({
     'BTC:testnet':  156230,
     'LTC:testnet':  4912984,
     'DOGE:testnet': 67989993
+});
+
+// Heights at which the indexer exposes deposits made earlier in the same transaction.
+// The VM has no copy of this registry row, so the determinism parity test pins this mirror.
+const TRANSACTION_PAYMENT_HEIGHTS = Object.freeze({
+    mainnet: 981500,
+    'BTC:mainnet': 981500,
+    'LTC:mainnet': 3235500,
+    'DOGE:mainnet': 6512500,
+    'BTC:testnet': 166800,
+    'LTC:testnet': 5132500,
+    'DOGE:testnet': 68166000,
+    testnet: UNARMED_GATE_BLOCK_TIME,
+    regtest: 0
 });
 
 // Mirror DEPLOY_INIT_STRICT, the indexer rule that a DEPLOY runs an exported `initialize` with or
@@ -200,6 +224,12 @@ const TIME_NETWORK_GATES = Object.freeze([
     { label: 'host-call bounds', source: 'HOST_CALL_BOUNDS_ACTIVATION',
         resolve: (network) => (Object.hasOwn(XChainVM.HOST_CALL_BOUNDS_ACTIVATION, network)
             ? XChainVM.HOST_CALL_BOUNDS_ACTIVATION[network] : null) },
+    { label: 'gateway own-key', source: 'GATEWAY_OWN_KEY_ACTIVATION',
+        resolve: (network) => (Object.hasOwn(XChainVM.GATEWAY_OWN_KEY_ACTIVATION, network)
+            ? XChainVM.GATEWAY_OWN_KEY_ACTIVATION[network] : null) },
+    { label: 'attest request bytes', source: 'ATTEST_REQUEST_BYTES_ACTIVATION',
+        resolve: (network) => (Object.hasOwn(XChainVM.ATTEST_REQUEST_BYTES_ACTIVATION, network)
+            ? XChainVM.ATTEST_REQUEST_BYTES_ACTIVATION[network] : null) },
     // Per-element meter (iterator helpers, set-like algebra, String.raw, object
     // spread and rest); a network the map does not name is unarmed.
     { label: 'per-element meter', source: 'PER_ELEMENT_METER_ACTIVATION',
@@ -239,11 +269,12 @@ module.exports = {
     HEIGHT_GATES,
     CONTRACT_META_REQUIRED_TIMES,
     LINT_NESTING_DEPTH_HEIGHTS,
+    TRANSACTION_PAYMENT_HEIGHTS,
     DEPLOY_INIT_STRICT_TIMES,
     TIME_NETWORK_GATES,
     GUARD_GAS_CEILING,
     DEFAULT_GAS_CEILING,
-    DEFAULT_PROVIDER_DEADLINES,
+    DEFAULT_PROVIDER_DEADLINES, DEFAULT_PROVIDER_REQUEST_BYTES,
     GUARD_METHOD,
     GUARD_PARAM_ORDER
 };

@@ -33,6 +33,10 @@ const { pow, sqrt, log, log2, log10 } = mathjs;
 // Maximum input length for math operations to prevent DoS via
 // extreme-precision bignumber parsing (RISK-12, RISK-18).
 const MAX_MATH_INPUT_LENGTH = 256;
+const MAX_EXACT_OUTPUT_LENGTH = 256;
+const EXACT_PRECISION = 528;
+const EXACT_GAS_PER_CHAR = 1;
+const ExactBigNumber = mathjs.BigNumber.clone({ precision: EXACT_PRECISION });
 
 // F-MO: the 256-char INPUT cap bounds add/subtract/multiply/divide/mod/sqrt/log
 // (their outputs cannot exceed ~input magnitude), but it does NOT bound pow: a
@@ -110,7 +114,64 @@ function safeMath(fn) {
 // outputGasHook: (units:number)=>void charged for the fixed-notation length a
 // result BEYOND MATH_OUTPUT_GAS_THRESHOLD would materialize, or null to disable
 // the charge (host passes null below the flag-day, preserving legacy replay).
-function buildMathAPI(outputGasHook) {
+function exactFixedLength(val) {
+    if (!val.isFinite()) throw new Error('exact operation exceeds exponent bound');
+    if (val.isZero()) return 1;
+    const sign = val.isNegative() ? 1 : 0;
+    const digits = val.sd();
+    if (val.e >= 0) {
+        const fractional = Math.max(0, digits - val.e - 1);
+        return sign + val.e + 1 + (fractional > 0 ? 1 + fractional : 0);
+    }
+    return sign + 2 + (-val.e - 1) + digits;
+}
+
+function exactWorkDigits(name, a, b) {
+    const aDigits = a.sd();
+    const bDigits = b.sd();
+    if (name === 'multiply') return aDigits + bDigits;
+    if (name === 'add' || name === 'subtract') {
+        const most = Math.max(a.e, b.e);
+        const least = Math.min(a.e - aDigits + 1, b.e - bDigits + 1);
+        return most - least + 2;
+    }
+    return Math.max(aDigits, bDigits) + Math.abs(a.e - b.e) + 2;
+}
+
+function exactOperation(name, a, b, gasHook) {
+    const sa = validateInput(a);
+    const sb = validateInput(b);
+    if (gasHook) gasHook(EXACT_GAS_PER_CHAR * (sa.length + sb.length));
+    const aa = new ExactBigNumber(sa);
+    const bb = new ExactBigNumber(sb);
+    if (!aa.isFinite() || !bb.isFinite()) throw new Error('input is not a finite number');
+    if (name === 'mod' && bb.isZero()) throw new Error('Division by zero');
+    const workDigits = exactWorkDigits(name, aa, bb);
+    if (workDigits > EXACT_PRECISION)
+        throw new Error('exact operation exceeds precision bound (' + EXACT_PRECISION + ' digits)');
+    if (gasHook) gasHook(EXACT_GAS_PER_CHAR * workDigits);
+    let result;
+    if (name === 'add') result = aa.plus(bb);
+    else if (name === 'subtract') result = aa.minus(bb);
+    else if (name === 'multiply') result = aa.times(bb);
+    else if (name === 'mod') {
+        const quotient = aa.dividedBy(bb);
+        result = aa.minus(bb.times(quotient.floor()));
+    }
+    else throw new Error('unsupported exact operation');
+    if (!result.isFinite() ||
+        (name === 'multiply' && !aa.isZero() && !bb.isZero() && result.isZero()))
+        throw new Error('exact operation exceeds exponent bound');
+    const outputLength = exactFixedLength(result);
+    if (outputLength > MAX_EXACT_OUTPUT_LENGTH)
+        throw new Error('exact result exceeds maximum length (' + MAX_EXACT_OUTPUT_LENGTH + ' chars)');
+    if (gasHook) gasHook(EXACT_GAS_PER_CHAR * outputLength);
+    return result.toFixed();
+}
+
+function buildMathAPI(outputGasHook, options) {
+    const exactArithmetic = !!(options && options.exactArithmetic);
+    const exactGasHook = options && options.exactGasHook;
     // Charge for an oversized result BEFORE its fixed-notation string is built,
     // so pow()'s host-side format() cannot allocate tens of MB for ~0 gas. Only
     // the excess over the threshold is charged, so ordinary math is unaffected.
@@ -136,11 +197,11 @@ function buildMathAPI(outputGasHook) {
         return s;
     };
     return {
-        add:      safeMath((a, b) => fmt(add(bignumber(validateInput(a)), bignumber(validateInput(b))))),
-        subtract: safeMath((a, b) => fmt(subtract(bignumber(validateInput(a)), bignumber(validateInput(b))))),
-        multiply: safeMath((a, b) => fmt(multiply(bignumber(validateInput(a)), bignumber(validateInput(b))))),
+        add:      safeMath((a, b) => exactArithmetic ? exactOperation('add', a, b, exactGasHook) : fmt(add(bignumber(validateInput(a)), bignumber(validateInput(b))))),
+        subtract: safeMath((a, b) => exactArithmetic ? exactOperation('subtract', a, b, exactGasHook) : fmt(subtract(bignumber(validateInput(a)), bignumber(validateInput(b))))),
+        multiply: safeMath((a, b) => exactArithmetic ? exactOperation('multiply', a, b, exactGasHook) : fmt(multiply(bignumber(validateInput(a)), bignumber(validateInput(b))))),
         divide:   safeMath((a, b) => fmt(safeDivide(a, b))),
-        mod:      safeMath((a, b) => fmt(mod(bignumber(validateInput(a)), bignumber(validateInput(b))))),
+        mod:      safeMath((a, b) => exactArithmetic ? exactOperation('mod', a, b, exactGasHook) : fmt(mod(bignumber(validateInput(a)), bignumber(validateInput(b))))),
         compare:  safeMath((a, b) => cmp(a, b)),
         gt:       safeMath((a, b) => cmp(a, b) > 0),
         gte:      safeMath((a, b) => cmp(a, b) >= 0),
@@ -166,4 +227,7 @@ function buildMathAPI(outputGasHook) {
     };
 }
 
-module.exports = { buildMathAPI };
+module.exports = {
+    buildMathAPI, MAX_MATH_INPUT_LENGTH, MAX_EXACT_OUTPUT_LENGTH,
+    EXACT_PRECISION, EXACT_GAS_PER_CHAR, exactFixedLength,
+};

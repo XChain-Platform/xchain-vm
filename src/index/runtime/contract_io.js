@@ -19,6 +19,8 @@
 
 const { CONTRACT_WRAPPER, CONTRACT_WRAPPER_HARDENED } = require('../contract_wrapper.js');
 
+const MAX_RETURN_VALUE_UNITS = 65536;
+
 function buildContractSource(opts, meteredCode, wrapperHardened) {
         // VM_LINT_HARDENING (gated): pass the control bindings as IIFE
         // PARAMETERS so they never enter the global lexical scope where the
@@ -42,24 +44,32 @@ function buildContractSource(opts, meteredCode, wrapperHardened) {
 
 function extractReturnValue(rawReturn) {
     let returnValue = null;
+    let serializedLength = 0;
         // The contract wrapper JSON-serializes non-null return values
         // with a \x02 prefix inside the isolate
         if (rawReturn !== undefined && rawReturn !== null) {
             if (typeof rawReturn === 'string' && rawReturn.charCodeAt(0) === 0x02) {
                 const serialized = rawReturn.substring(1);
-                returnValue = serialized.length > 65536 ? serialized.substring(0, 65536) : serialized;
+                serializedLength = serialized.length;
+                returnValue = serialized.length > MAX_RETURN_VALUE_UNITS
+                    ? serialized.substring(0, MAX_RETURN_VALUE_UNITS) : serialized;
             } else {
                 try {
                     const serialized = JSON.stringify(rawReturn);
                     if (serialized !== undefined) {
-                        returnValue = serialized.length > 65536 ? serialized.substring(0, 65536) : serialized;
+                        serializedLength = serialized.length;
+                        returnValue = serialized.length > MAX_RETURN_VALUE_UNITS
+                            ? serialized.substring(0, MAX_RETURN_VALUE_UNITS) : serialized;
                     }
                 } catch (e) {
                     returnValue = null;
                 }
             }
         }
-    return returnValue;
+    return {
+        returnValue,
+        returnOversize: serializedLength > MAX_RETURN_VALUE_UNITS,
+    };
 }
 
-module.exports = { buildContractSource, extractReturnValue };
+module.exports = { MAX_RETURN_VALUE_UNITS, buildContractSource, extractReturnValue };

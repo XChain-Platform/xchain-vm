@@ -35,6 +35,8 @@ function injectAccessors(g, gateway, bridge) {
     g.setSync('__getInputParamCount',  bridge(gateway.getInputParamCount));
     g.setSync('__getCallDepth',        bridge(gateway.getCallDepth));
     g.setSync('__getCrossHops',        bridge(gateway.getCrossHops));
+    if (typeof gateway.isPayableAddress === 'function')
+        g.setSync('__isPayableAddress', bridge(gateway.isPayableAddress));
     if (typeof gateway.getTransactionPayment === 'function')
         g.setSync('__getTransactionPayment', bridge(gateway.getTransactionPayment));
 }
@@ -143,7 +145,7 @@ module.exports = {
     /**
      * Inject gateway methods into the isolate context as ivm.Reference objects.
      */
-    injectGateway(context, gateway) {
+    injectGateway(context, gateway, gatewayOwnKeyOn = false) {
         const g = context.global;
         // Bridge helper: wraps a host-side function so it can be called from the isolate.
         // Arguments arrive as a single JSON string; ALL non-null/undefined return values
@@ -155,7 +157,9 @@ module.exports = {
             try {
                 const result = fn.apply(undefined, args);
                 if (result === null || result === undefined) return result;
-                return '\x01' + JSON.stringify(result);
+                const json = JSON.stringify(result);
+                if (gatewayOwnKeyOn && json === undefined) return null;
+                return '\x01' + json;
             } catch (e) {
                 // Re-throw with a type prefix so the error can be classified
                 // after it loses its class crossing the isolate boundary

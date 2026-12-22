@@ -59,6 +59,8 @@ const CASES = [
     ['out_of_gas loop',        `while(true){}`, ABOVE, {}],
     ['out_of_stack recursion', `function f(){return f();} return f();`, ABOVE, {}],
     ['math small',             `return xchain.math.add('2','3');`, ABOVE, {}],
+    ['exact bounded math',     `var b='1'+'0'.repeat(70)+'7';return xchain.math.subtract(xchain.math.add(b,'1'),b);`, ABOVE, {}],
+    ['exact floor remainder',  `return xchain.math.mod('1999999999999999999','1000000000000000000');`, ABOVE, {}],
     ['F-MO pow big (gated)',   `return xchain.math.pow('10','10000000');`, ABOVE, {}],
     ['F-MO pow below gate',    `return xchain.math.pow('10','5000');`, BELOW, {}],
     ['F-NR deep stringify',    `var a=[];for(var i=0;i<50000;i++){a=[a];} try{JSON.stringify(a);return 'no';}catch(e){return 'c';}`, ABOVE, {}],

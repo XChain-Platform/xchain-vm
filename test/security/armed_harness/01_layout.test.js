@@ -29,6 +29,7 @@ const perElementMeter = require('../../../src/index/armed_harness/per_element_me
 const hostErrorStackStrip = require('../../../src/index/armed_harness/host_error_stack_strip.js');
 const toStringSizeMeter = require('../../../src/index/armed_harness/tostring_size_meter.js');
 const toNumberSizeMeter = require('../../../src/index/armed_harness/tonumber_size_meter.js');
+const payableAddress = require('../../../src/index/armed_harness/payable_address.js');
 
 // HARNESS_SOURCE as released: line count and sha256.
 const RELEASED_LINES = 1631;
@@ -56,7 +57,8 @@ describe('armed harness selection: layout', function () {
         const single = select.RULES.map((rule) => new Set(editedLines(select.harnessSourceFor(bit(rule)))));
         const base = lines(HARNESS_SOURCE);
         for (let mask = 1; mask < 1 << select.RULES.length; mask++) {
-            const source = select.harnessSourceFor(mask);
+            // Derived without the per-mask cache, which would keep every combination alive.
+            const source = select.deriveHarnessFor(mask);
             const armed = lines(source);
             assert.ok(armed.length >= base.length, 'mask ' + mask);
             assert.deepStrictEqual(armed.slice(-2), base.slice(-2), 'mask ' + mask + ' closing line');
@@ -74,6 +76,9 @@ describe('armed harness selection: layout', function () {
             toStringSizeMeter.HARNESS_SOURCE_TOSTRING_SIZE_METER);
         assert.strictEqual(select.harnessSourceFor(bit(toNumberSizeMeter)),
             toNumberSizeMeter.HARNESS_SOURCE_TONUMBER_SIZE_METER);
+        assert.ok(!HARNESS_SOURCE.includes('isPayableAddress:'));
+        assert.ok(select.harnessSourceFor(bit(payableAddress)).includes(
+            'isPayableAddress: wrap(globalThis.__isPayableAddress)'));
     });
 
     it('the host-call bounds allowance reaches the re-entrant stringify wrapper and __wrapArmed only beside it', function () {
