@@ -92,8 +92,10 @@ const SAFE_MATH_MEMBERS = Object.freeze([
 
 // Opens the strip IIFE and captures the built-in prototypes before any
 // global is deleted; both neuter loops resolve their targets through this map.
-const stripScriptProtoCapture = () => `
-(function() {
+// Under openCreate the whole script is strict and keeps Reflect.set for the harness, whose
+// strict code stores into contract objects without throwing where sloppy code would not.
+const stripScriptProtoCapture = (openCreate) => `
+(function() {${openCreate === true ? " 'use strict'; var _reflectSet = Reflect.set;" : ''}
     // Capture built-in prototype references ONCE, up front, before any global is
     // deleted (RegExp's global is removed further down). Both neuter loops below
     // resolve their target proto through this single map. Fail-closed: an
@@ -255,7 +257,8 @@ const stripScriptDefineProperty = (openCreate) => `
         });
     } catch(e) {}
 
-    // Block descriptor APIs while preserving Object.create(null).
+    // Block descriptor APIs while preserving Object.create(null).${openCreate === true
+        ? "\n    _defineProperty(globalThis, '__reflectSet', { value: _reflectSet, writable: false, configurable: true, enumerable: false });" : ''}
     try { _defineProperty(Object, 'defineProperty', { value: undefined, writable: false, configurable: false }); } catch(e) {}
     assertNeutered(Object, 'defineProperty', 'Object.defineProperty');
     try { _defineProperty(Object, 'defineProperties', { value: undefined, writable: false, configurable: false }); } catch(e) {}
@@ -318,7 +321,7 @@ const stripScriptSafeMath = () => `
 // node behaves). Everything after the toDelete loop is fixed neutering logic that
 // does not depend on the list.
 const buildStripScript = (names, stripBigIntSurface, stripFloatSurface, openCreate) => [
-    stripScriptProtoCapture(),
+    stripScriptProtoCapture(openCreate),
     stripScriptDeleteGlobals(names),
     stripScriptFunctionCtors(),
     stripScriptNeuterChecks(),

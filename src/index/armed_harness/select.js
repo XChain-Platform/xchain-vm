@@ -37,6 +37,7 @@ const toNumberSizeMeter = require('./tonumber_size_meter.js');
 const transactionPayment = require('./transaction_payment.js');
 const payableAddress = require('./payable_address.js');
 const allocationMeter = require('./allocation_meter.js');
+const { strictPass, proveStrictPass } = require('./allocation_surface/strict_pass.js');
 const nativeStackTerminal = require('../native_stack/harness_rule.js');
 const { isHostErrorStackStripActive } = require('../host_error_stack_strip_heights.js');
 const { isHostCallBoundsActive } = require('../host_call_bounds.js');
@@ -190,9 +191,12 @@ function rulesFor(mask) {
 
 const SOURCES = new Map([[0, HARNESS_SOURCE]]);
 
-// Derive the harness for one combination afresh, without keeping it.
+// Derive the harness for one combination afresh, without keeping it. The strict pass a
+// combination with the allocation meter takes moves no line and no text a later rule edits.
+const deriveRules = (mask) => deriveHarness(HARNESS_SOURCE, rulesFor(mask));
 function deriveHarnessFor(mask) {
-    return deriveHarness(HARNESS_SOURCE, rulesFor(mask));
+    const source = deriveRules(mask);
+    return (mask & bitOf(allocationMeter)) !== 0 ? strictPass(source) : source;
 }
 
 function harnessSourceFor(mask) {
@@ -209,6 +213,7 @@ function harnessSourceFor(mask) {
 // the unarmed harness itself. The text is built only for a combination an execution
 // asks for, because building all of them slows every worker's start.
 for (let mask = 1; mask < 1 << RULES.length; mask++) locateRules(HARNESS_SOURCE, rulesFor(mask));
+proveStrictPass(deriveRules((1 << RULES.length) - 1));
 if (deriveHarness(HARNESS_SOURCE, []) !== HARNESS_SOURCE) throw new Error('xchain-vm: the unarmed harness is not HARNESS_SOURCE');
 
 // One bit per rule, from the gates the execution resolved.
@@ -275,6 +280,6 @@ function compileHarness(vm, isolate, mask) {
 }
 
 module.exports = {
-    RULES, COUPLINGS, EDIT_COUPLINGS, deriveHarnessFor, harnessSourceFor, harnessMask, executionHarnessMask,
+    RULES, COUPLINGS, EDIT_COUPLINGS, deriveRules, deriveHarnessFor, harnessSourceFor, harnessMask, executionHarnessMask,
     compileHarness,
 };

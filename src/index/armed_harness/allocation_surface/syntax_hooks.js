@@ -60,7 +60,7 @@ const SYNTAX_EDITS = [
     ['                r.length = r.length + 1;', '                r.length = r.length + 1; __amUse(' + SLOT + ');'],
     ['        var r = {}, spread = 0;', '        var r = {}, spread = 0; __amUse(16); targets = __amList(targets);'],
     ['                    spread += ks.length;', '                    spread += ks.length; __amUse(' + PROPERTY + ' * ks.length + ' + SLOT + ' * __amIndexSlots(ks));'],
-    ['                r[val[0]] = val[1];', '                __amUse(' + PROPERTY + ' + __amKeyGas(val[0])); r[val[0]] = val[1];'],
+    ['                r[val[0]] = val[1];', '                var pk = val[0], pv = val[1]; __amUse(' + PROPERTY + ' + __amKeyGas(pk)); __amStore(r, pk, pv);'],
     ['        var Wrapped = function(a) {\n            // A number arg is a fresh allocation',
      '        var Wrapped = function(a) { __gas(64); __amBufferArgs(nm, arguments);\n            // A number arg is a fresh allocation'],
     ['        var Wrapped = function(a) {\n            // First arg is the iterable initializer',
@@ -76,7 +76,7 @@ const HOST_RESULT = [
     ['Array.prototype.slice.call(arguments)', '__amCall(__amListSlice, arguments)'],
 ];
 const TONUMBER_HELPERS = [
-    ['else target[key] = value;', 'else { var p = __amKeyOf(key); target[p] = __amCharge(target, p, value); }'],
+    ['else target[key] = value;', 'else { var p = __amKeyOf(key); __amStore(target, p, __amCharge(target, p, value)); }'],
     // Fixed argument lists, so a Math call runs no array iterator.
     ['            return orig(...args);', '            return args.length === 1 ? orig(args[0]) : (args.length === 2 ? orig(args[0], args[1]) : __amRawApply(orig, undefined, args));'],
 ];
@@ -125,7 +125,7 @@ const SYNTAX_HELPERS = `    // ----- allocation meter: syntax prices -----
     function __amSetText(obj, key, r) {
         if (typeof r === 'string') __gas(r.length);
         var p = __amKeyOf(key);
-        obj[p] = __amCharge(obj, p, r);
+        __amStore(obj, p, __amCharge(obj, p, r));
         return r;
     }
     function __amKeyGas(k) {

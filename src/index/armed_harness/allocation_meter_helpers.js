@@ -38,8 +38,6 @@ const OBJECT_UNITS = {
 };
 
 const HELPERS = `    // ----- allocation meter (armed harness only) -----
-    var __amFnProto = __getProto(function() {});
-    var __amCall = __amFnProto.call.bind(__amFnProto.call);
     var __amCharCodeAt = String.prototype.charCodeAt;
     var __amStrValueOf = String.prototype.valueOf;
     var __amArrProto = Array.prototype;
@@ -140,6 +138,8 @@ const HELPERS = `    // ----- allocation meter (armed harness only) -----
         if (name === 'assign') { for (var i = 1; i < args.length; i++) count += __amPaidKeys(args[i], per); return count; }
         if (name === 'fromEntries') return __amEntriesPre(args, per);
         count = __amPaidKeys(args[0], per);
+        // A descriptor map takes the element gaps of its source, unlisted keys included.
+        if (name === 'getOwnPropertyDescriptors' && __amIsObj(args[0])) __amSlots(__amIndexSlots(__ownNames(args[0])));
         if (name !== 'getOwnPropertyNames' || !__isArray(args[0])) return count;
         __gas(per);
         return count + 1;
@@ -155,8 +155,8 @@ const HELPERS = `    // ----- allocation meter (armed harness only) -----
             return -1;
         }
         if (!__isArray(es)) return 0;
-        __amSlots(__amIndexSlots(__amEntryKeys(es)));
         if (count > 0) __gas(count * per);
+        __amSlots(__amIndexSlots(__amEntryKeys(es)));
         return count;
     }
     function __amObjPost(name, r, pre, args) {
@@ -167,14 +167,24 @@ const HELPERS = `    // ----- allocation meter (armed harness only) -----
         if (pre >= 0 && keys.length > pre) __gas((keys.length - pre) * per);
     }
     // JSON.parse: every container is a fresh object, every comma or colon a slot,
-    // every quote half a string header; counted from the text before parsing.
+    // every quote half a string header, and a key that is an index the element gap it
+    // can open (a key written with an escape may be any index); counted from the text
+    // before parsing.
     function __amParse(t) {
         if (typeof t !== 'string') return;
-        var opens = 0, slots = 0;
+        var opens = 0, slots = 0, inStr = false, idx = -1, digits = 0;
         for (var i = 0; i < t.length; i++) {
             var c = __amCall(__amCharCodeAt, t, i);
             if (c === 123 || c === 91) opens++;
             else if (c === 44 || c === 58 || c === 34) slots++;
+            if (!inStr) {
+                if (c === 34) { inStr = true; idx = 0; digits = 0; }
+                else if (c === 58 && idx >= 0) { if (digits > 0) slots += idx < 1024 ? idx + 1 : 1025; idx = -1; }
+                else if (c === 44) idx = -1;
+            }
+            else if (c === 34) inStr = false;
+            else if (c === 92) { i++; if (idx >= 0) { idx = 1024; digits = 1; } }
+            else if (idx >= 0) { if (c >= 48 && c <= 57 && ++digits < 11 || idx === 1024) idx = idx < 1024 ? idx * 10 + c - 48 : idx; else idx = -1; }
         }
         if (opens + slots > 0) __gas(opens * ${BASE + SLOT} + slots * ${SLOT});
     }
@@ -234,7 +244,7 @@ const HELPERS = `    // ----- allocation meter (armed harness only) -----
     }
     // The keys of an entries array, read without running a getter.
     function __amEntryKeys(es) {
-        var out = [];
+        var out = __amNullArray();
         if (!__isArray(es)) return out;
         for (var i = 0; i < es.length; i++) {
             var d = __getOwnDesc(es, i), e = d && d.value;
@@ -308,7 +318,7 @@ const HELPERS = `    // ----- allocation meter (armed harness only) -----
     var __amOf = __amArrayNative.of;
     var __amStatics = {
         // Unnamed, as the legacy wrapper it stands in for is.
-        from: [function(items) {
+        from: { ''(items) {
             var n = __amPlainCount(items), pairs = 0, src = items, args = arguments;
             // A Map yields a fresh pair per entry, priced as a spread of it is.
             if (n > 0 && __amIsMap(items)) pairs = n;
@@ -318,7 +328,7 @@ const HELPERS = `    // ----- allocation meter (armed harness only) -----
             var r = __amFrom.apply(this === __amArrayWrapper ? __amArrayNative : this, args);
             if (n >= 0 && __isArray(r) && r.length > n) __amSlots(r.length - n);
             return r;
-        }][0],
+        } }[''],
         // A strict method, as the native is: named of, length 0, not constructible.
         of: { of() {
             'use strict';

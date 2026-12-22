@@ -39,7 +39,7 @@ const KEY_LIST_EDITS = [
      '                    }\n                }\n                if (__amV > 0 ? w > __amV : w > 1) __gasFunc(w - __amV);\n'],
     ['            else { fr.keys = (propList !== null) ? propList : __rsfOkeys(src); fr.n = fr.keys.length; }\n' +
         '            if (fr.n > 1) __gasFunc(fr.n);  ',
-     '            else { var __amV = propList !== null ? 0 : __amVirtualKeys(src); if (__amV > 0) __gasFunc(__amV); fr.keys = (propList !== null) ? propList : __rsfOkeys(src); fr.n = fr.keys.length; }\n' +
+     '            else { var __amV = propList !== null ? 0 : __amVirtualKeys(src); if (__amV > 0) __gasFunc(__amV); fr.keys = (propList !== null) ? propList : __rsfOkeys(src); fr.n = fr.keys.length; if (propList === null) __amKeyStrings(fr.keys); }\n' +
         '            if (__amV > 0 ? fr.n > __amV : fr.n > 1) __gasFunc(fr.n - (__amV | 0));  '],
     ['                if (val != null) {\n                    var ks = __okeys(val);',
      '                if (val != null) {\n                    __amUseVirtual(val); var ks = __okeys(val);'],
@@ -120,7 +120,7 @@ const SOURCE_HELPERS = `    // ----- allocation meter: contract-supplied sources
         };
     }
     function __amOpen(make, x, per, covered) {
-        return function() { 'use strict'; return __amSteps(__amCall(make, x), per, covered); };
+        return function() { 'use strict'; __gas(48); return __amSteps(__amCall(make, x), per, covered); };
     }
     // The source to hand a native in place of x: x itself when it has no iterator
     // method, else a stand-in that inherits from x and pays per item. A getter for the
@@ -226,7 +226,7 @@ const SOURCE_HELPERS = `    // ----- allocation meter: contract-supplied sources
     // is copied, each entry paid, so its length is read once. A length given as text
     // stays text, because the helper pays for each conversion it makes.
     function __amList(list) {
-        if (__isArray(list)) { if (list.length > 256) __gas(list.length); return list; }
+        if (__isArray(list)) { if (list.length > 256) __gas(${SLOT} * list.length); return list; }
         if (list === null || list === undefined) return list;
         var given = list.length, n = __amPaidLength(given), out = typeof given === 'string' ? { length: given } : [];
         for (var i = 0; i < n; i++) { __gas(${SLOT}); out[i] = list[i]; }

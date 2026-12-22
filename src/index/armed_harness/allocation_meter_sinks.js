@@ -36,7 +36,7 @@ const costs = require('../../metering/allocation_costs.js');
 const { ALLOCATION_BASE_GAS: BASE, ALLOCATION_SLOT_GAS: SLOT } = costs;
 
 const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers, iterator drains -----
-    var __amKeys = [], __amKTop = 0;
+    var __amKeys = __amNullArray(), __amKTop = 0;
     var __amObject = Object;
     var __amRangeError = RangeError;
     var __amIterSym = Symbol.iterator;
@@ -65,8 +65,9 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
         __amIndexGrow(o, p);
         return x;
     }
+    // The sink of sloppy contract code: a store the object refuses is dropped.
     function __amSinkLoose(o, k) {
-        return { get v() { return o[k]; }, set v(x) { var p = __amKeyOf(k); o[p] = __amCharge(o, p, x); } };
+        return { get v() { return o[k]; }, set v(x) { var p = __amKeyOf(k); __amStore(o, p, __amCharge(o, p, x)); } };
     }
     function __amSinkStrict(o, k) {
         'use strict';
@@ -115,7 +116,7 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
     // done here, key by key in the native order, so the length store is charged
     // with its value; any other target pays its index growth from the source keys.
     function __amOwnKeys(o) {
-        var out = [], names = __ownNames(o), syms = __ownSyms(o), i;
+        var out = __amNullArray(), names = __ownNames(o), syms = __ownSyms(o), i;
         for (i = 0; i < names.length; i++) out[out.length] = names[i];
         for (i = 0; i < syms.length; i++) out[out.length] = syms[i];
         return out;

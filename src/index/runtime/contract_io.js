@@ -21,7 +21,11 @@ const { CONTRACT_WRAPPER, CONTRACT_WRAPPER_HARDENED } = require('../contract_wra
 
 const MAX_RETURN_VALUE_UNITS = 65536;
 
-function buildContractSource(opts, meteredCode, wrapperHardened) {
+// A strict wrapper shows a contract function that reads .caller nothing of itself. The
+// contract body is compiled apart, so it keeps its own mode.
+const strict = (wrapper, on) => (on ? wrapper.replace(') {', ") { 'use strict';") : wrapper);
+
+function buildContractSource(opts, meteredCode, wrapperHardened, strictWrapper) {
         // VM_LINT_HARDENING (gated): pass the control bindings as IIFE
         // PARAMETERS so they never enter the global lexical scope where the
         // Function-constructed contract body could read or shadow them
@@ -30,7 +34,7 @@ function buildContractSource(opts, meteredCode, wrapperHardened) {
         const escapedCode = JSON.stringify(meteredCode);
         const escapedMethod = JSON.stringify(opts.method || 'default');
             return wrapperHardened
-            ? CONTRACT_WRAPPER_HARDENED + '(' +
+            ? strict(CONTRACT_WRAPPER_HARDENED, strictWrapper) + '(' +
                   escapedCode + ', ' +
                   escapedMethod + ', ' +
                   JSON.stringify(Boolean(opts.isCrossCall)) + ', ' +
@@ -39,7 +43,7 @@ function buildContractSource(opts, meteredCode, wrapperHardened) {
               'let __methodName = ' + escapedMethod + ';\n' +
               'let __isCrossCall = ' + JSON.stringify(Boolean(opts.isCrossCall)) + ';\n' +
               'let __readManifest = ' + JSON.stringify(Boolean(opts.readManifest)) + ';\n' +
-              CONTRACT_WRAPPER;
+              strict(CONTRACT_WRAPPER, strictWrapper);
 }
 
 function extractReturnValue(rawReturn) {

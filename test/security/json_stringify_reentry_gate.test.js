@@ -28,6 +28,8 @@ const assert = require('assert');
 const crypto = require('crypto');
 const { createVM, execute, XChainVM } = require('../fuzz/helpers/harness.js');
 const { isAllocationMeterActive } = require('../../src/index/height_gates/allocation_meter.js');
+const { strictPass } = require('../../src/index/armed_harness/allocation_surface/strict_pass.js');
+const { PROPERTY_GAS } = require('../../src/metering/allocation_costs.js');
 
 // Past the testnet value-hook flag day, so testnet runs the value-hook path
 // with the re-entry activation unarmed.
@@ -212,7 +214,7 @@ function registerWrapperTextTests() {
             const mainnet = await run(body, 'mainnet');
             const regtest = await run(body, 'regtest');
             assert.strictEqual(mainnet.success, true, String(mainnet.error));
-            assert.strictEqual(mainnet.returnValue, regtest.returnValue);
+            assert.strictEqual(strictPass(JSON.parse(mainnet.returnValue)), JSON.parse(regtest.returnValue));
         });
     });
 }
@@ -232,10 +234,11 @@ function registerGasTests() {
             assert.strictEqual(armed.returnValue, unarmed.returnValue);
             // The allocation meter also charges the text JSON.stringify writes before it
             // writes it: the call's own output, and the returned string's serialization
-            // less that of the empty string the base returns.
+            // less that of the empty string the base returns. It charges the two objects
+            // the walk copies, of two keys each, before it makes them.
             const text = JSON.parse(armed.returnValue);
             const output = isAllocationMeterActive('regtest', 'BTC', LATE.height)
-                ? text.length + JSON.stringify(text).length - JSON.stringify('').length : 0;
+                ? text.length + JSON.stringify(text).length - JSON.stringify('').length + 4 * PROPERTY_GAS : 0;
             assert.strictEqual(armed.gasUsed - (await run(base, 'regtest')).gasUsed,
                 unarmed.gasUsed - (await run(base, 'testnet')).gasUsed + output);
         });

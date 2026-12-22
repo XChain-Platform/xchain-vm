@@ -17,6 +17,7 @@ const { HARNESS_SOURCE } = require('../../../src/index/runtime/harness_source.js
 const { deriveHarness } = require('../../../src/index/armed_harness/derivation.js');
 const select = require('../../../src/index/armed_harness/select.js');
 const rule = require('../../../src/index/armed_harness/tostring_size_meter.js');
+const { strictPass } = require('../../../src/index/armed_harness/allocation_surface/strict_pass.js');
 
 describe('tostring size meter: rule source', function () {
     it('exports a standalone armed-harness rule', function () {
@@ -54,9 +55,9 @@ describe('tostring size meter: rule source', function () {
         const combined = select.deriveHarnessFor(every);
         const without = select.deriveHarnessFor(every & ~(1 << select.RULES.indexOf(rule)));
         for (const [from, to] of rule.EDITS) {
-            assert.strictEqual(combined.split(to).length, 2);
-            assert.strictEqual(without.split(to).length, 1);
-            assert.strictEqual(without.split(from).length, 2);
+            assert.strictEqual(combined.split(strictPass(to)).length, 2);
+            assert.strictEqual(without.split(strictPass(to)).length, 1);
+            assert.strictEqual(without.split(strictPass(from)).length, 2);
         }
     });
 });

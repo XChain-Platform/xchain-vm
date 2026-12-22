@@ -46,6 +46,8 @@
 'use strict';
 
 const { deriveHarness } = require('./derivation.js');
+const { COPY_HELPERS } = require('./allocation_surface/charged_copies.js');
+const { strictPass } = require('./allocation_surface/strict_pass.js');
 const { HELPERS: CORE_HELPERS, OBJECT_UNITS } = require('./allocation_meter_helpers.js');
 const { SINK_HELPERS } = require('./allocation_meter_sinks.js');
 const { OUTPUT_EDITS, OUTPUT_HELPERS, STRING_CONCAT_EDIT, ONIM_STRING_CONCAT } = require('./allocation_meter_output.js');
@@ -91,7 +93,7 @@ const EDITS = [
      "    __defProp(String.prototype, 'replaceAll', { value: __amMatchSlots(String.prototype.replaceAll), writable: true, configurable: true, enumerable: false }); " +
         "__defProp(String.prototype, 'replace', { value: __amMatchSlots(String.prototype.replace, true), writable: true, configurable: true, enumerable: false });"],
     ["            var r = __iterToArray.apply(this, arguments);\n            if (r && typeof r.length === 'number') __allocGas(r.length);",
-     "            var __amIt = __amIterFor(this); if (__amIt === this) __amIt = __amSteps(this, " + SLOT + "); var r = __iterToArray.apply(__amIt, arguments);\n" +
+     "            var __amIt = __amIterFor(this); if (__amIt === this) __amIt = __amSteps(__amObject(this), " + SLOT + "); var r = __iterToArray.apply(__amIt, arguments);\n" +
         "            if (r && typeof r.length === 'number') __allocGas(r.length);"],
     // fill can create up to its receiver length; the legacy or observable-input
     // wrapper keeps its own charge and calls this one.
@@ -110,7 +112,7 @@ const EDITS = [
 ];
 
 // The price table wrappers go in last, outside every other rule's wrapper.
-const HELPERS = CORE_HELPERS + SINK_HELPERS + SOURCE_HELPERS + OUTPUT_HELPERS + SYNTAX_HELPERS + WRAPPER_HELPERS;
+const HELPERS = COPY_HELPERS + CORE_HELPERS + SINK_HELPERS + SOURCE_HELPERS + OUTPUT_HELPERS + SYNTAX_HELPERS + WRAPPER_HELPERS;
 
 const LABEL = 'allocation meter';
 
@@ -134,7 +136,7 @@ const PER_ELEMENT_EDITS = [
 
 // This rule alone applied to a harness source (derivation.js).
 function buildAllocationMeterHarness(source) {
-    return deriveHarness(source, [{ label: LABEL, edits: EDITS, helpers: HELPERS }]);
+    return strictPass(deriveHarness(source, [{ label: LABEL, edits: EDITS, helpers: HELPERS }]));
 }
 
 // Armed beside the native stack rule, its __gas replacement dispatches the same

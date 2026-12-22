@@ -15,6 +15,7 @@
 const assert = require('assert');
 const select = require('../../../src/index/armed_harness/select.js');
 const allocationRule = require('../../../src/index/armed_harness/allocation_meter.js');
+const { strictPass } = require('../../../src/index/armed_harness/allocation_surface/strict_pass.js');
 const stringifyReentry = require('../../../src/index/armed_harness/json_stringify_reentry.js');
 const { createVM, execute } = require('../../fuzz/helpers/harness.js');
 const costs = require('../../../src/metering/allocation_costs.js');
@@ -83,10 +84,10 @@ describe('allocation meter output builders', function () {
             assert.ok(alone.includes(text), text);
         const paired = select.harnessSourceFor(both);
         assert.ok(paired.includes('var __rsfNativeStringify = __amStringifyNative(JSON.stringify);'));
-        // The wrappers a contract can print keep their text.
+        // Beside the strict pass, the wrappers a contract can print keep their text.
         const reentrant = (src) => src.slice(src.indexOf('    function __rsfStringifyReentrant('),
             src.indexOf('    // ----- end re-entrant JSON.stringify -----'));
-        assert.strictEqual(reentrant(paired), reentrant(select.harnessSourceFor(both & ~bit)));
+        assert.strictEqual(reentrant(paired), strictPass(reentrant(select.harnessSourceFor(both & ~bit))));
         assert.ok(!select.harnessSourceFor(0).includes('__amStringify'));
     });
 

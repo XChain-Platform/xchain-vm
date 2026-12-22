@@ -17,6 +17,7 @@ const { meterCode } = require('../../../src/metering.js');
 const { HARNESS_SOURCE } = require('../../../src/index/runtime/harness_source.js');
 const select = require('../../../src/index/armed_harness/select.js');
 const allocationRule = require('../../../src/index/armed_harness/allocation_meter.js');
+const { strictPass } = require('../../../src/index/armed_harness/allocation_surface/strict_pass.js');
 const { createVM, execute } = require('../../fuzz/helpers/harness.js');
 const costs = require('../../../src/metering/allocation_costs.js');
 const acorn = require('acorn');
@@ -82,7 +83,7 @@ describe('allocation meter run-time charges', function () {
         const live = { network: 'mainnet', blockContext: BLOCK };
         assert.strictEqual(select.executionHarnessMask(live, 'BTC', 999999999) & bit, 0);
         const lines = (s) => s.split('\n').length;
-        assert.strictEqual(lines(select.harnessSourceFor(bit).replace(allocationRule.HELPERS, '')), lines(HARNESS_SOURCE));
+        assert.strictEqual(lines(select.harnessSourceFor(bit).replace(strictPass(allocationRule.HELPERS), '')), lines(HARNESS_SOURCE));
     });
 
     it('charges Array(n) in every call form before the native allocates', async function () {

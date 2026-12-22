@@ -261,7 +261,7 @@ module.exports = {
             // (see CONTRACT_WRAPPER_HARDENED). Pre-gate the legacy script-level
             // `let` form compiles byte-identical to the historical source.
             const __wrapperHardened = isLintHardeningActive(opts.network, __moBlockTime);
-            const fullSource = buildContractSource(opts, meteredCode, __wrapperHardened);
+            const fullSource = buildContractSource(opts, meteredCode, __wrapperHardened, allocationMeterOn);
 
             // Per-block compilation cache. The key MUST cover every byte that varies
             // in the compiled source, not just opts.code. fullSource also bakes in

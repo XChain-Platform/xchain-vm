@@ -14,7 +14,8 @@
  * Every row of the closed syntax table has rows of its own that use that form
  * as densely as gas allows, plus the allocation sweep's syntax rows; dense rows
  * repeat a form many times in one block, which pays gas once, and keep nothing.
- * Every allowed built-in is driven by the allocation sweep's function rows.
+ * Every allowed built-in is driven by the allocation sweep's function rows, and one that
+ * takes an object also by a row for each object shape.
  ********************************************************************/
 // @ts-nocheck
 'use strict';
@@ -22,6 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 const { functionRows, syntaxRows } = require('./sweep_rows.js');
+const { shapeRows } = require('./sweep_shapes.js');
 
 // The sources a measurement depends on; the table records their hashes. Every file of
 // the metering and armed harness directories counts, so a new one cannot be missed.
@@ -180,14 +182,14 @@ const BOOT_ROW = { name: 'boot only', setup: 'return 0', step: '' };
 
 const syntaxMeasureRows = () => NODE_ROWS.concat(DENSE_ROWS, syntaxRows().map((r) => ({ ...r, node: SYN_NODE(r.name) })));
 // The price table path a function row drives: its name less the form, size and count.
-const builtinOf = (name) => name.replace(/ (direct|call|apply|bind) (small|large) x\d+( dropped)?$/, '');
+const builtinOf = (name) => name.replace(/ (direct|call|apply|bind) (small|large|dense|sparse|wide|nested|shared) x\d+( \d+)?( dropped)?$/, '');
 // The same calls with every result dropped: no slot is paid for, so all of it is garbage.
 const droppedRow = (r) => ({ ...r, name: r.name + ' dropped', garbageOnly: true,
     step: r.step.replace(/a\.push\(\[(.*)\]\)/s, '($1)').replace(/^(try\{)?a\.push\((.*?)\)(\}catch\(e\)\{a\.push\(e\)\})?$/s, '$1($2)$3').replace('catch(e){a.push(e)}', 'catch(e){}') });
 const builtinMeasureRows = () => {
     const rows = functionRows();
     const plain = rows.filter((r) => / (direct|call) (small x60|large x1)$/.test(r.name));
-    return rows.concat([...new Map(plain.map((r) => [r.name, r])).values()].map(droppedRow)).map((r) => ({ ...r, fn: builtinOf(r.name) }));
+    return rows.concat([...new Map(plain.map((r) => [r.name, r])).values()].map(droppedRow), shapeRows()).map((r) => ({ ...r, fn: builtinOf(r.name) }));
 };
 
 module.exports = { MEASURED_SOURCES, BOOT_ROW, syntaxMeasureRows, builtinMeasureRows, builtinOf };

@@ -312,6 +312,8 @@ ${denyLines()}
     // another constructor wrapper copied while its lock was only recorded is locked here.
     __defProp(__amObject, 'create', { configurable: false });
     __amApplyLocks();
+    // A replaced call would be handed the natives harness code calls through it.
+    __defProp(__amFnProto, 'call', { writable: false, configurable: false });
     if (__getOwnDesc(__amFnProto, 'bind').writable === false) __defProp(__amFnProto, 'bind', { configurable: false });
     var __amGlobalNames = __ownNames(globalThis);
     for (__ami = 0; __ami < __amGlobalNames.length; __ami++) __amLockStatics(globalThis[__amGlobalNames[__ami]]);

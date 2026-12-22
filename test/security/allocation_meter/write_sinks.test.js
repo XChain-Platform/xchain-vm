@@ -152,7 +152,8 @@ describe('allocation meter write sinks, native writers and iterator drains', fun
     });
 
     // A wrapper of this meter is a strict method, so it has the native's own two names. The
-    // legacy meters' plain-function wrappers, which it covers, also showed a prototype.
+    // legacy meters' plain-function wrappers, which it covers, also showed a prototype. One
+    // it leaves in place keeps the prototype and, being strict, loses arguments and caller.
     const PLAIN = /length\/name(?:\/arguments\/caller)?\/prototype (\w+) (\w+) object$/;
     it('keeps every Array, Object, JSON, collection and iterator function surface identical when armed', async function () {
         const r = await both(SURFACE);
@@ -162,7 +163,8 @@ describe('allocation meter write sinks, native writers and iterator drains', fun
         // The collection constructor gate, armed on regtest at genesis, wraps Map and Set.
         const own = (k) => !/^(Map|Set)( names|\.prototype\.constructor)$/.test(k);
         for (const k of Object.keys(on).filter(own)) {
-            if (on[k] !== off[k]) assert.strictEqual(on[k], off[k].replace(PLAIN, 'length/name $1 $2 undefined'), k);
+            if (on[k] === off[k] || on[k] === off[k].replace('/arguments/caller', '')) continue;
+            assert.strictEqual(on[k], off[k].replace(PLAIN, 'length/name $1 $2 undefined'), k);
         }
         assert.strictEqual(on.calls, 'TypeError,TypeError,TypeError');
     });

@@ -62,7 +62,6 @@ const FLAT_HELPERS = `    // ----- allocation meter: flattened and joined output
     // Gas is gathered and paid in batches, so a long walk pays as it goes.
     function __amDue(n) { __amGasDue += n; if (__amGasDue >= 4096) __amPay(); }
     function __amPay() { var n = __amGasDue; __amGasDue = 0; if (n > 0) __gas(n); }
-    function __amNullArray() { var a = []; __setProto(a, null); return a; }
     function __amText(v) { return typeof v === 'string' ? v : __amCall(__amConcat, '', v); }
     function __amToLength(v) {
         var n = +v;
@@ -94,7 +93,7 @@ const FLAT_HELPERS = `    // ----- allocation meter: flattened and joined output
     // pays 1 gas and each copied slot the slot price, both as the walk goes.
     function __amFlatCount(o, len, depth) {
         var srcs = __amNullArray(), ks = __amNullArray(), ls = __amNullArray(), ds = __amNullArray();
-        var top = 0, n = 0;
+        var top = 0, n = 0, high = 0;
         srcs[0] = o; ks[0] = 0; ls[0] = len; ds[0] = depth;
         while (top >= 0) {
             if (ks[top] >= ls[top]) { top--; continue; }
@@ -106,7 +105,8 @@ const FLAT_HELPERS = `    // ----- allocation meter: flattened and joined output
             // elements still to be read, so any getter sends the call down the copy path.
             if (st < 0) return -1;
             if (st > 0 && r > 0 && __isArray(__amEl)) {
-                top++; srcs[top] = __amEl; ks[top] = 0; ls[top] = __amEl.length; ds[top] = r - 1;
+                if (++top > high) { high = top; __amDue(${4 * SLOT}); }
+                srcs[top] = __amEl; ks[top] = 0; ls[top] = __amEl.length; ds[top] = r - 1;
                 continue;
             }
             n++; __amDue(${SLOT});
@@ -143,7 +143,7 @@ const FLAT_HELPERS = `    // ----- allocation meter: flattened and joined output
     function __amFlatCopy(o, len, depth) {
         var a = __amSpeciesCreate(o);
         var srcs = __amNullArray(), ks = __amNullArray(), ls = __amNullArray(), ds = __amNullArray();
-        var top = 0, t = 0;
+        var top = 0, t = 0, high = 0;
         srcs[0] = o; ks[0] = 0; ls[0] = len; ds[0] = depth;
         while (top >= 0) {
             if (ks[top] >= ls[top]) { top--; continue; }
@@ -151,7 +151,11 @@ const FLAT_HELPERS = `    // ----- allocation meter: flattened and joined output
             __amDue(1);
             if (!(k in src)) continue;
             var v = src[k];
-            if (r > 0 && __isArray(v)) { top++; srcs[top] = v; ks[top] = 0; ls[top] = v.length; ds[top] = r - 1; continue; }
+            if (r > 0 && __isArray(v)) {
+                if (++top > high) { high = top; __amDue(${4 * SLOT}); }
+                srcs[top] = v; ks[top] = 0; ls[top] = v.length; ds[top] = r - 1;
+                continue;
+            }
             __amDue(${SLOT}); __amPay();
             __defProp(a, t++, { value: v, writable: true, enumerable: true, configurable: true });
         }

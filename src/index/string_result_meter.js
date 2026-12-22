@@ -116,7 +116,7 @@ function installStringResultMeterCompiler(selector) {
     // refusal to start when an exact edit no longer matches. The proof keeps no
     // source; an execution derives and keeps the ones it uses.
     for (let mask = 0; mask < 1 << selector.RULES.length; mask++) {
-        const source = selector.deriveHarnessFor(mask);
+        const source = selector.deriveRules(mask);
         locateRules(source, stringResultRules(source));
     }
     const compileHarness = function(vm, isolate, mask) {

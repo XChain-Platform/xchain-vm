@@ -157,6 +157,9 @@ const SYNTAX = [
     ['error kept by finally', '65 + 1 per message character', 'function t(){try{null.x}finally{}}', 'try{t()}catch(e){a.push(e)}'],
     ['instance', '64 + 8 per argument', 'function C(){this.x=1}', 'a.push([' + many('new C') + '])'],
     ['class instance', '64 + 8 per argument', 'class K{constructor(){this.x=1}}class L extends K{}', 'a.push([' + many('new L') + '])'],
+    // The first instance sets how many fields every later one has room for.
+    ['instance with room for many fields', '64 + 8 per argument',
+        'function Z(z){if(z===1){' + Array.from({ length: 250 }, (_, j) => 'this.p' + j + '=1').join(';') + '}}globalThis.z=new Z(1);', 'a.push([' + many('Array.of.call(Z)', 100) + '])'],
     ['derived array', '64 + 8 per argument', 'class L extends Array{}', 'a.push([' + many('new L') + '])'],
     ['derived error', '64 + 64', 'class L extends Error{}', 'a.push([' + many('new L') + '])'],
     // A delete, or use as a prototype, moves properties to a dictionary that takes up to
