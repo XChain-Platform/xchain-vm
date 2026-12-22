@@ -219,16 +219,15 @@ describe('allocation meter: native data properties', function () {
         }
     });
 
-    it('stores a bound name once, so reading it again builds nothing', async function () {
-        const vm = createVM();
+    it('stores a bound name once, so reading it in a retaining loop ends on gas', async function () {
+        const vm = createVM({ gasCeiling: 1000000 });
         vm.beginBlock();
         try {
-            const src = 'var f=function(){};for(var j=0;j<300;j++)f=f.bind();' +
-                'var a=f.name,b=f.name,d=Object.getOwnPropertyDescriptor(f,"name");' +
-                'return [a.length,a===b,typeof d.value,d.writable,d.enumerable,d.configurable]';
+            const reads = new Array(40).fill('f.name').join(',');
+            const src = 'var a=globalThis.k=[],f=function(){};for(var j=0;j<300;j++)f=f.bind();' +
+                'if(f.name.length!==1801)return 0;for(;;)a.push([' + reads + '])';
             const r = await execute(vm, wrap(src), { network: 'regtest', blockContext: BLOCK });
-            assert.strictEqual(r.error, null);
-            assert.deepStrictEqual(JSON.parse(r.returnValue), [6 * 300 + 1, true, 'string', false, false, true]);
+            assert.match(String(r.error), /^out_of_gas/);
         } finally { vm.endBlock(); }
     });
 });

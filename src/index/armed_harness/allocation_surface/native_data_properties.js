@@ -28,7 +28,8 @@
 //   priced   every read goes through a priced hook or accessor (see the price table)
 //   lazy     made once per value on the first read; the value itself was paid for
 //   element  an index key, stored with the value and paid when it was written
-const CLASSES = ['number', 'shared', 'plain', 'priced', 'lazy', 'element'];
+//   accessor an accessor pair whose functions are rows of the price table
+const CLASSES = ['number', 'shared', 'plain', 'priced', 'lazy', 'element', 'accessor'];
 
 // Kind name, the expression that makes one, and its own keys by class.
 const KINDS = [
@@ -47,8 +48,8 @@ const KINDS = [
     ['arguments', '(function(){return arguments})(1)', { length: 'number', callee: 'shared', '[Symbol.iterator]': 'shared' }],
     ['strictArguments', '(function(){"use strict";return arguments})(1)',
         { length: 'number', callee: 'shared', '[Symbol.iterator]': 'shared' }],
-    ['thrownError', '(function(){try{null.x}catch(e){return e}})()', { stack: 'priced', message: 'shared' }],
-    ['madeError', 'new Error("m")', { stack: 'priced', message: 'shared' }],
+    ['thrownError', '(function(){try{null.x}catch(e){return e}})()', { stack: 'accessor', message: 'shared' }],
+    ['madeError', 'new Error("m")', { stack: 'accessor', message: 'shared' }],
     ['map', 'new Map()', {}],
     ['set', 'new Set()', {}],
     ['typedArray', 'new Uint8Array(2)', {}],
