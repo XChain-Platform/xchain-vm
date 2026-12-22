@@ -72,9 +72,7 @@ const ACCEPTED = {
     'templates, spreads, closures': ['var a=[1,2],f=(x)=>x*2;return `${f(a[0])}`+[...a,...a].length+Object.keys({...{p:1}}).length', '241'],
 };
 
-describe('allocation meter: closed syntax table', function () {
-    this.timeout(120000);
-
+function refusedFormCases() {
     for (const [name, body] of Object.entries(REFUSED)) {
         it('refuses ' + name + ' at deploy and in the meter, and nowhere without the gate', function () {
             const code = wrap(body);
@@ -86,7 +84,9 @@ describe('allocation meter: closed syntax table', function () {
             assert.deepStrictEqual(validateSyntax(code, { enforceAllocationSyntax: false }), validateSyntax(code));
         });
     }
+}
 
+function syntaxTableShapeCases() {
     it('names every acorn node type it does not refuse, and refuses every other', function () {
         const known = Object.keys(walk.base);
         const rows = Object.keys(ALLOCATION_SYNTAX_ROWS);
@@ -114,6 +114,13 @@ describe('allocation meter: closed syntax table', function () {
         ast = base(); ast.body[0].expression.left.object = { type: 'Super', start: 0, end: 1 };
         assert.notStrictEqual(findUnsupported(ast), null);
     });
+}
+
+describe('allocation meter: closed syntax table', function () {
+    this.timeout(120000);
+
+    refusedFormCases();
+    syntaxTableShapeCases();
 
     for (const [name, [body, expected]] of Object.entries(ACCEPTED)) {
         it('meters ' + name + ' under the gate', async function () {

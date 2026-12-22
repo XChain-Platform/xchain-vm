@@ -22,8 +22,7 @@
 const crypto = require('crypto');
 const GasTracker        = require('../../gas.js');
 const { effectiveCeiling } = require('../../gas.js');
-const { ALLOCATION_HEAP_LIMIT_MB, ALLOCATION_SYNTAX_REFUSAL_GAS } = require('../../metering/allocation_costs.js');
-const { AllocationSyntaxError } = require('../../metering/allocation_syntax.js');
+const { ALLOCATION_HEAP_LIMIT_MB } = require('../../metering/allocation_costs.js');
 const StateManager      = require('../../state.js');
 const EmissionCollector = require('../../collector.js');
 const sandbox = require('../../sandbox.js');
@@ -34,7 +33,7 @@ const { resolveAccessors, isAccessorOwnKeyActive } = require('../../readonly-acc
 const {
     BINARY_ALLOC_GATE_BLOCK_TIME, isAsyncSurfaceActive,
     isLintHardeningActive, isStateKeyNulRejectActive, isStateKeyTypeNormalizeActive,
-    isStateKeyStorableActive, isMeteringEvalOrderActive, isCallSpreadMeterActive, isRestPatternMeterActive,
+    isStateKeyStorableActive,
     pkg3CoinFromAddress, isPkg3SandboxActive, isBigIntSurfaceStripActive,
     isResourceFaultSignalActive, isNativeStackTerminalActive,
     isAllocationMeterActive, isReturnOversizeActive,
@@ -50,16 +49,7 @@ const { makeGasReference } = require('./gas_reference.js');
 const { injectExecutionGlobals } = require('./isolate_globals.js');
 const { buildContractSource, extractReturnValue } = require('./contract_io.js');
 const { hostSetupStep } = require('./host_setup/host_setup_step.js');
-
-// Stored code outside the allocation meter's syntax table ends with one fixed error
-// and one fixed charge, clamped to the ceiling like any other charge.
-function refuseAllocationSyntax(vm, gasTracker, emissionCollector, e) {
-    const message = 'error: banned syntax: ' + e.message;
-    try { gasTracker.charge(ALLOCATION_SYNTAX_REFUSAL_GAS); } catch (charge) {
-        return vm.errorResult(gasTracker, emissionCollector, message, gasTracker.ceiling);
-    }
-    return vm.errorResult(gasTracker, emissionCollector, message);
-}
+const { meterContract } = require('./metering_step/meter_contract.js');
 
 module.exports = {
     /**
@@ -257,32 +247,11 @@ module.exports = {
                 opts, __pkg3Coin, __pkg3Height, hostSignals.stackFaultGateOn,
                 __nativeStackTerminal, meterToNumberOn)));
             hostSetupStep('runHarness', () => harnessScript.runSync(context));
-            // Meter the contract code. L-3 gate: resolve spec-correct `obj[k] += rhs`
-            // evaluation order from this execution's block time (isMeteringEvalOrderActive),
-            // the same network-aware route the H-5 state-key gate uses. A missing/garbage
-            // timestamp resolves to NaN, so an un-timestamped caller stays pre-gate on
-            // mainnet (legacy __setconcat order). Below the gate the transform output is
-            // byte-identical to the historical form.
-            const __specEvalOrder = isMeteringEvalOrderActive(opts.network, __moBlockTime);
-            // Same block-time route resolves the call/new argument-spread metering gate
-            // (isCallSpreadMeterActive); below it the spread is emitted verbatim (legacy).
-            const __meterCallSpread = isCallSpreadMeterActive(opts.network, __moBlockTime) || __iterSetMeterOn;
-            // ...and the destructuring-rest metering gate (isRestPatternMeterActive).
-            // Below it a rest destructure is emitted verbatim (legacy flat __gas(1)), so
-            // a pre-gate block replays byte-identically; at/after it the rest SOURCE is
-            // routed through __arrspread/__objspreadmeter and the O(n) copy is billed.
-            const __meterRestPattern = isRestPatternMeterActive(opts.network, __moBlockTime);
-            let meteredCode;
-            try {
-                meteredCode = this.getMeteredCode(
-                    __codeStr, __specEvalOrder, __meterCallSpread, __meterRestPattern, __codeHash,
-                    __nativeStackTerminal, meterToNumberOn, allocationMeterOn);
-            } catch (e) {
-                if (__overflowIsHostFault && isHostStackOverflow(e))
-                    throw new HostFaultError('metering stack overflow: ' + e.message);
-                if (e instanceof AllocationSyntaxError) return refuseAllocationSyntax(this, gasTracker, emissionCollector, e);
-                return this.errorResult(gasTracker, emissionCollector, 'error: metering failed: ' + e.message);
-            }
+            const { meteredCode, refusal } = meterContract(this, opts, {
+                code: __codeStr, codeHash: __codeHash, moBlockTime: __moBlockTime, iterSetMeterOn: __iterSetMeterOn,
+                nativeStackTerminal: __nativeStackTerminal, meterToNumberOn, allocationMeterOn,
+                overflowIsHostFault: __overflowIsHostFault, gasTracker, emissionCollector });
+            if (refusal) return refusal;
 
             // Compile the contract wrapper with the metered code injected as a string.
             // Wrap in IIFE so __contractCode/__methodName are local, not global.
