@@ -28,8 +28,10 @@ const CLASS_GAS = 128;
 // of the schedule: a run that spends the whole gas ceiling stays under half of it, so
 // no execution ends on memory, and it replaces whatever limit a caller configures.
 const ALLOCATION_HEAP_LIMIT_MB = 112;
+// The fixed charge, on top of the source lint, for stored code the closed syntax table refuses.
+const ALLOCATION_SYNTAX_REFUSAL_GAS = 1000;
 
 module.exports = {
     ALLOCATION_BASE_GAS, ALLOCATION_SLOT_GAS, CLOSURE_GAS, REGEXP_CHAR_GAS, CLASS_GAS, PROPERTY_GAS,
-    ALLOCATION_HEAP_LIMIT_MB,
+    ALLOCATION_HEAP_LIMIT_MB, ALLOCATION_SYNTAX_REFUSAL_GAS,
 };

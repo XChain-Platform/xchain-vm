@@ -22,7 +22,8 @@
 const crypto = require('crypto');
 const GasTracker        = require('../../gas.js');
 const { effectiveCeiling } = require('../../gas.js');
-const { ALLOCATION_HEAP_LIMIT_MB } = require('../../metering/allocation_costs.js');
+const { ALLOCATION_HEAP_LIMIT_MB, ALLOCATION_SYNTAX_REFUSAL_GAS } = require('../../metering/allocation_costs.js');
+const { AllocationSyntaxError } = require('../../metering/allocation_syntax.js');
 const StateManager      = require('../../state.js');
 const EmissionCollector = require('../../collector.js');
 const sandbox = require('../../sandbox.js');
@@ -49,6 +50,17 @@ const { makeGasReference } = require('./gas_reference.js');
 const { injectExecutionGlobals } = require('./isolate_globals.js');
 const { buildContractSource, extractReturnValue } = require('./contract_io.js');
 const { hostSetupStep } = require('./host_setup/host_setup_step.js');
+
+// Stored code outside the allocation meter's syntax table ends with one fixed error
+// and one fixed charge, clamped to the ceiling like any other charge.
+function refuseAllocationSyntax(vm, gasTracker, emissionCollector, e) {
+    const message = 'error: banned syntax: ' + e.message;
+    try { gasTracker.charge(ALLOCATION_SYNTAX_REFUSAL_GAS); } catch (charge) {
+        return vm.errorResult(gasTracker, emissionCollector, message, gasTracker.ceiling);
+    }
+    return vm.errorResult(gasTracker, emissionCollector, message);
+}
+
 module.exports = {
     /**
      * Execute a smart contract method.
@@ -268,6 +280,7 @@ module.exports = {
             } catch (e) {
                 if (__overflowIsHostFault && isHostStackOverflow(e))
                     throw new HostFaultError('metering stack overflow: ' + e.message);
+                if (e instanceof AllocationSyntaxError) return refuseAllocationSyntax(this, gasTracker, emissionCollector, e);
                 return this.errorResult(gasTracker, emissionCollector, 'error: metering failed: ' + e.message);
             }
 

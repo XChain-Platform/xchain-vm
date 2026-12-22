@@ -85,7 +85,7 @@ async function walkSurface(network, at) {
     try {
         const run = (seeds) => execute(vm, walkerSource(seeds), opts);
         let r = await run(SEEDS.concat(GENERATOR_SEEDS));
-        if (r.error && r.error.includes('banned generator')) r = await run(SEEDS);
+        if (r.error && /banned generator|unsupported syntax/.test(r.error)) r = await run(SEEDS);
         if (r.error) throw new Error('surface walk failed: ' + r.error);
         const rows = typeof r.returnValue === 'string' ? JSON.parse(r.returnValue) : r.returnValue;
         return {

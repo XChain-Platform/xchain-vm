@@ -27,6 +27,7 @@ const { generate } = require('astring');
 const { CONTRACT_ECMA_VERSION, RESERVED_IDENTIFIERS, findReservedIdentifier, hasGasIdentifier } = require('./metering/reserved_identifiers.js');
 const { insertGasAfterDirectives, directivePrologueLength, armedDepthPair } = require('./metering/ast_builders.js');
 const { transformAllocators } = require('./metering/allocator_transform.js');
+const { assertAllocationSyntax } = require('./metering/allocation_syntax.js');
 const {
     injectBlockGas, injectBinaryDepthGas, injectCallGas, injectDepthGuards
 } = require('./metering/visitor_instrumentation.js');
@@ -94,6 +95,9 @@ function buildMeteredAst(source, opts) {
         sourceType: 'script',
         locations: true
     });
+    // Under the allocation meter only the forms its closed table names are metered;
+    // anything else is refused here, before any rewrite sees it.
+    if (opts.meterAllocations) assertAllocationSyntax(ast);
 
     // Phase 0: rewrite syntax-level allocators (string +/+=, template literals,
     // array/object spread, and gated call/new argument spread) into metered helper

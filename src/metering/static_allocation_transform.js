@@ -74,6 +74,9 @@ function allocationUnits(node) {
             node.right.type === 'ArrowFunctionExpression')) units += CLOSURE_GAS;
         return units;
     }
+    // o.x++ adds o.x when it is missing, like a store.
+    if (node.type === 'UpdateExpression' && node.argument.type === 'MemberExpression')
+        return ALLOCATION_BASE_GAS + ALLOCATION_SLOT_GAS;
     if (node.type === 'CallExpression') {
         const spread = node.arguments.some(function(a) { return a && a.type === 'SpreadElement'; });
         return allocatingCallUnits(node) +

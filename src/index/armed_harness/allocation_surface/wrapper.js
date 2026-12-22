@@ -74,6 +74,18 @@ function holderExpression(holder) {
 }
 
 // One line per priced function: the wrapper call and, for a second name, the reuse.
+// Every function a contract may call: the table less its refused rows. Each refused row
+// is replaced by one thrower before the locks are taken; the surface walk test fails on
+// any reachable function the table does not name.
+const ALLOWED = [...PRICE_TABLE].filter(([, e]) => !e.deny).map(([p]) => p).sort();
+
+function denyLines() {
+    return [...PRICE_TABLE].filter(([, e]) => e.deny).map(([p]) => {
+        const at = splitPath(p);
+        return '    __amDeny(' + holderExpression(at.holder) + ', ' + at.key + ');';
+    }).join('\n');
+}
+
 function installLines() {
     const lines = [];
     for (const [path, entry] of PRICE_TABLE) {
@@ -191,6 +203,11 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
             if (self !== null && self !== undefined && __amCall(__amLookupGetter, self, __amTagSym) !== undefined) __gas(r.length);
             return r;
         },
+        boundName: function(r) {
+            var d = __getOwnDesc(r, 'name');
+            if (d) { d.value = d.value; __defProp(r, 'name', d); }
+            return r;
+        },
         errorText: function(r, self) {
             if (__amCall(__amLookupGetter, self, 'name') !== undefined ||
                 __amCall(__amLookupGetter, self, 'message') !== undefined) __gas(r.length);
@@ -278,6 +295,19 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
         throw new __amTypeError('Array.fromAsync is not available');
     } }.priced, __amArrayNative.fromAsync), writable: true, configurable: true, enumerable: false });
 ${installLines()}
+    // Refused rows are replaced before the locks, which would make them permanent. Each
+    // row gets its own thrower with the name and length of the function it replaces.
+    function __amDeny(holder, key) {
+        var d = __amIsObj(holder) ? __getOwnDesc(holder, key) : undefined;
+        if (!d || typeof d.value !== 'function') return;
+        if (!(d.configurable || d.writable)) throw new __amTypeError('allocation meter: built-in not removable: ' + __String(key));
+        d.value = __amShape({ denied() {
+            'use strict';
+            throw new __amTypeError('this built-in function is not available');
+        } }.denied, d.value);
+        __defProp(holder, key, d);
+    }
+${denyLines()}
     // Locks are applied before Object, String and Symbol copy their statics. A static
     // another constructor wrapper copied while its lock was only recorded is locked here.
     __defProp(__amObject, 'create', { configurable: false });
@@ -302,4 +332,4 @@ ${installLines()}
     // ----- end allocation meter price table -----
 `;
 
-module.exports = { WRAPPER_HELPERS };
+module.exports = { WRAPPER_HELPERS, ALLOWED_BUILTINS: ALLOWED };

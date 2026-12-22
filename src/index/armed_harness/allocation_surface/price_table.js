@@ -70,7 +70,9 @@ const GLOBALS = [
 
 const FUNCTIONS = [
     ...none(['get ' + F + '.arguments', ...on(F, 'apply call [Symbol.hasInstance]'), 'arguments.callee']),
-    ...linear(8, 'bound', 40, [F + '.bind']),
+    // The bound function keeps its name as a plain string, made once here and paid by
+    // the unit, so reading .name never builds it again.
+    ...linear(8, 'bound', 40, [F + '.bind'], { post: 'boundName' }),
     ...fixed(24, [F + '.toString'], { source: true }),
     ...fixed(8, ['arguments[Symbol.iterator]']),
     ...none(['get error.stack', 'set error.stack']),
@@ -135,7 +137,7 @@ const TYPED_ARRAYS = [
 ];
 
 const OBJECTS = [
-    ...none([...on(O, 'hasOwn is getPrototypeOf isExtensible isFrozen isSealed'),
+    ...none([...on(O, 'hasOwn is getPrototypeOf isExtensible'),
         ...on(P, 'hasOwnProperty __lookupGetter__ __lookupSetter__ isPrototypeOf propertyIsEnumerable'), 'get ' + P + '.__proto__']),
     ...paidBy('allocation', 1, [O + '.assign']),
     ...fixed(16, on(O, 'getOwnPropertyDescriptor'), { post: 'argumentsOf' }),
@@ -186,7 +188,11 @@ const HOST = paidBy('host', 1, [
     ...on(X + '.math', 'add subtract multiply divide mod compare gt gte lt lte eq min max abs isZero sqrt pow log log2 log10'),
 ]);
 
-const PRICES = [...GLOBALS, ...FUNCTIONS, ...ITERATORS, ...STRINGS, ...PRIMITIVES, ...TYPED_ARRAYS, ...OBJECTS, ...COLLECTIONS, ...HOST];
+// Refused under the gate: no contract in the corpus calls them, and the frozen and sealed
+// tests walk every character of a String object for no gas.
+const DENIED = [O + '.isFrozen', O + '.isSealed'].map((p) => [p, { class: 'refused', deny: true }]);
+
+const PRICES = [...DENIED, ...GLOBALS, ...FUNCTIONS, ...ITERATORS, ...STRINGS, ...PRIMITIVES, ...TYPED_ARRAYS, ...OBJECTS, ...COLLECTIONS, ...HOST];
 const PRICE_TABLE = new Map(PRICES);
 if (PRICE_TABLE.size !== PRICES.length) throw new Error('xchain-vm: an allocation price is listed twice');
 

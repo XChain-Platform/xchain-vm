@@ -24,6 +24,9 @@
 
 const ivm = require('isolated-vm');
 const { HostFaultError } = require('./errors.js');
+const acorn = require('acorn');
+const { findUnsupported, ALLOCATION_SYNTAX_REFUSAL } = require('./metering/allocation_syntax.js');
+const { CONTRACT_ECMA_VERSION } = require('./metering/reserved_identifiers.js');
 const { depthScanStop, tokenizerStopFinding } = require('./protocol/tokenizer_complete.js');
 const { lintSource, nestingDepthFinding, syntaxDepthFinding, regexGroupDepthFinding, isHostStackOverflow, findFloatWarnings, findBannedMathCalls, findBannedLiterals, findBannedAsync, findBannedGenerator, findBannedWasm, findBannedRest, CONSENSUS_RULES } = require('./lint-core.js');
 
@@ -168,7 +171,18 @@ function validateSyntax(code, opts) {
     if (blocking) return blocking;
 
     rethrowStoppedEarly(initial.syntaxError);
+    // Opt-in only: a caller that names no rule set keeps the verdict it always had.
+    if (opts && opts.enforceAllocationSyntax === true && allocationSyntaxRefused(code))
+        return { valid: false, error: ALLOCATION_SYNTAX_REFUSAL };
     return { valid: true };
+}
+
+// The allocation meter's closed syntax table, on the source as the meter parses it.
+function allocationSyntaxRefused(code) {
+    let ast;
+    try { ast = acorn.parse(code, { ecmaVersion: CONTRACT_ECMA_VERSION, sourceType: 'script' }); }
+    catch (e) { return false; }
+    return findUnsupported(ast) !== null;
 }
 
 // A compile overflow past an early tokenizer stop may only become an acorn refusal,
