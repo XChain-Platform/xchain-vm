@@ -30,6 +30,20 @@ function propertyClosureCount(node) {
     return 0;
 }
 
+// An index key in a literal sizes the elements store up to the largest index, while a
+// gap the engine would not fill turns the store into a dictionary of the keys.
+function literalIndexSlots(node) {
+    let max = -1, count = 0;
+    for (const p of node.properties) {
+        if (!p || p.type !== 'Property' || p.computed) continue;
+        const key = p.key.type === 'Literal' ? String(p.key.value) : p.key.name;
+        if (String(Number(key) >>> 0) !== key || Number(key) >= 4294967295) continue;
+        count++;
+        if (Number(key) > max) max = Number(key);
+    }
+    return count === 0 ? 0 : Math.min(max + 1, 1025 * count);
+}
+
 function memberName(node) {
     if (!node || node.type !== 'MemberExpression') return null;
     if (!node.computed && node.property.type === 'Identifier') return node.property.name;
@@ -55,7 +69,8 @@ function allocationUnits(node) {
     if (!node) return 0;
     if (node.type === 'ArrayExpression') return ALLOCATION_BASE_GAS + ALLOCATION_SLOT_GAS * node.elements.length;
     if (node.type === 'ObjectExpression') return ALLOCATION_BASE_GAS +
-        PROPERTY_GAS * node.properties.length + CLOSURE_GAS * propertyClosureCount(node);
+        PROPERTY_GAS * node.properties.length + CLOSURE_GAS * propertyClosureCount(node) +
+        ALLOCATION_SLOT_GAS * literalIndexSlots(node);
     if (node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression')
         return node.meteringSynthetic ? 0 : CLOSURE_GAS;
     if (node.type === 'NewExpression') return ALLOCATION_BASE_GAS + ALLOCATION_SLOT_GAS * node.arguments.length;

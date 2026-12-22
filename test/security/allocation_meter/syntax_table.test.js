@@ -232,3 +232,34 @@ describe('allocation meter: native data properties', function () {
         } finally { vm.endBlock(); }
     });
 });
+
+describe('allocation meter: closures and slots the rewrites make', function () {
+    const gasOf = (code, opts) => {
+        const out = meterCode(wrap(code), opts);
+        return ((typeof out === 'string' ? out : out.code).match(/__gas\((\d+)\)/g) || [])
+            .reduce((n, g) => n + Number(/\d+/.exec(g)[0]), 0);
+    };
+
+    it('charges every thunk the ToNumber rewrite makes, on every evaluation, only under the gate', function () {
+        // The code lines only: the preserved source text the ToString rule records is skipped.
+        const text = (code, opts) => { const out = meterCode(wrap(code), opts);
+            return (typeof out === 'string' ? out : out.code).split('\n').filter((l) => !l.includes('__objspreadmeter([[')).join('\n'); };
+        // The charge right before each helper call: 64 a thunk, plus 72 for a store to a member.
+        const rows = [['z=x-y', [64]], ['z=x-y-y', [64, 64]], ['z*=y', [192]], ['z++', [128]], ['o.a-=1', [136]], ['o.b++', [72]]];
+        for (const [form, charges] of rows) {
+            const code = 'var x=1.5,y=2.5,z=0,o={};' + form;
+            const armed = [...text(code, ARMED).matchAll(/__gas\((\d+)\), __setconcatL\(/g)].map((m) => Number(m[1]));
+            assert.deepStrictEqual(armed, charges, form);
+            assert.doesNotMatch(text(code, UNARMED), /__gas\(\d+\), __setconcatL\(/, form);
+        }
+    });
+
+    it('charges an index key in a literal for the elements up to it', function () {
+        const plain = gasOf('return {0:1,a:1}', ARMED);
+        assert.strictEqual(gasOf('return {0:1,300:1}', ARMED) - plain, 8 * 300);
+        assert.strictEqual(gasOf('return {0:1,"300":1}', ARMED) - plain, 8 * 300);
+        assert.strictEqual(gasOf('return {0:1,1e9:1}', ARMED) - plain, 8 * (1025 * 2 - 1));
+        assert.strictEqual(gasOf('return {0:1,300:1}', UNARMED), gasOf('return {0:1,a:1}', UNARMED));
+    });
+});
+

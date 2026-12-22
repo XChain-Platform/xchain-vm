@@ -263,6 +263,10 @@ function convert(node, opts) {
     if (original.type === 'AssignmentExpression' && original.operator === '+=' &&
         original.left.type === 'MemberExpression' && opts.specEvalOrder)
         units += CLOSURE_GAS;
+    // Each thunk the ToNumber rewrite passes its helper is a closure made on every
+    // evaluation, priced like the += thunk above.
+    if (converted && converted.type === 'CallExpression' && converted.callee.name === '__setconcatL')
+        units += CLOSURE_GAS * converted.arguments.filter(function(a) { return a && a.meteringSynthetic; }).length;
     return units > 0 ? chargeExpression(result, units) : result;
 }
 
