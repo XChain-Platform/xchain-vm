@@ -110,9 +110,10 @@ const REAL = [
         wrap(FAT + ' for (var i = 0; i < 3; i++) { try { try { new Array(-1); } catch (e) { throw e; } } catch (e2) {} } ' +
             'try { r(0); } catch (e) { return 1; }')],
     ['unbounded recursion caught by the contract', wrap('function f(n){ return f(n + 1); } try { f(0); } catch (e) { return 1; }')],
-    // Deep enough to overflow join, shallow enough that regtest's priced nesting stays under the ceiling.
+    // Deep enough to overflow join, shallow enough that regtest's priced nesting stays under the ceiling;
+    // ten levels a step keep the priced counter to a thousand updates.
     ['a deeply nested array join caught by the contract',
-        wrap('var a = []; for (var i = 0; i < 10000; i++) a = [a]; try { return a.join(",").length; } catch (e) { return 1; }')],
+        wrap('var a = []; for (var i = 0; i < 1000; i++) a = [[[[[[[[[[a]]]]]]]]]]; try { return a.join(",").length; } catch (e) { return 1; }')],
 ];
 
 async function run(code, mode) {

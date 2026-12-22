@@ -25,7 +25,7 @@ const CODE = 'module.exports = function(){ return 1; };';
 
 // Every enforce* option validateSyntax reads; an omitted one reads as ON.
 const EXPECTED = [
-    'enforceBannedAsync', 'enforceBannedGenerator', 'enforceBannedRest',
+    'enforceAllocationSyntax', 'enforceBannedAsync', 'enforceBannedGenerator', 'enforceBannedRest',
     'enforceBannedWasm', 'enforceBannedWith', 'enforceLintDestructure',
     'enforceLintGlobalAlias', 'enforceLintHardening', 'enforceLintNestingDepth',
     'enforceLintOptionalChain', 'enforceLintRegexGroupDepth', 'enforceLintSyntaxDepth',
@@ -34,7 +34,8 @@ const EXPECTED = [
 
 // Keys the execute path leaves out on purpose, each with its reason.
 const DELIBERATE_EXEC_OMISSIONS = {
-    enforceLintNestingDepth: 'execute-time lint has always enforced the delimiter rule, so omitted-reads-as-ON is intended'
+    enforceLintNestingDepth: 'execute-time lint has always enforced the delimiter rule, so omitted-reads-as-ON is intended',
+    enforceAllocationSyntax: 'opt-in at deploy (only true enforces), and stored code is refused at run time by the allocation meter itself'
 };
 
 // Map each getLintVerdict flag position (after code) to the options it drives; position 7 is codeHash.

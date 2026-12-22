@@ -45,8 +45,7 @@ const PROBE = `module.exports = {
     meta: { name: 'Network probe', description: 'Spreads a long array through apply and unions two Sets' },
     initialize: function () {},
     run: function (xchain) {
-        var a = [];
-        for (var i = 0; i < 5000; i++) a.push(i);
+        var a = [...Array(5000).keys()];
         var u = new Set(a).union(new Set([1, 2, 3]));
         return String(Math.max.apply(null, a)) + ':' + u.size;
     }

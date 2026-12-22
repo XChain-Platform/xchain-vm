@@ -82,7 +82,8 @@ const SPOOFS = [
 const REAL_RECURSION = wrap('function f(n){ return f(n+1); } return f(0);');
 const REAL_RECURSION_CAUGHT = wrap('function f(n){ return f(n+1); } try { f(0); } catch (e) {} throw new Error(\'x\');');
 // Deep enough to overflow join, shallow enough that regtest's priced nesting stays under the ceiling.
-const REAL_NATIVE_DEPTH = wrap('var a=[]; for (var i=0;i<10000;i++) a=[a]; return a.join(\',\').length;');
+// Ten levels a step keep the priced counter to a thousand updates under regtest's ceiling.
+const REAL_NATIVE_DEPTH = wrap('var a=[]; for (var i=0;i<1000;i++) a=[[[[[[[[[[a]]]]]]]]]]; return a.join(\',\').length;');
 const REAL_OOM = wrap('var a = [...new Array(100000000)]; return a.length;');
 
 // Run one contract in a fresh VM and record the host signals the classifier saw.

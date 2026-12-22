@@ -150,8 +150,9 @@ describe('consensus wall-clock budget: the value and the resolver', function () 
         // red here rather than silently reintroducing a per-node fork surface.
         this.timeout(30000);
         // A subtraction, which no allocation charge prices, keeps the loop on the wall clock.
-        const CODE = 'module.exports = function(xchain) { var s = 0;' +
-                     ' for (var i = 0; i < 200000; i++) s -= i; return s; };';
+        // Slow enough for a 1 ms knob, with no numeric rewrite so the armed run stays under the ceiling.
+        const CODE = 'module.exports = function(xchain) { var s = "";' +
+                     ' for (var k of Array(20000).keys()) s = k; return s; };';
         const run = async (ctx) => {
             const vm = makeVM(1);
             vm.beginBlock();

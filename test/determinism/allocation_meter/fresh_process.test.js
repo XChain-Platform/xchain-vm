@@ -48,6 +48,9 @@ const sinkShapes = ['lengthKey', 'lengthCompound', 'lengthValueOf', 'lengthPatte
     'restIterator', 'argumentsSpread', 'filterBoolean', 'fillArrayLike', 'reverseArrayLike',
     'spreadGap', 'objectRestGap', 'fromEntriesGap', 'groupByGap'];
 
+const REFUSED_SINK_SHAPES = ['lengthPattern', 'lengthForIn', 'indexPattern', 'indexForOf'];
+const { ALLOCATION_SYNTAX_REFUSAL_GAS } = require('../../../src/metering/allocation_costs.js');
+
 // Builtins whose result is sized by what their inputs reference. Without the
 // activation the join, stringify and replace shapes build one oversized string per
 // call that may or may not be collected before the heap is read, so their control
@@ -165,6 +168,13 @@ describe('allocation meter fresh-process determinism', function () {
     it('reaches the gas ceiling under half the heap for every write sink, native writer and iterator drain', async function () {
         const rows = await mapLimit(sinkShapes, 3, probe);
         for (const row of rows) {
+            // A member target in a pattern or a for head is refused before it runs, for the
+            // source lint and the one fixed refusal charge.
+            if (REFUSED_SINK_SHAPES.includes(row.name)) {
+                assert.strictEqual(row.status, 'error', JSON.stringify(row));
+                assert.ok(row.gasUsed > ALLOCATION_SYNTAX_REFUSAL_GAS && row.gasUsed < 2 * ALLOCATION_SYNTAX_REFUSAL_GAS, JSON.stringify(row));
+                continue;
+            }
             assertHeadroom(row);
             assert.ok(row.totalHeapBytes < row.heapLimitBytes * 0.75, JSON.stringify(row));
         }
