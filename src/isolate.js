@@ -28,11 +28,12 @@ class IsolateManager {
 
     /**
      * Create a new V8 isolate and context.
+     * @param {number} [memoryLimit] - heap limit in MB, the configured maxMemory by default
      * @returns {{ isolate: ivm.Isolate, context: ivm.Context }}
      */
-    createIsolate() {
+    createIsolate(memoryLimit = this.limits.maxMemory) {
         const isolate = new ivm.Isolate({
-            memoryLimit: this.limits.maxMemory  // MB
+            memoryLimit  // MB
         });
         const context = isolate.createContextSync();
         return { isolate, context };

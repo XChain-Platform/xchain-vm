@@ -64,6 +64,8 @@ const { generateWithFunctionSpans, functionSourceSetup } = require('./metering/f
  *   spread holds its pushed count for the call; when false/omitted the output is
  *   byte-identical to the legacy transform. index.js resolves this from the block
  *   height so pre-activation blocks replay identically.
+ * @param {boolean} [opts.meterAllocations] - consensus gate. When true, static
+ *   charges cover literal, instance, regexp and closure allocation sites.
  * @returns {string} Transformed source with __gas(1) calls injected
  */
 function meterCode(source, opts) {
@@ -72,8 +74,9 @@ function meterCode(source, opts) {
     const meterRestPattern = !!(opts && opts.meterRestPattern);
     const meterToNumber = !!(opts && opts.meterToNumber);
     const nativeStackTerminal = !!(opts && opts.nativeStackTerminal);
+    const meterAllocations = !!(opts && opts.meterAllocations);
     const flags = { specEvalOrder, meterCallSpread, meterRestPattern,
-        meterToNumber, nativeStackTerminal };
+        meterToNumber, nativeStackTerminal, meterAllocations };
     const ast = buildMeteredAst(source, flags);
     if (!meterToNumber) return generate(ast);
 
@@ -98,9 +101,11 @@ function buildMeteredAst(source, opts) {
     // exempted from Phase 3 below.
     // Fresh local names for the armed try rewrite, chosen before any helper is
     // injected so they are tested against the contract's own identifiers only.
-    const armedNames = opts.nativeStackTerminal ? chooseNames(ast) : null;
+    // The allocation meter prices a caught error through the same rewrite.
+    const names = opts.nativeStackTerminal || opts.meterAllocations ? chooseNames(ast) : null;
+    const armedNames = opts.nativeStackTerminal ? names : null;
     transformAllocators(ast, opts.specEvalOrder, opts.meterCallSpread, opts.meterRestPattern,
-        opts.meterToNumber, opts.nativeStackTerminal);
+        opts.meterToNumber, opts.nativeStackTerminal, opts.meterAllocations);
 
     // Track nodes we've already processed to avoid double-injection
     const processed = new WeakSet();
@@ -112,7 +117,7 @@ function buildMeteredAst(source, opts) {
     // Inject after any directive prologue, exactly as function bodies are handled.
     insertGasAfterDirectives(ast.body);
 
-    injectBlockGas(ast, processed, armedNames);
+    injectBlockGas(ast, processed, names);
     injectBinaryDepthGas(ast, processed);
     injectCallGas(ast, processed);
     injectDepthGuards(ast, armedNames);

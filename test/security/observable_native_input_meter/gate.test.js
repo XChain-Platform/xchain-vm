@@ -21,10 +21,14 @@ const {
 } = require('../../../src/index/height_gates/observable_native_input_meter.js');
 const { HARNESS_SOURCE } = require('../../../src/index/runtime/harness_source.js');
 const select = require('../../../src/index/armed_harness/select.js');
+const { isAllocationMeterActive } = require('../../../src/index/height_gates/allocation_meter.js');
 
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
 const TESTNET_ARMED = 1796644800;
 const wrap = (body) => `module.exports = function() { ${body} };`;
+// The allocation meter stays armed in both arms of pair(): it converts a split
+// receiver once itself and charges result slots, so some legacy outcomes move.
+const ALLOCATION_ON = isAllocationMeterActive('regtest', 'BTC', LATE.height);
 
 async function run(body) {
     const vm = createVM({ gasCeiling: 1000000, maxCpuTimeMs: 30000 });
@@ -81,7 +85,7 @@ describe('observable native-input meter activation', function () {
         assert.strictEqual(armed.success, true, armed.error);
         assert.strictEqual(legacy.success, true, legacy.error);
         assert.deepStrictEqual(JSON.parse(armed.returnValue), [1, 'abc']);
-        assert.deepStrictEqual(JSON.parse(legacy.returnValue), [2, '']);
+        assert.deepStrictEqual(JSON.parse(legacy.returnValue), ALLOCATION_ON ? [1, 'abc'] : [2, '']);
     });
 
     it('ToNumber for repeat count runs once and supplies the native value', async function () {
@@ -150,7 +154,7 @@ function registerChargeOrderCases() {
     // getter is inherited so the depth guard, which reads own values, skips it.
     const burn = (k) => 'var o={length:2000000};' +
         `Object.setPrototypeOf(o,{get 0(){for(var i=0;i<${k};i++){}return 1;}});`;
-    const holey = (k) => 'var a=[];a.length=2000000;' +
+    const holey = (k) => 'var a=[];a[1999999]=0;' +
         `Object.setPrototypeOf(a,{__proto__:Array.prototype,get 0(){for(var i=0;i<${k};i++){}return 1;}});`;
     for (const [name, setup, call, legacyCharges] of [
         ['sparse forEach on a data length', burn, 'Array.prototype.forEach.call(o,function(){})', true],
@@ -169,6 +173,11 @@ function registerChargeOrderCases() {
             if (legacyCharges) {
                 assert.strictEqual(loud.legacy.success, false, name);
                 assert.notStrictEqual(loud.legacy.error, quiet.legacy.error);
+            } else if (ALLOCATION_ON) {
+                // Armed alone, the allocation meter pays for each element join converts
+                // or flat visits, so the two million elements run out of gas there too.
+                assert.strictEqual(loud.legacy.success, false, name);
+                assert.match(loud.legacy.error, /^out_of_gas:/, loud.legacy.error);
             } else {
                 assert.strictEqual(loud.legacy.success, true, loud.legacy.error);
             }
@@ -186,7 +195,8 @@ function registerChargeOrderCases() {
             const { armed, legacy } = await pair(`${call};return 1;`);
             assert.strictEqual(armed.success, false, call);
             assert.match(armed.error, /^out_of_gas:/, armed.error);
-            assert.strictEqual(legacy.success, true, legacy.error);
+            if (ALLOCATION_ON) assert.match(String(legacy.error), /^out_of_gas:/, call);
+            else assert.strictEqual(legacy.success, true, legacy.error);
         }
     });
 
@@ -263,7 +273,9 @@ function registerChargeOrderCases() {
             const { armed, legacy } = await pair(`${SHADOW}${call};return 1;`);
             assert.strictEqual(armed.success, false, name);
             assert.match(armed.error, /^out_of_gas:/, armed.error);
-            assert.strictEqual(legacy.success, legacyCompletes, legacy.error);
+            // Armed alone, the allocation meter pays for each element join converts or
+            // flat visits, so the shadow length runs out of gas there too.
+            assert.strictEqual(legacy.success, legacyCompletes && !ALLOCATION_ON, legacy.error);
         });
     }
 
@@ -291,17 +303,17 @@ function registerChargeOrderCases() {
 
     // The native looks up Symbol.iterator before it reads the source length, so a
     // getter there can grow the source after the wrapper charged it.
-    for (const [name, body] of [
-        ['Array.from', 'var o={length:1,get [Symbol.iterator](){o.length=3000000;return undefined;}};return Array.from(o).length;'],
-        ['Uint8Array', 'var o={length:1,get [Symbol.iterator](){o.length=3000000;return undefined;}};return new Uint8Array(o).length;'],
+    for (const [name, body, allocates] of [
+        ['Array.from', 'var o={length:1,get [Symbol.iterator](){o.length=3000000;return undefined;}};return Array.from(o).length;', true],
+        ['Uint8Array', 'var o={length:1,get [Symbol.iterator](){o.length=3000000;return undefined;}};return new Uint8Array(o).length;', false],
         ['Set', 'var a=[1];Object.setPrototypeOf(a,{__proto__:Array.prototype,get [Symbol.iterator](){a.length=300000;' +
-            'return Array.prototype.values;}});return new Set(a).size;'],
+            'return Array.prototype.values;}});return new Set(a).size;', true],
     ]) {
         it(`${name} refuses a source resized by its iterator getter`, async function () {
             const { armed, legacy } = await pair(body);
             assert.strictEqual(armed.success, false, name);
             assert.match(armed.error, /^out_of_gas:/, armed.error);
-            assert.strictEqual(legacy.success, true, legacy.error);
+            assert.strictEqual(legacy.success, !(ALLOCATION_ON && allocates), legacy.error);
         });
     }
 
@@ -309,16 +321,16 @@ function registerChargeOrderCases() {
     // getter) can produce more than the precharge; the excess is charged.
     const BIG = 'var big=new Array(300000);var o={length:0,[Symbol.iterator]:function(){return big.values();}};var k=0;';
     for (const [name, body, legacyCompletes] of [
-        ['Array.from iterator', `${BIG}for(var i=0;i<4;i++)k+=Array.from(o).length;return k;`, true],
-        ['Uint8Array iterator', `${BIG}for(var i=0;i<4;i++)k+=new Uint8Array(o).length;return k;`, true],
+        ['Array.from iterator', `${BIG}for(var i=0;i<4;i++)k+=Array.from(o).length;return k;`, !ALLOCATION_ON],
+        ['Uint8Array iterator', `${BIG}for(var i=0;i<4;i++)k+=new Uint8Array(o).length;return k;`, !ALLOCATION_ON],
         ['Array.from Set prototype', 'var big=new Array(300000),s=new Set([1]),k=0;' +
             'Object.setPrototypeOf(s,{[Symbol.iterator]:function(){return big.values();}});' +
             'for(var i=0;i<4;i++)k+=Array.from(s).length;return k;', false],
         ['concat spreadable getter', 'var b={length:1,0:1,get [Symbol.isConcatSpreadable](){b.length=3000000;return true;}};' +
-            'return [].concat(b).length;', true],
+            'return [].concat(b).length;', !ALLOCATION_ON],
         ['concat element getter', 'var c={length:1,0:1};c[Symbol.isConcatSpreadable]=true;' +
             'var b={length:1,get 0(){c.length=3000000;return 1;}};b[Symbol.isConcatSpreadable]=true;' +
-            'return [].concat(b,c).length;', true],
+            'return [].concat(b,c).length;', !ALLOCATION_ON],
     ]) {
         it(`${name} charges the result beyond its precharge`, async function () {
             const { armed, legacy } = await pair(body);

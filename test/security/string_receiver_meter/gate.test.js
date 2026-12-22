@@ -113,7 +113,11 @@ describe('string receiver meter: activation', function () {
         assert.strictEqual(mainnet.returnValue, testnet.returnValue);
         assert.ok(mainnet.gasUsed >= testnet.gasUsed + K,
             `${mainnet.gasUsed} vs ${testnet.gasUsed}`);
-        assert.strictEqual(armed.gasUsed, mainnet.gasUsed);
+        // Regtest also arms the allocation meter, which prices building the receiver;
+        // the call is compared as its cost over the same body without it.
+        const base = `${RECEIVER}return '';`;
+        assert.strictEqual(armed.gasUsed - (await run(base, 'regtest')).gasUsed,
+            mainnet.gasUsed - (await run(base, 'mainnet')).gasUsed);
     });
 
     it('testnet charges the coerced receiver from its v0.25.0 instant', async function () {

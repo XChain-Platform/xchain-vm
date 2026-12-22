@@ -278,54 +278,6 @@
       "IsolateManager getCachedData should produce reusable cached data if supported",
       "IsolateManager getCachedData should return cached data if supported"
     ],
-    "0c1a86d6518a1067": [
-      "lint parity (validateSyntax \u21c6 lintSource) + drift Move 2 rules NEVER change the deploy verdict (parity invariant) Move-2 warnings do not block deployment",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift Move 2 rules NEVER change the deploy verdict (parity invariant) crossCallable-not-array is a lint error but NOT deploy-blocking",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift Move 2 rules NEVER change the deploy verdict (parity invariant) every CONSENSUS_RULES member is an error-severity finding",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-async: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-generator: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-literal-bigint: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-literal-regex: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-math: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-rest: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-wasm: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-with: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message nesting-depth: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message reserved-alloc: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message reserved-gas: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message syntax-depth: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message unsupported-syntax: validateSyntax and lintSource agree",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) src/lint-core/ is present and non-empty, so its drift checks cannot pass vacuously",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) src/metering/ is present and non-empty, so its drift checks cannot pass vacuously",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core.js matches src/lint-core.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/ file set matches src/lint-core/",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/banned_globals.js matches src/lint-core/banned_globals.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/banned_syntax.js matches src/lint-core/banned_syntax.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/banned_with.js matches src/lint-core/banned_with.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/constants.js matches src/lint-core/constants.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/contract_analysis.js matches src/lint-core/contract_analysis.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/nesting_depth.js matches src/lint-core/nesting_depth.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/regex_group_depth.js matches src/lint-core/regex_group_depth.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/result_composition.js matches src/lint-core/result_composition.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/scope_analysis.js matches src/lint-core/scope_analysis.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/syntax_depth.js matches src/lint-core/syntax_depth.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering.js matches src/metering.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/ file set matches src/metering/",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/allocator_transform.js matches src/metering/allocator_transform.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/ast_builders.js matches src/metering/ast_builders.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/frame_weight.js matches src/metering/frame_weight.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/function_source.js matches src/metering/function_source.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/native_stack_catch.js matches src/metering/native_stack_catch.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/reserved_identifiers.js matches src/metering/reserved_identifiers.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/tonumber_transform.js matches src/metering/tonumber_transform.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/visitor_instrumentation.js matches src/metering/visitor_instrumentation.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/stripped-globals.js matches src/stripped-globals.js",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift every consensus rule is covered invalid-type: both engines reject a non-string (verdict only)",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift every consensus rule is covered the fixtures plus the verdict-only set are exactly CONSENSUS_RULES",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift every shipped contract source (<name>/<name>.js templates AND patterns/*.js) passes the authoritative validator xchain-contracts templates present",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift float warnings parity checkFloatWarnings === lintSource warning messages",
-      "lint parity (validateSyntax \u21c6 lintSource) + drift good fixture valid under both validateSyntax and lintSource"
-    ],
     "0c79ef877b26aec2": [
       "armed harness selection: per execution an unarmed execution compiles HARNESS_SOURCE and leaves the armed cache empty",
       "armed harness selection: per execution assigns the toString size meter its own selectable bit",
@@ -619,6 +571,17 @@
       "attestation provider envelope (VM literals vs the indexer registry) rejects a payload over the platform-wide cap at call time",
       "attestation provider envelope (VM literals vs the indexer registry) still accepts an over-provider http_get payload (the live, documented stranding gap)"
     ],
+    "1c6202359e9aa233": [
+      "static allocation and closure meter gate charges captured scope slots and arguments without changing results",
+      "static allocation and closure meter gate charges hoisted declarations when their scope is entered",
+      "static allocation and closure meter gate charges member writes, allocating builtins and non-list declarations",
+      "static allocation and closure meter gate charges object slots and every closure creation statically",
+      "static allocation and closure meter gate is unarmed on live networks, active on regtest, and partitions metered source",
+      "static allocation and closure meter gate makes literal and closure gas ceilings bind before the 8 MB heap",
+      "static allocation and closure meter gate partitions the compiled-code cache across the activation",
+      "static allocation and closure meter gate preserves directive prologues and anonymous function names",
+      "static allocation and closure meter gate scales the entry charge with captured slots and actual argument count"
+    ],
     "1c95acafc549c68d": [
       "protocol/constants GAS_TICK is the XCHAIN gas symbol",
       "protocol/constants MAX_ACTION_DATA_LENGTH is a positive safe integer",
@@ -897,6 +860,31 @@
       "resolveLimits back-fills the emission cap defaults maxEmissions to 50 on a partial limits object",
       "resolveLimits back-fills the emission cap keeps a caller-supplied maxEmissions and the no-limits default",
       "resolveLimits pins the recursion bound to the protocol constant reports MAX_STACK_DEPTH whatever maxStackDepth the caller supplies"
+    ],
+    "2b2de43eeca2834b": [
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-2 numeric state key: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-MO pow below gate: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-MO pow big (gated): in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-NR deep stringify: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-PS nested proto: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) exact bounded math: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) exact floor remainder: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) getBalance: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) getTokenInfo: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) input params: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) large return string: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) math small: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) multi emit + delete: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) numeric state values: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) oracle price: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) out_of_gas loop: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) out_of_stack recursion: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) preloaded state: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) revert: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) simple state+emit: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) static allocation gas: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) unicode return: in-process result == subprocess result",
+      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) wide-field allocation gas: in-process result == subprocess result"
     ],
     "2b4ec9f5d776423d": [
       "[P3] Integration Regression Compilation cache should produce same results with and without cache"
@@ -1962,6 +1950,11 @@
       "per-element meter: unarmed wrapper source text is unchanged testnet before the iterator and Set meter: String(fn) of every touched wrapper matches its pin",
       "per-element meter: unarmed wrapper source text is unchanged testnet: String(fn) of every touched wrapper matches its pin"
     ],
+    "69a47fc5fb7ede0b": [
+      "allocation meter over contract-supplied sources charges a claimed length, a free step and an index gap before the work",
+      "allocation meter over contract-supplied sources charges a key list before it is built",
+      "allocation meter over contract-supplied sources charges each item of an iterator before the native drains it"
+    ],
     "6a3580da0a46a632": [
       "Error Classes ContractRevertError should be an instance of Error",
       "Error Classes ContractRevertError should handle empty string reason",
@@ -1990,6 +1983,16 @@
       "gas-ceiling success gate resolver is exposed on the entry point statics",
       "gas-ceiling success gate resolver is frozen: mainnet and regtest from genesis, testnet armed at a release-cut block time",
       "gas-ceiling success gate tracker records that a charge crossed the ceiling even when the fault is caught"
+    ],
+    "6a62237572eab8e1": [
+      "allocation meter write sinks, native writers and iterator drains charges assign growth, computed literal keys and array-like writers",
+      "allocation meter write sinks, native writers and iterator drains charges length and object-key writes from the value stored in every target position",
+      "allocation meter write sinks, native writers and iterator drains charges push, unshift and splice per item in every call form",
+      "allocation meter write sinks, native writers and iterator drains keeps every Array, Object, JSON, collection and iterator function surface identical when armed",
+      "allocation meter write sinks, native writers and iterator drains keeps key coercion order, strict failures and write results identical when armed",
+      "allocation meter write sinks, native writers and iterator drains keeps the Array, push and unshift surfaces identical when armed",
+      "allocation meter write sinks, native writers and iterator drains meters builtin iterator drains per step",
+      "allocation meter write sinks, native writers and iterator drains routes every write whose key may be an index or length through the sink codes"
     ],
     "6a98924e584b903f": [
       "gas-ceiling success gate on the module surface exposes the activation map and predicate the tracker owns",
@@ -2258,6 +2261,17 @@
       "allocation-size gas metering (F3) legitimate small allocations still succeed and are charged proportionally",
       "allocation-size gas metering (F3) prototype-level metering is aliasing-proof (var f = [].fill; f.call(...))"
     ],
+    "76d140d49b73616b": [
+      "allocation meter run-time charges charges Array(n) in every call form before the native allocates",
+      "allocation meter run-time charges charges builtin results per slot and keeps their values",
+      "allocation meter run-time charges charges fn.arguments by argument count and leaves other arguments properties free",
+      "allocation meter run-time charges charges index writes past the length and .length growth from the gap",
+      "allocation meter run-time charges derives the allocation rule into every armed mask and leaves the unarmed harness alone",
+      "allocation meter run-time charges evaluates a complex receiver once and keeps write results",
+      "allocation meter run-time charges keeps Array identity, statics and subclassing under the wrapper",
+      "allocation meter run-time charges keeps strict writes, callees, pattern targets and optional chains unchanged",
+      "allocation meter run-time charges routes index, length, spread and fn.arguments sites through __gas only when armed"
+    ],
     "77f76c24cc654718": [
       "Boundary: Metering ME-1: binary expression depth exactly 10 does not inject extra gas",
       "Boundary: Metering ME-2: binary expression depth 11+ injects extra gas",
@@ -2320,6 +2334,13 @@
       "process_executor: out-of-process execution opts holding a BigInt reject with HostFaultError and the next execution still runs",
       "process_executor: out-of-process execution opts holding a circular object reject with HostFaultError and the next execution still runs"
     ],
+    "7e537312b579a65a": [
+      "isolate heap limit under the allocation meter gives one result in process and in a worker, whatever the caller configured",
+      "isolate heap limit under the allocation meter is 112 MB",
+      "isolate heap limit under the allocation meter leaves the configured limit alone where the meter is not armed",
+      "isolate heap limit under the allocation meter reaches the simulator",
+      "isolate heap limit under the allocation meter replaces whatever limit the caller configured where the meter is armed"
+    ],
     "7eed6b1c5768ed17": [
       "destructuring-rest metering: REST_PATTERN_METER gate a rest-LESS destructure is unchanged on both sides of the gate",
       "destructuring-rest metering: REST_PATTERN_METER gate at the gate: a copy loop over a large source is a deterministic out_of_gas",
@@ -2348,6 +2369,13 @@
       "toString size metering below the gate parseInt charges only its primitive string form",
       "toString size metering below the gate unescape charges only its primitive string form",
       "toString size metering below the gate uses the binary allocation gate while testnet remains below its gate"
+    ],
+    "804d8c7c6fce3ddf": [
+      "allocation meter on a live network has a price for every function reachable on each chain it is armed on",
+      "allocation meter on a live network is only armed where the native stack rule and the rules its prices lean on are",
+      "allocation meter on a live network would report WebAssembly on mainnet below the height that strips it",
+      "allocation meter on a live network would report a function that lost its entry on any chain",
+      "allocation meter on a live network would report a native stack rule that is not armed at the height, on every chain"
     ],
     "80c3c121218e691f": [
       "E2E: Complex Workflows E2E-010: AMM constant-product swap should add liquidity and execute swap with correct math",
@@ -2689,6 +2717,14 @@
       "Function.prototype.apply length metering gate disarming the shared apply and sparse-callback gate does not disarm iterator metering",
       "Function.prototype.apply length metering gate unknown and pre-arm testnet blocks retain the legacy flat charge; mainnet and armed testnet meter"
     ],
+    "9806603bf833dd05": [
+      "allocation price table has an entry for every function the live sandbox reaches, and no other",
+      "allocation price table states one class per entry, a gas or k for every charged one, and a sweep row for all",
+      "allocation price table would report a function the table does not name",
+      "allocation price wrapper charges a linear price by the size of the input before the call",
+      "allocation price wrapper charges each price it owns through a direct call, call, apply and bind",
+      "allocation price wrapper refuses Array.fromAsync"
+    ],
     "98e176cd49c7d383": [
       "process_executor: out-of-process execution the dispatch-time watchdog still kills a hung worker (deterministic clamp)"
     ],
@@ -2706,29 +2742,6 @@
       "Toolkit ContractSimulator resolves banned-rest from the REST_PATTERN_METER flag-day, not unconditionally",
       "Toolkit ContractSimulator resolves the gate flags at the configured epoch, not hardcoded on",
       "Toolkit ContractSimulator runs a TypeScript contract via the strip step"
-    ],
-    "9974addf6b886694": [
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-2 numeric state key: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-MO pow below gate: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-MO pow big (gated): in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-NR deep stringify: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) F-PS nested proto: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) exact bounded math: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) exact floor remainder: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) getBalance: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) getTokenInfo: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) input params: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) large return string: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) math small: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) multi emit + delete: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) numeric state values: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) oracle price: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) out_of_gas loop: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) out_of_stack recursion: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) preloaded state: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) revert: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) simple state+emit: in-process result == subprocess result",
-      "in-process vs subprocess parity above the flag-day gate (F3/F-NR/F-MO/F-PS) unicode return: in-process result == subprocess result"
     ],
     "9982100e6ac48c11": [
       "Security: Gas Metering Bypass RISK-05a: getter traps should be blocked (Object.defineProperty removed)",
@@ -2984,6 +2997,13 @@
     "a44d3aacafe2dcd3": [
       "process_executor liveness: gated escaped execute throw rejects as a host fault and keeps the worker available"
     ],
+    "a46c4e832c2851f2": [
+      "allocation meter output builders charges every output builder before the native builds its result",
+      "allocation meter output builders derives the output charges into the armed harness, beside the re-entrant stringify rule too",
+      "allocation meter output builders lets every output builder run past the charge without the activation",
+      "allocation meter output builders prices flat and flatMap per copied slot",
+      "allocation meter output builders returns the same values and runs contract code in the same order with or without the activation"
+    ],
     "a56ef6659fc8befb": [
       "BigInt surface strip execute threading isolates armed and unarmed decisions across parallel executions",
       "BigInt surface strip execute threading matches the pinned companion SDK commit byte for byte",
@@ -3047,6 +3067,57 @@
       "Toolkit scaffold: deploy verdict against the simulator keeps initResult.success true for a contract the chain refuses, so only the verdict catches it",
       "Toolkit scaffold: deploy verdict against the simulator passes the generated contract, JS and TS, with a true verdict",
       "Toolkit scaffold: the generated test asserts the deploy verdict emits a deployGate.valid assertion in the JS and TS harness"
+    ],
+    "acff7ef22e92fad7": [
+      "lint parity (validateSyntax \u21c6 lintSource) + drift Move 2 rules NEVER change the deploy verdict (parity invariant) Move-2 warnings do not block deployment",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift Move 2 rules NEVER change the deploy verdict (parity invariant) crossCallable-not-array is a lint error but NOT deploy-blocking",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift Move 2 rules NEVER change the deploy verdict (parity invariant) every CONSENSUS_RULES member is an error-severity finding",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-async: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-generator: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-literal-bigint: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-literal-regex: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-math: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-rest: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-wasm: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message banned-with: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message nesting-depth: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message reserved-alloc: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message reserved-gas: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message syntax-depth: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift bad fixtures: same verdict AND same first-error message unsupported-syntax: validateSyntax and lintSource agree",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) src/lint-core/ is present and non-empty, so its drift checks cannot pass vacuously",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) src/metering/ is present and non-empty, so its drift checks cannot pass vacuously",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core.js matches src/lint-core.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/ file set matches src/lint-core/",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/banned_globals.js matches src/lint-core/banned_globals.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/banned_syntax.js matches src/lint-core/banned_syntax.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/banned_with.js matches src/lint-core/banned_with.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/constants.js matches src/lint-core/constants.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/contract_analysis.js matches src/lint-core/contract_analysis.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/nesting_depth.js matches src/lint-core/nesting_depth.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/regex_group_depth.js matches src/lint-core/regex_group_depth.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/result_composition.js matches src/lint-core/result_composition.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/scope_analysis.js matches src/lint-core/scope_analysis.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/lint-core/syntax_depth.js matches src/lint-core/syntax_depth.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering.js matches src/metering.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/ file set matches src/metering/",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/allocation_costs.js matches src/metering/allocation_costs.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/allocator_transform.js matches src/metering/allocator_transform.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/ast_builders.js matches src/metering/ast_builders.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/frame_weight.js matches src/metering/frame_weight.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/function_source.js matches src/metering/function_source.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/native_stack_catch.js matches src/metering/native_stack_catch.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/reserved_identifiers.js matches src/metering/reserved_identifiers.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/static_allocation_transform.js matches src/metering/static_allocation_transform.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/static_allocation_writes.js matches src/metering/static_allocation_writes.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/tonumber_transform.js matches src/metering/tonumber_transform.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/metering/visitor_instrumentation.js matches src/metering/visitor_instrumentation.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift drift guard (SDK vendored copies byte-identical to canonical) xchain-sdk/src/contract/stripped-globals.js matches src/stripped-globals.js",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift every consensus rule is covered invalid-type: both engines reject a non-string (verdict only)",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift every consensus rule is covered the fixtures plus the verdict-only set are exactly CONSENSUS_RULES",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift every shipped contract source (<name>/<name>.js templates AND patterns/*.js) passes the authoritative validator xchain-contracts templates present",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift float warnings parity checkFloatWarnings === lintSource warning messages",
+      "lint parity (validateSyntax \u21c6 lintSource) + drift good fixture valid under both validateSyntax and lintSource"
     ],
     "ad92589aa01fc0d1": [
       "Consensus runtime pin checkConsensusDependencies checks the real installed dependency tree by default",
@@ -3945,6 +4016,18 @@
     "da19fd17fbb8f3e2": [
       "process_executor: out-of-process execution carries plain-data snapshots (oracle) across IPC"
     ],
+    "dadd217b8b61836b": [
+      "allocation meter fresh-process determinism charges captured scope slots and arguments objects so rooted heap stays under half",
+      "allocation meter fresh-process determinism leaves every write sink, native writer and iterator drain shape unbounded without the activation",
+      "allocation meter fresh-process determinism leaves the builtin, write and collection shapes unbounded without the activation",
+      "allocation meter fresh-process determinism leaves the flatten and concat shapes past half the heap without the activation",
+      "allocation meter fresh-process determinism leaves the same rooted shapes past half the heap without the activation",
+      "allocation meter fresh-process determinism reaches the gas ceiling under half the heap for every builtin, write and collection shape",
+      "allocation meter fresh-process determinism reaches the gas ceiling under half the heap for every flatten, join, stringify and replaceAll shape",
+      "allocation meter fresh-process determinism reaches the gas ceiling under half the heap for every write sink, native writer and iterator drain",
+      "allocation meter fresh-process determinism reaches the gas ceiling with heap headroom for each reachable allocation shape",
+      "allocation meter fresh-process determinism returns the same result in twenty fresh processes at the former wide-field boundary"
+    ],
     "dbce80a2f6be4f15": [
       "gas-vs-wall-clock status must not fork both runs terminate in the resource-exhaustion family",
       "gas-vs-wall-clock status must not fork each run gets its own per-node wall-clock budget (pre-gate regime)",
@@ -4485,6 +4568,13 @@
     "eb3fb7930942985d": [
       "[P2] Functional Regression Full emit pipeline through VM should emit all 16 types through real execution"
     ],
+    "eb40a1cc176a4d98": [
+      "allocation meter known shapes in fresh processes keeps allocating syntax under half the heap",
+      "allocation meter known shapes in fresh processes keeps built arrays, joined and serialized text under half the heap",
+      "allocation meter known shapes in fresh processes keeps number, encoder and case-mapping text under half the heap",
+      "allocation meter known shapes in fresh processes keeps the heaviest shapes under half the heap",
+      "allocation meter known shapes in fresh processes still fails the same shapes with the gate off"
+    ],
     "eb7f84831926abc5": [
       "canonical string state-key activation gate regression clean string keys are unaffected on both sides of the gate",
       "canonical string state-key activation gate regression mainnet at the flag day: 1 and '1' collapse to one canonical string key",
@@ -4493,6 +4583,17 @@
       "canonical string state-key activation gate regression mainnet below the flag day: legacy type-blind behavior replays (1 and '1' are two keys)",
       "canonical string state-key activation gate regression regtest: active from genesis (pre-flag-day block time still normalizes)",
       "canonical string state-key activation gate regression the flag day is the pinned coordinated activation timestamp"
+    ],
+    "ebb5db0b92ea49fe": [
+      "allocation meter: sources a contract supplies charges a length found on a prototype as it charges an own one",
+      "allocation meter: sources a contract supplies charges a native callback a gas a step and a contract callback nothing more",
+      "allocation meter: sources a contract supplies charges n items n times whatever kind of iterator yields them",
+      "allocation meter: sources a contract supplies drains a contract iterator with the same values, calls, order and close",
+      "allocation meter: sources a contract supplies gives the same result and error for every other kind of source",
+      "allocation meter: sources a contract supplies lists the keys of strings, views and prototypes the same",
+      "allocation meter: sources a contract supplies passes a walk callback the same arguments and receiver",
+      "allocation meter: sources a contract supplies reads an accessor for the iterator method, next, done, value and return as the native does",
+      "allocation meter: sources a contract supplies reads an argument only in the HTML methods that use one"
     ],
     "ebc23e5fde24207b": [
       "Metering deep binary expressions should inject gas into deeply nested binary (>10 operands)",
@@ -5002,7 +5103,7 @@
   "scripts": {
     "test": {
       "fileCount": 174,
-      "titleCount": 2034,
+      "titleCount": 2037,
       "files": {
         "test/preflight.test.js": "440bdc853048b5d0",
         "test/toolkit/authoring.test.js": "651df68ac35ae890",
@@ -5098,7 +5199,7 @@
         "test/unit/lint/lint_optional_chain_legacy.test.js": "f4edfd35f3739b14",
         "test/unit/lint/lint_optional_chain_math_leg_legacy.test.js": "2b86dc85657ecc2c",
         "test/unit/lint/lint_optional_chain_threading.test.js": "c32c0aef0f4ff518",
-        "test/unit/lint/lint_parity.test.js": "0c1a86d6518a1067",
+        "test/unit/lint/lint_parity.test.js": "acff7ef22e92fad7",
         "test/unit/lint/lint_shared_rules.test.js": "c77bd66dbb559a2d",
         "test/unit/lint/nesting_depth/lint_nesting_depth.test.js": "c8869fae12206e25",
         "test/unit/lint/optional_chain_active_corpus_shape.test.js": "d18c621a06a2df14",
@@ -5181,8 +5282,8 @@
       }
     },
     "test:all": {
-      "fileCount": 406,
-      "titleCount": 4186,
+      "fileCount": 417,
+      "titleCount": 4265,
       "files": {
         "test/boundary/boundary.test.js": "f216b4dd6ab554c1",
         "test/boundary/boundary.test/01_boundary_state_management.test.js": "a3ff3402b6b70ffd",
@@ -5209,6 +5310,12 @@
         "test/chaos/phase2/rapid_block_cycling.test.js": "38d8513270cad875",
         "test/chaos/phase3/math_precision.test.js": "f2a896aa12561712",
         "test/chaos/phase3/parser_divergence.test.js": "ef0c9cd8c453d6ee",
+        "test/determinism/allocation_meter/armed_networks.test.js": "804d8c7c6fce3ddf",
+        "test/determinism/allocation_meter/fresh_process.test.js": "dadd217b8b61836b",
+        "test/determinism/allocation_meter/heap_limit.test.js": "7e537312b579a65a",
+        "test/determinism/allocation_meter/hostile_sources.test.js": "69a47fc5fb7ede0b",
+        "test/determinism/allocation_meter/known_shapes.test.js": "eb40a1cc176a4d98",
+        "test/determinism/allocation_meter/price_table.test.js": "9806603bf833dd05",
         "test/determinism/cache_determinism.test.js": "2a49b92c6122dfae",
         "test/determinism/compile_fault_bound.test.js": "cfdf2d8f36f6c678",
         "test/determinism/consensus_params.test.js": "619e2cc2517af894",
@@ -5236,7 +5343,7 @@
         "test/determinism/slash_amount_decimals_cross_repo.test.js": "821fe935e55ca722",
         "test/determinism/stack_depth_determinism.test.js": "3bda3cdc565512ab",
         "test/determinism/subprocess_parity.test.js": "553ed0355ac20c1f",
-        "test/determinism/subprocess_parity_gated.test.js": "9974addf6b886694",
+        "test/determinism/subprocess_parity_gated.test.js": "2b2de43eeca2834b",
         "test/determinism/syntax_depth_function_source.test.js": "b21fa7bb7ff2c785",
         "test/determinism/syntax_depth_stack_determinism.test.js": "a0e97f2dbff99541",
         "test/determinism/timeout_fee_determinism.test.js": "67c3d4f536bd3e0d",
@@ -5362,6 +5469,11 @@
         "test/security/allocation_gas_metering.test/05_typed_array_prototype.test.js": "38d3def4fc48b836",
         "test/security/allocation_gas_metering.test/06_non_finite_gas_units.test.js": "5e0f5f24fcb3c4a5",
         "test/security/allocation_gas_metering.test/07_output_amplifying_builtins.test.js": "6e8ec872257a277a",
+        "test/security/allocation_meter/gate.test.js": "1c6202359e9aa233",
+        "test/security/allocation_meter/output_builders.test.js": "a46c4e832c2851f2",
+        "test/security/allocation_meter/paid_sources.test.js": "ebb5db0b92ea49fe",
+        "test/security/allocation_meter/runtime_charges.test.js": "76d140d49b73616b",
+        "test/security/allocation_meter/write_sinks.test.js": "6a62237572eab8e1",
         "test/security/apply_length_meter_gate.test.js": "97892ac21afa7b1e",
         "test/security/armed_harness/01_layout.test.js": "2984fc5384143631",
         "test/security/armed_harness/02_selection.test.js": "0c79ef877b26aec2",
@@ -5510,7 +5622,7 @@
         "test/unit/lint/lint_optional_chain_legacy.test.js": "f4edfd35f3739b14",
         "test/unit/lint/lint_optional_chain_math_leg_legacy.test.js": "2b86dc85657ecc2c",
         "test/unit/lint/lint_optional_chain_threading.test.js": "c32c0aef0f4ff518",
-        "test/unit/lint/lint_parity.test.js": "0c1a86d6518a1067",
+        "test/unit/lint/lint_parity.test.js": "acff7ef22e92fad7",
         "test/unit/lint/lint_shared_rules.test.js": "c77bd66dbb559a2d",
         "test/unit/lint/nesting_depth/lint_nesting_depth.test.js": "c8869fae12206e25",
         "test/unit/lint/optional_chain_active_corpus_shape.test.js": "d18c621a06a2df14",
@@ -5663,9 +5775,15 @@
       }
     },
     "test:determinism": {
-      "fileCount": 33,
-      "titleCount": 260,
+      "fileCount": 39,
+      "titleCount": 296,
       "files": {
+        "test/determinism/allocation_meter/armed_networks.test.js": "804d8c7c6fce3ddf",
+        "test/determinism/allocation_meter/fresh_process.test.js": "dadd217b8b61836b",
+        "test/determinism/allocation_meter/heap_limit.test.js": "7e537312b579a65a",
+        "test/determinism/allocation_meter/hostile_sources.test.js": "69a47fc5fb7ede0b",
+        "test/determinism/allocation_meter/known_shapes.test.js": "eb40a1cc176a4d98",
+        "test/determinism/allocation_meter/price_table.test.js": "9806603bf833dd05",
         "test/determinism/cache_determinism.test.js": "2a49b92c6122dfae",
         "test/determinism/compile_fault_bound.test.js": "cfdf2d8f36f6c678",
         "test/determinism/consensus_params.test.js": "619e2cc2517af894",
@@ -5693,7 +5811,7 @@
         "test/determinism/slash_amount_decimals_cross_repo.test.js": "821fe935e55ca722",
         "test/determinism/stack_depth_determinism.test.js": "3bda3cdc565512ab",
         "test/determinism/subprocess_parity.test.js": "553ed0355ac20c1f",
-        "test/determinism/subprocess_parity_gated.test.js": "9974addf6b886694",
+        "test/determinism/subprocess_parity_gated.test.js": "2b2de43eeca2834b",
         "test/determinism/syntax_depth_function_source.test.js": "b21fa7bb7ff2c785",
         "test/determinism/syntax_depth_stack_determinism.test.js": "a0e97f2dbff99541",
         "test/determinism/timeout_fee_determinism.test.js": "67c3d4f536bd3e0d",
@@ -5927,8 +6045,8 @@
       }
     },
     "test:security": {
-      "fileCount": 63,
-      "titleCount": 933,
+      "fileCount": 68,
+      "titleCount": 973,
       "files": {
         "test/preflight.test.js": "440bdc853048b5d0",
         "test/security/allocation_gas_metering.test.js": "75306a79c9f59ec4",
@@ -5939,6 +6057,11 @@
         "test/security/allocation_gas_metering.test/05_typed_array_prototype.test.js": "38d3def4fc48b836",
         "test/security/allocation_gas_metering.test/06_non_finite_gas_units.test.js": "5e0f5f24fcb3c4a5",
         "test/security/allocation_gas_metering.test/07_output_amplifying_builtins.test.js": "6e8ec872257a277a",
+        "test/security/allocation_meter/gate.test.js": "1c6202359e9aa233",
+        "test/security/allocation_meter/output_builders.test.js": "a46c4e832c2851f2",
+        "test/security/allocation_meter/paid_sources.test.js": "ebb5db0b92ea49fe",
+        "test/security/allocation_meter/runtime_charges.test.js": "76d140d49b73616b",
+        "test/security/allocation_meter/write_sinks.test.js": "6a62237572eab8e1",
         "test/security/apply_length_meter_gate.test.js": "97892ac21afa7b1e",
         "test/security/armed_harness/01_layout.test.js": "2984fc5384143631",
         "test/security/armed_harness/02_selection.test.js": "0c79ef877b26aec2",

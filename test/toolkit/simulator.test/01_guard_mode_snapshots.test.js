@@ -113,17 +113,17 @@ module.exports = { guard: function(xchain) {
     this.timeout(30000);
 
     it('a guard runs at GUARD_GAS_CEILING, not the simulator default', async function() {
-        // Allocation is charged by length above the metering flag-day (the
-        // simulator's default block time), so 300000 elements sits between the
-        // 200000 guard ceiling and the 1000000 default: out of gas as a guard,
-        // fine as an ordinary call. If the ceiling stopped being applied, the
+        // The allocation meter, on from genesis on the simulator's default regtest,
+        // charges 17 gas a slot to make and fill this array, so 20000 elements sits
+        // between the 200000 guard ceiling and the 1000000 default: out of gas as a
+        // guard, fine as an ordinary call. If the ceiling stopped being applied, the
         // first assertion goes green-and-successful and this test fails.
         assert.strictEqual(GUARD_GAS_CEILING, 200000,
             'guard ceiling must track GAS_SCHEDULE.VM_GUARD_GAS_CEILING in the indexer coin configs');
         const sim = new ContractSimulator();
         try {
             const dep = await sim.deploy(
-                'module.exports = { guard: function(xchain){ var a = new Array(300000).fill(0); return String(a.length); } };');
+                'module.exports = { guard: function(xchain){ var a = new Array(20000).fill(0); return String(a.length); } };');
             const guarded = await sim.callGuard(dep.contractIndex, { actionType: 'SEND' });
             assert.strictEqual(guarded.success, false, 'guard must run out of gas at the 200000 ceiling');
             assert.match(String(guarded.error), /^out_of_gas:/);

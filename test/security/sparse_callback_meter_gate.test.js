@@ -53,15 +53,16 @@ const FAILED_PROBE_RECEIVERS = [
 
 // eslint-disable-next-line camelcase
 async function sparse_callback_methods_are_charged_after_the_call(run, receiver) {
-    for (const [method, args] of METHODS) {
+    const big = createVM({ gasCeiling: 10000000, maxCpuTimeMs: WALL_MS }); // regtest prices the K slots past 1M gas
+    big.beginBlock(); try { for (const [method, args] of METHODS) {
         const body = `${receiver}Array.prototype.${method}.call(a,${args});return 1;`;
-        const armed = await run(body, 'regtest', { gasCeiling: undefined });
+        const armed = await execute(big, wrap(body), { method: 'default', network: 'regtest', blockContext: LATE });
         const unarmed = await run(body, 'testnet', preArm({ gasCeiling: undefined }));
         assert.strictEqual(armed.success, true, `${method}: ${armed.error}`);
         assert.strictEqual(unarmed.success, true, `${method}: ${unarmed.error}`);
         assert.ok(armed.gasUsed >= unarmed.gasUsed + K - 10,
             `${method}: ${armed.gasUsed} vs ${unarmed.gasUsed}`);
-    }
+    } } finally { big.endBlock(); }
 }
 
 function registerSparseScanCases(run) {
@@ -361,12 +362,11 @@ function registerActivationCase(run) {
         const activation = runtime.APPLY_LENGTH_METER_ACTIVATION;
         const saved = activation.regtest;
         activation.regtest = null;
-        try {
-            const disabled = await run(`var a=new Array(${K});a.some(function(){return false;});return 1;`,
-                'regtest', { gasCeiling: undefined });
-            const legacy = await run(`var a=new Array(${K});a.some(function(){return false;});return 1;`,
-                'testnet', preArm({ gasCeiling: undefined }));
-            assert.strictEqual(disabled.gasUsed, legacy.gasUsed);
+        try { // regtest's allocation meter prices the receiver and callback, so the call is compared alone
+            const setup = `var a=new Array(${K});var cb=function(){return false;};`, call = (n, x) => run(setup + 'a.some(cb);return 1;', n, x);
+            const callGas = async (n, x) => (await call(n, x)).gasUsed - (await run(setup + 'return 1;', n, x)).gasUsed;
+            const legacy = await callGas('testnet', preArm({ gasCeiling: undefined })); assert.ok(legacy > 0, String(legacy));
+            assert.strictEqual(await callGas('regtest', { gasCeiling: undefined }), legacy);
         } finally {
             activation.regtest = saved;
         }

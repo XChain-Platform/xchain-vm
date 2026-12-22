@@ -61,10 +61,11 @@ module.exports = {
     getMeteredCode(code, specEvalOrder, meterCallSpread, meterRestPattern, codeHash,
         nativeStackTerminal) {
         const meterToNumber = arguments[6] === true;
+        const meterAllocations = arguments[7] === true;
         const key = (codeHash || crypto.createHash('sha256').update(code).digest('hex')) +
             ':' + (specEvalOrder ? '1' : '0') + (meterCallSpread ? '1' : '0') +
             (meterRestPattern ? '1' : '0') + (nativeStackTerminal ? '1' : '0') +
-            (meterToNumber ? '1' : '0');
+            (meterToNumber ? '1' : '0') + (meterAllocations ? '1' : '0');
         const hit = this._meteredCache.get(key);
         if (hit !== undefined) return hit;
         const metered = meterCode(code, {
@@ -72,7 +73,8 @@ module.exports = {
             meterCallSpread: meterCallSpread,
             meterRestPattern: meterRestPattern,
             nativeStackTerminal: !!nativeStackTerminal,
-            meterToNumber: !!meterToNumber
+            meterToNumber: !!meterToNumber,
+            meterAllocations: !!meterAllocations
         });
         // FIFO-evict the oldest entry at capacity (Map preserves insertion order).
         // This cache never feeds consensus, so the eviction policy is a pure

@@ -35,6 +35,7 @@ try {
 }
 
 const XChainVM = require('../../src/index.js');
+const { ALLOCATION_SLOT_GAS } = require('../../src/metering/allocation_costs.js');
 
 const BIN = path.join(__dirname, '../../bin/xchain-foundry.js');
 
@@ -51,11 +52,18 @@ const PROBE = `module.exports = {
     }
 };`;
 
-// Deploy PROBE in a fresh simulator and return the run() result.
-async function runProbe(opts) {
+// PROBE with the two metered calls left out: the same pushes and Set builds, so its
+// regtest gas over mainnet is what regtest-only gates charge for them.
+// It returns the probe's text, so the allocation meter's charge for the returned text
+// is the same in both.
+const CONTROL = PROBE.replace('new Set(a).union(new Set([1, 2, 3]))', 'new Set(a), v = new Set([1, 2, 3])')
+    .replace('Math.max.apply(null, a)', 'Math.max(4999, 2)');
+
+// Deploy PROBE (or another source) in a fresh simulator and return the run() result.
+async function runProbe(opts, source) {
     const sim = new ContractSimulator(Object.assign({ execution: 'in-process' }, opts));
     try {
-        const dep = await sim.deploy(PROBE);
+        const dep = await sim.deploy(source || PROBE);
         const res = await sim.call(dep.contractIndex, 'run', []);
         res.meterOn = XChainVM.isIterSetMeterActive(sim.network, Number(sim.block.timestamp)) &&
             XChainVM.isApplyLengthMeterActive(sim.network, Number(sim.block.timestamp));
@@ -77,11 +85,23 @@ function resultOf(stdout) {
     return JSON.parse(stdout.slice(stdout.indexOf('{')));
 }
 
-// Assert regtest meters more than mainnet while either probe meter is off, and equally once both are on.
-function assertMeterGap(regtestGas, mainnetGas, mainnetMeterOn) {
+// Regtest also arms the allocation meter, unarmed on mainnet: it prices the control's
+// pushes and Set builds, plus the union's result, three slots per element of its two
+// operands and a slot for the iterator over the second and for each of its four steps.
+async function allocationGap() {
+    const regtest = await runProbe({}, CONTROL);
+    const mainnet = await runProbe({ network: 'mainnet' }, CONTROL);
+    assert.ok(CONTROL !== PROBE && regtest.success && mainnet.success);
+    return regtest.gasUsed - mainnet.gasUsed + 48 + (3 * (5000 + 3) + 3 + 2) * ALLOCATION_SLOT_GAS;
+}
+
+// Assert regtest meters more than mainnet while either probe meter is off, and equally,
+// past regtest's allocation charges, once both are on.
+async function assertMeterGap(regtestGas, mainnetGas, mainnetMeterOn) {
     const where = 'regtest ' + regtestGas + ', mainnet ' + mainnetGas + ', mainnet meter ' +
         (mainnetMeterOn ? 'on' : 'off');
-    if (mainnetMeterOn) assert.strictEqual(regtestGas, mainnetGas, 'armed mainnet should meter as regtest does: ' + where);
+    if (mainnetMeterOn) assert.strictEqual(regtestGas, mainnetGas + await allocationGap(),
+        'armed mainnet should meter as regtest does: ' + where);
     else assert.ok(regtestGas > mainnetGas, 'regtest should meter what unarmed mainnet does not: ' + where);
 }
 
@@ -103,7 +123,7 @@ function assertMeterGap(regtestGas, mainnetGas, mainnetMeterOn) {
         assert.strictEqual(mainnet.success, true, mainnet.error);
         assert.strictEqual(regtest.returnValue, mainnet.returnValue);
         assert.strictEqual(regtest.meterOn, true, 'a default regtest simulator must run the iter/Set meter');
-        assertMeterGap(regtest.gasUsed, mainnet.gasUsed, mainnet.meterOn);
+        await assertMeterGap(regtest.gasUsed, mainnet.gasUsed, mainnet.meterOn);
     });
 
     it('simulate --network mainnet runs mainnet rules and prints the network', async function () {
@@ -116,7 +136,7 @@ function assertMeterGap(regtestGas, mainnetGas, mainnetMeterOn) {
 
         const def = resultOf(simulateCli(file, []).stdout);
         assert.strictEqual(def.network, 'regtest');
-        assertMeterGap(def.gasUsed, out.gasUsed, mainnet.meterOn);
+        await assertMeterGap(def.gasUsed, out.gasUsed, mainnet.meterOn);
     });
 
     it('simulate refuses an unknown --network with exit 2', function () {

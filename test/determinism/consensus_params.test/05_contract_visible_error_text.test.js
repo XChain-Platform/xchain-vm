@@ -182,6 +182,7 @@ const GOLDEN_THROW_TEXTS = {
         'Error: \x03REVERT:{e.message}',
         'throw e'
     ],
+    'index/height_gates/allocation_meter.js': [],
     'index/height_gates/math_exact_arith.js': [],
     'index/height_gates/regtest_genesis.js': [],
     'index/height_gates/return_oversize.js': [],
@@ -227,7 +228,7 @@ const GOLDEN_THROW_TEXTS = {
         'Error: state value must be JSON-serializable'
     ]
 };
-const GOLDEN_THROW_TEXTS_SHA256 = 'bce95a2821522a131613ba9e0b41ccf1151184324997bbe73fc44255b2fcc2f8';
+const GOLDEN_THROW_TEXTS_SHA256 = '414283bfe61d1a7eb66407d1aed8a178fe81506b9a3991a541e5cfd8e9867515';
 
 // Trigger each host error a contract can catch from state, math and emit, at the default limits.
 function hostApiMessages() {

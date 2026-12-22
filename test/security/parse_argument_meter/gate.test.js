@@ -65,7 +65,8 @@ const toStringMeterOff = (fn) => withGate(TOSTRING_SIZE_METER_ACTIVATION, 'regte
 
 // Measure the gas one parse call adds to a body that only builds its argument.
 async function parseGas(prefix, call, network = 'regtest', blockContext = LATE) {
-    const bare = await run(prefix + 'return 1;', network, 1000000, blockContext);
+    // Both bodies return the same text, so a charge on the returned text cancels out.
+    const bare = await run(prefix + "return 'number';", network, 1000000, blockContext);
     const parsed = await run(prefix + 'var r = ' + call + '; return typeof r;',
         network, 1000000, blockContext);
     assert.strictEqual(bare.success, true, 'bare: ' + bare.error);

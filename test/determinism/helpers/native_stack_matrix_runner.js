@@ -71,11 +71,15 @@ const CASES = {
     // Shallow fat recursion that fits everywhere must still succeed.
     shallowFat: wrap('var depth = 0; ' + fatTo(800, 4) + ' return r(0);'),
     // Native argument push: the largest Math.max.apply that fits depends on the stack.
-    applyBisect: wrap('var a = new Array(130000); var lo = 50000, hi = 130000; ' +
+    // The arrays grow only to the length tried, so regtest's allocation meter, which prices
+    // every slot, leaves the overflow inside the gas ceiling.
+    applyBisect: wrap('var a = []; var lo = 50000, hi = 130000; ' +
         'while (hi - lo > 1000) { var mid = Math.floor((lo + hi) / 2); a.length = mid; var ok = true; ' +
         'try { Math.max.apply(null, a); } catch (e) { ok = false; } if (ok) lo = mid; else hi = mid; } ' +
         'xchain.state.set("maxArgs", lo); return lo;'),
-    spreadBisect: wrap('var a = new Array(130000); var lo = 50000, hi = 130000; ' +
+    // A spread also pays for its argument list, so its window sits lower, still past the
+    // pushed-argument depth budget.
+    spreadBisect: wrap('var a = []; var lo = 10000, hi = 30000; ' +
         'while (hi - lo > 1000) { var mid = Math.floor((lo + hi) / 2); a.length = mid; var ok = true; ' +
         'try { Math.max(...a); } catch (e) { ok = false; } if (ok) lo = mid; else hi = mid; } ' +
         'xchain.state.set("maxArgs", lo); return lo;'),
@@ -84,7 +88,7 @@ const CASES = {
     // Uncaught overflows: the reference settle every case above must match.
     fatUncaught: wrap(fat(800) + ' r(0);'),
     fatUncaughtAfterWrite: wrap('xchain.state.set("a", 1); ' + fat(800) + ' r(0);'),
-    applyUncaught: wrap('var a = new Array(130000); return Math.max.apply(null, a);'),
+    applyUncaught: wrap('var a = []; a.length = 115000; return Math.max.apply(null, a);'),
     rethrowCaught: wrap(fat(800) + ' try { r(0); } catch (e) { throw e; }'),
     // An ordinary caught error keeps working.
     ordinaryCatch: wrap('try { null.x; } catch (e) { return String(e && e.name); }'),

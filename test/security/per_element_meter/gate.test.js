@@ -18,6 +18,7 @@
 
 const assert = require('assert');
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
+const { ALLOCATION_SLOT_GAS } = require('../../../src/metering/allocation_costs.js');
 const { PER_ELEMENT_METER_ACTIVATION, isPerElementMeterActive } = require('../../../src/index/per_element_meter.js');
 
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
@@ -52,24 +53,27 @@ const FAMILIES = {
 
 // Gas the legacy tree (the parent commit, no per-element charge) reports for the same
 // bodies at N = 100, on pre-arm testnet and on regtest. Pinned so the unarmed path is proven to
-// be the legacy path, not merely equal to itself.
+// be the legacy path, not merely equal to itself. The regtest column carries every other
+// regtest-first gate, the allocation meter's slot charges and surface prices among them
+// (a slot for each step of a native iterator), and its charge for the text
+// JSON.stringify writes for each returned value.
 const LEGACY_GAS = {
-    'iterator map + some (native callbacks)': { testnet: 108, regtest: 111 },
-    'iterator filter (native callback)': { testnet: 107, regtest: 110 },
-    'iterator take + some': { testnet: 108, regtest: 111 },
-    'iterator drop + some': { testnet: 108, regtest: 111 },
-    'iterator reduce (native callback)': { testnet: 108, regtest: 111 },
-    'iterator every / find / forEach': { testnet: 112, regtest: 115 },
-    'iterator flatMap + some': { testnet: 112, regtest: 115 },
-    'Set union, set-like argument': { testnet: 311, regtest: 314 },
-    'Set intersection, set-like argument': { testnet: 308, regtest: 311 },
-    'Set difference, set-like argument': { testnet: 308, regtest: 311 },
-    'Set symmetricDifference, set-like argument': { testnet: 311, regtest: 314 },
-    'Set isDisjointFrom, set-like argument': { testnet: 309, regtest: 312 },
-    'Set isSupersetOf, set-like argument': { testnet: 508, regtest: 611 },
-    'String.raw empty segments': { testnet: 105, regtest: 108 },
-    'object rest below 256 keys': { testnet: 53, regtest: 56 },
-    'object spread below 256 keys': { testnet: 53, regtest: 56 },
+    'iterator map + some (native callbacks)': { testnet: 108, regtest: 2904 },
+    'iterator filter (native callback)': { testnet: 107, regtest: 2903 },
+    'iterator take + some': { testnet: 108, regtest: 2904 },
+    'iterator drop + some': { testnet: 108, regtest: 2904 },
+    'iterator reduce (native callback)': { testnet: 108, regtest: 2841 },
+    'iterator every / find / forEach': { testnet: 112, regtest: 4732 },
+    'iterator flatMap + some': { testnet: 112, regtest: 5652 },
+    'Set union, set-like argument': { testnet: 311, regtest: 10949 },
+    'Set intersection, set-like argument': { testnet: 308, regtest: 10944 },
+    'Set difference, set-like argument': { testnet: 308, regtest: 10944 },
+    'Set symmetricDifference, set-like argument': { testnet: 311, regtest: 10949 },
+    'Set isDisjointFrom, set-like argument': { testnet: 309, regtest: 10897 },
+    'Set isSupersetOf, set-like argument': { testnet: 508, regtest: 16668 },
+    'String.raw empty segments': { testnet: 105, regtest: 2045 },
+    'object rest below 256 keys': { testnet: 53, regtest: 4322 },
+    'object spread below 256 keys': { testnet: 53, regtest: 4426 },
 };
 
 async function run(body, network, blockContext = LATE) {
@@ -187,7 +191,8 @@ async function checkFamily(name, build, perElement) {
     it('charges a for-of walk over an iterator helper per value yielded', async function () {
         const body = (n) => FILL(n) + 'var c=0; for (var v of big.values().take(1e9)) c+=v; return c;';
         const a = (await pair(body(100))).delta, b = (await pair(body(200))).delta;
-        assert.strictEqual(b - a, 100);
+        // One per value, plus the allocation meter's slot for the step.
+        assert.strictEqual(b - a, 100 * (1 + ALLOCATION_SLOT_GAS));
     });
 });
 

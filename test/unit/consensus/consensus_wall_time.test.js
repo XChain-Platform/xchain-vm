@@ -149,8 +149,9 @@ describe('consensus wall-clock budget: the value and the resolver', function () 
         // enforcing path ever reads limits.maxCpuTimeMs again, the gated arm goes
         // red here rather than silently reintroducing a per-node fork surface.
         this.timeout(30000);
+        // A subtraction, which no allocation charge prices, keeps the loop on the wall clock.
         const CODE = 'module.exports = function(xchain) { var s = 0;' +
-                     ' for (var i = 0; i < 200000; i++) s += i; return s; };';
+                     ' for (var i = 0; i < 200000; i++) s -= i; return s; };';
         const run = async (ctx) => {
             const vm = makeVM(1);
             vm.beginBlock();

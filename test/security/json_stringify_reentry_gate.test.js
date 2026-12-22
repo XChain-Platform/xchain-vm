@@ -27,6 +27,7 @@
 const assert = require('assert');
 const crypto = require('crypto');
 const { createVM, execute, XChainVM } = require('../fuzz/helpers/harness.js');
+const { isAllocationMeterActive } = require('../../src/index/height_gates/allocation_meter.js');
 
 // Past the testnet value-hook flag day, so testnet runs the value-hook path
 // with the re-entry activation unarmed.
@@ -219,13 +220,24 @@ function registerWrapperTextTests() {
 function registerGasTests() {
     describe('gas', function () {
         it('a call that nests nothing costs the same armed and unarmed', async function () {
-            const body = 'var o = { toJSON: function () { return { r: [1, 2] }; } };' +
-                ' return JSON.stringify({ a: { b: o, c: 2 }, d: [7, 8] }, null, 2);';
+            // Regtest also arms the allocation meter, which prices the literals; they are
+            // built first, and the call is compared as its cost over the same body without it.
+            const setup = 'var inner = { r: [1, 2] }; var o = { toJSON: function () { return inner; } };' +
+                ' var v = { a: { b: o, c: 2 }, d: [7, 8] };';
+            const body = setup + ' return JSON.stringify(v, null, 2);';
+            const base = setup + ' return "";';
             const armed = await run(body, 'regtest');
             const unarmed = await run(body, 'testnet');
             assert.strictEqual(armed.success, true, String(armed.error));
             assert.strictEqual(armed.returnValue, unarmed.returnValue);
-            assert.strictEqual(armed.gasUsed, unarmed.gasUsed);
+            // The allocation meter also charges the text JSON.stringify writes before it
+            // writes it: the call's own output, and the returned string's serialization
+            // less that of the empty string the base returns.
+            const text = JSON.parse(armed.returnValue);
+            const output = isAllocationMeterActive('regtest', 'BTC', LATE.height)
+                ? text.length + JSON.stringify(text).length - JSON.stringify('').length : 0;
+            assert.strictEqual(armed.gasUsed - (await run(base, 'regtest')).gasUsed,
+                unarmed.gasUsed - (await run(base, 'testnet')).gasUsed + output);
         });
 
         // 200 nesting levels, each walking a 250-deep spine in its own pool: every

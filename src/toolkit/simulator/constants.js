@@ -90,6 +90,7 @@ const HEIGHT_GATES = Object.freeze([
     { label: 'host-fault halt',        map: 'HOST_FAULT_HALT_ACTIVATION',       isActive: 'isHostFaultHaltActive' },
     { label: 'stringify re-entry',     map: 'JSON_STRINGIFY_REENTRY_ACTIVATION', isActive: 'isJsonStringifyReentryActive' },
     { label: 'native stack terminal',  map: 'NATIVE_STACK_TERMINAL_ACTIVATION', isActive: 'isNativeStackTerminalActive' },
+    { label: 'static allocation meter', map: 'ALLOCATION_METER_ACTIVATION', isActive: 'isAllocationMeterActive' },
     { label: 'exact bounded math',       map: 'MATH_EXACT_ARITH_ACTIVATION', isActive: 'isMathExactArithActive' },
     { label: 'VM payable address',       map: 'VM_PAYABLE_ADDRESS_ACTIVATION', isActive: 'isVmPayableAddressActive' },
     { label: 'return oversize',          map: 'RETURN_OVERSIZE_ACTIVATION', isActive: 'isReturnOversizeActive' }

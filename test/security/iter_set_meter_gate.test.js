@@ -23,6 +23,7 @@
 
 const assert = require('assert');
 const { createVM, execute, XChainVM } = require('../fuzz/helpers/harness.js');
+const { ALLOCATION_BASE_GAS, ALLOCATION_SLOT_GAS } = require('../../src/metering/allocation_costs.js');
 
 const K = 100000;
 const WALL_MS = 30000;
@@ -112,17 +113,29 @@ function registerSwallowedExhaustionTest() {
             isWellFormed: `var s='x'.repeat(${K});s.isWellFormed();return 1;`,
             toWellFormed: `var s='x'.repeat(${K});s.toWellFormed();return 1;`,
         };
-        for (const id of Object.keys(bodies)) {
-            const armed = await on(bodies[id], { gasCeiling: undefined });
-            const unarmed = await off(bodies[id]);
-            assert.strictEqual(armed.success, true, `${id}: ${armed.error}`);
-            assert.ok(armed.gasUsed >= unarmed.gasUsed + K - 10, `${id}: ${armed.gasUsed} vs ${unarmed.gasUsed}`);
-        }
+        // Regtest also prices building the K-slot array, past the shared VM's ceiling.
+        const big = createVM({ gasCeiling: 10000000, maxCpuTimeMs: WALL_MS });
+        big.beginBlock();
+        try {
+            for (const id of Object.keys(bodies)) {
+                const armed = await execute(big, wrap(bodies[id]), { method: 'default', network: 'regtest', blockContext: LATE });
+                const unarmed = await off(bodies[id]);
+                assert.strictEqual(armed.success, true, `${id}: ${armed.error}`);
+                assert.ok(armed.gasUsed >= unarmed.gasUsed + K - 10, `${id}: ${armed.gasUsed} vs ${unarmed.gasUsed}`);
+            }
+        } finally { big.endBlock(); }
     });
 
     it('unknown networks and pre-arm testnet blocks are unarmed: a single call costs the legacy flat charge; mainnet meters', async function () {
         const body = `${ARR}a.values().toArray();return 1;`;
-        const armed = await on(body);
+        const base = `${ARR}return 1;`;
+        // Regtest also prices building the K-slot array, past the shared VM's ceiling.
+        const big = createVM({ gasCeiling: 10000000, maxCpuTimeMs: WALL_MS });
+        big.beginBlock();
+        const onBig = (code) => execute(big, wrap(code), { method: 'default', network: 'regtest', blockContext: LATE });
+        let armed, armedBase;
+        try { armed = await onBig(body); armedBase = await onBig(base); } finally { big.endBlock(); }
+        assert.strictEqual(armed.success, true, armed.error);
         // One second before the armed testnet instant still runs the legacy rule.
         const early = { ...LATE, timestamp: XChainVM.ITER_SET_METER_ACTIVATION.testnet - 1 };
         const gas = {};
@@ -137,7 +150,11 @@ function registerSwallowedExhaustionTest() {
         assert.ok(mainnet.gasUsed >= gas.testnet + K - 10,
             `mainnet runs the meter from genesis: ${mainnet.gasUsed} vs ${gas.testnet}`);
         const armedTestnet = await execute(vm, wrap(body), { method: 'default', network: 'testnet', blockContext: LATE });
-        assert.strictEqual(armedTestnet.gasUsed, armed.gasUsed, 'testnet past its armed instant meters like regtest');
+        const testnetBase = await execute(vm, wrap(base), { method: 'default', network: 'testnet', blockContext: LATE });
+        // The drain costs the same on both, plus, on regtest, the allocation meter's
+        // iterator object, one slot per step it yields and the array toArray returns.
+        assert.strictEqual(armedTestnet.gasUsed - testnetBase.gasUsed + 2 * ALLOCATION_BASE_GAS + (K + 2) * ALLOCATION_SLOT_GAS,
+            armed.gasUsed - armedBase.gasUsed, 'testnet past its armed instant meters like regtest');
     });
 
     it('ArrayBuffer resize, transfer and transferToFixedLength are charged by byte length', async function () {

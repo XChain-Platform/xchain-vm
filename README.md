@@ -97,7 +97,7 @@ const vm = new XChainVM({
     gasCeiling: 1000000,
     limits: {
         maxCpuTimeMs: 30000,
-        maxMemory: 8,
+        maxMemory: 8, // MB; replaced by a fixed 112 where the allocation meter is active
         maxEmissions: 50,
         maxStateKeys: 10000,
         maxStateValueSize: 65536,

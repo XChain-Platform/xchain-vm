@@ -36,6 +36,7 @@ const { GAS_SCHEDULE, DEFAULT_LIMITS, XChainVM } = require('../fuzz/helpers/harn
 const ABOVE = { height: 200, timestamp: 1900000000, hash: 'def' }; // >= BINARY_ALLOC_GATE_BLOCK_TIME
 const BELOW = { height: 100, timestamp: 1700000000, hash: 'abc' }; // < gate
 const fn = (b) => `module.exports = function(xchain){ ${b} };`;
+const wideFields = Array.from({ length: 500 }, (_, i) => `this.p${i}=i;`).join('');
 
 // Collapse the resource-exhaustion family exactly like the indexer (which hashes
 // ONE status for the whole family; WHICH ceiling fired is a host-timing race).
@@ -61,6 +62,8 @@ const CASES = [
     ['math small',             `return xchain.math.add('2','3');`, ABOVE, {}],
     ['exact bounded math',     `var b='1'+'0'.repeat(70)+'7';return xchain.math.subtract(xchain.math.add(b,'1'),b);`, ABOVE, {}],
     ['exact floor remainder',  `return xchain.math.mod('1999999999999999999','1000000000000000000');`, ABOVE, {}],
+    ['static allocation gas', `var a=[];for(var i=0;i<20000;i++)a.push({p:i,q:i,r:i,s:i,t:i,u:i,v:i,w:i});return a.length;`, ABOVE, {}],
+    ['wide-field allocation gas', `function C(i){${wideFields}}var a=[];for(var i=0;i<30000;i++)a.push(new C(i));return a.length;`, ABOVE, {}],
     ['F-MO pow big (gated)',   `return xchain.math.pow('10','10000000');`, ABOVE, {}],
     ['F-MO pow below gate',    `return xchain.math.pow('10','5000');`, BELOW, {}],
     ['F-NR deep stringify',    `var a=[];for(var i=0;i<50000;i++){a=[a];} try{JSON.stringify(a);return 'no';}catch(e){return 'c';}`, ABOVE, {}],

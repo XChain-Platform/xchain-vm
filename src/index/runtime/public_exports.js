@@ -51,6 +51,7 @@ const { APPLY_LENGTH_METER_ACTIVATION, isApplyLengthMeterActive } = require('../
 const { HOST_CALL_BOUNDS_ACTIVATION, isHostCallBoundsActive } = require('../host_call_bounds.js');
 const { GATEWAY_OWN_KEY_ACTIVATION, isGatewayOwnKeyActive } = require('../height_gates/gateway_own_key.js');
 const { ATTEST_REQUEST_BYTES_ACTIVATION, isAttestRequestBytesActive } = require('../height_gates/attest_request_bytes.js');
+const { ALLOCATION_METER_ACTIVATION, isAllocationMeterActive } = require('../height_gates/allocation_meter.js');
 const { MATH_EXACT_ARITH_ACTIVATION, isMathExactArithActive } = require('../height_gates/math_exact_arith.js');
 const { VM_PAYABLE_ADDRESS_ACTIVATION, isVmPayableAddressActive } = require('../height_gates/payable_address.js');
 const { PER_ELEMENT_METER_ACTIVATION, isPerElementMeterActive } = require('../per_element_meter.js');
@@ -263,6 +264,7 @@ function attachStatics(target) {
         HOST_CALL_BOUNDS_ACTIVATION: { value: HOST_CALL_BOUNDS_ACTIVATION }, isHostCallBoundsActive: { value: isHostCallBoundsActive },
         GATEWAY_OWN_KEY_ACTIVATION: { value: GATEWAY_OWN_KEY_ACTIVATION }, isGatewayOwnKeyActive: { value: isGatewayOwnKeyActive },
         ATTEST_REQUEST_BYTES_ACTIVATION: { value: ATTEST_REQUEST_BYTES_ACTIVATION }, isAttestRequestBytesActive: { value: isAttestRequestBytesActive },
+        ALLOCATION_METER_ACTIVATION: { value: ALLOCATION_METER_ACTIVATION }, isAllocationMeterActive: { value: isAllocationMeterActive },
         MATH_EXACT_ARITH_ACTIVATION: { value: MATH_EXACT_ARITH_ACTIVATION }, isMathExactArithActive: { value: isMathExactArithActive },
         VM_PAYABLE_ADDRESS_ACTIVATION: { value: VM_PAYABLE_ADDRESS_ACTIVATION }, isVmPayableAddressActive: { value: isVmPayableAddressActive },
         PER_ELEMENT_METER_ACTIVATION: { value: PER_ELEMENT_METER_ACTIVATION }, isPerElementMeterActive: { value: isPerElementMeterActive },

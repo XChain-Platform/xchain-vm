@@ -63,7 +63,8 @@ const SIZED = {
 function registerBehaviorTests(run, runLegacy) {
     it('a short apply argument list keeps the legacy cost on an armed network', async function () {
         const body = `var a=[1,2,3];return Math.max.apply(null,a);`;
-        const baseline = `return Math.max(1,2,3);`;
+        // The baseline builds the same array, which regtest's allocation meter prices.
+        const baseline = `var a=[1,2,3];return Math.max(1,2,3);`;
         const armed = await run('regtest', body);
         const legacy = await runLegacy(body, 'APPLY_LENGTH_METER_ACTIVATION');
         const armedBaseline = await run('regtest', baseline);

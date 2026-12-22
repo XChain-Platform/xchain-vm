@@ -93,6 +93,7 @@ const HEIGHT_GATES = [
     { name: 'host-error-stack-strip', source: 'HOST_ERROR_STACK_STRIP_ACTIVATION', active: XChainVM.isHostErrorStackStripActive },
     { name: 'host-fault-halt', source: 'HOST_FAULT_HALT_ACTIVATION', active: XChainVM.isHostFaultHaltActive },
     { name: 'vm-payable-address', source: 'VM_PAYABLE_ADDRESS_ACTIVATION', active: XChainVM.isVmPayableAddressActive },
+    { name: 'allocation-meter', source: 'ALLOCATION_METER_ACTIVATION', active: XChainVM.isAllocationMeterActive },
     { name: 'math-exact-arith', source: 'MATH_EXACT_ARITH_ACTIVATION', active: XChainVM.isMathExactArithActive },
 ].map((g) => ({ ...g, table: XChainVM[g.source] }));
 // A per-coin height table keys on '<COIN>:<network>'; a per-network table keys on the bare network.

@@ -239,7 +239,9 @@ const stripScriptErrorStacks = () => `
 
 // Saves Object.defineProperty for the harness, then freezes defineProperty,
 // defineProperties and descriptor-taking Object.create against getter traps.
-const stripScriptDefineProperty = () => `
+// openCreate leaves the guarded Object.create configurable for the allocation meter's
+// harness, which wraps it and then locks it before any contract code runs.
+const stripScriptDefineProperty = (openCreate) => `
     // Save Object.defineProperty for the harness to use (it needs to lock __gas).
     // Store as a non-enumerable global so harness can access it, then harness deletes it.
     var _defineProperty = Object.defineProperty;
@@ -260,8 +262,9 @@ const stripScriptDefineProperty = () => `
     assertNeutered(Object, 'defineProperties', 'Object.defineProperties');
     var _origCreate = Object.create;
     var _safeCreate = function(proto) { if (arguments.length > 1) throw new Error('Object.create with property descriptors is not allowed'); return _origCreate(proto); };
-    try { _defineProperty(Object, 'create', { value: _safeCreate, writable: false, configurable: false }); } catch(e) {}
-    assertLocked(Object, 'create', _safeCreate, 'Object.create');
+    try { _defineProperty(Object, 'create', { value: _safeCreate, writable: false, configurable: ${openCreate === true} }); } catch(e) {}
+    ${openCreate === true ? "if (Object.create !== _safeCreate) throw new Error('Object.create was not replaced');"
+        : "assertLocked(Object, 'create', _safeCreate, 'Object.create');"}
 `;
 
 // Removes console and the host process/require/importScripts surface.
@@ -314,7 +317,7 @@ const stripScriptSafeMath = () => `
 // is simply absent from `names` and never deleted (exactly how a pre-activation
 // node behaves). Everything after the toDelete loop is fixed neutering logic that
 // does not depend on the list.
-const buildStripScript = (names, stripBigIntSurface, stripFloatSurface) => [
+const buildStripScript = (names, stripBigIntSurface, stripFloatSurface, openCreate) => [
     stripScriptProtoCapture(),
     stripScriptDeleteGlobals(names),
     stripScriptFunctionCtors(),
@@ -324,7 +327,7 @@ const buildStripScript = (names, stripBigIntSurface, stripFloatSurface) => [
     stripScriptBigIntSurface(stripBigIntSurface),
     stripScriptFloatSurface(stripFloatSurface),
     stripScriptErrorStacks(),
-    stripScriptDefineProperty(),
+    stripScriptDefineProperty(openCreate),
     stripScriptHostGlobals(),
     stripScriptSafeMath()
 ].join('');
@@ -343,6 +346,8 @@ const buildStripScript = (names, stripBigIntSurface, stripFloatSurface) => [
  *        globals and neuter the related DataView and prototype constructor surface.
  * @param {boolean} [opts.stripFloatSurface=false] - remove float typed-array
  *        globals and neuter the related DataView surface.
+ * @param {boolean} [opts.openCreate=false] - leave the guarded Object.create for the
+ *        allocation meter's harness to wrap and lock.
  */
 function stripGlobals(isolate, context, opts) {
     const stripPromise = !!(opts && opts.stripPromise);
@@ -356,7 +361,7 @@ function stripGlobals(isolate, context, opts) {
     const names = STRIPPED_GLOBAL_NAMES.filter((n) =>
         (n !== 'Promise' || stripPromise) && (n !== 'WebAssembly' || stripWasm));
     const script = isolate.compileScriptSync(
-        buildStripScript(names, stripWasm || stripBigIntSurface, stripFloatSurface));
+        buildStripScript(names, stripWasm || stripBigIntSurface, stripFloatSurface, !!(opts && opts.openCreate)));
     script.runSync(context);
 }
 

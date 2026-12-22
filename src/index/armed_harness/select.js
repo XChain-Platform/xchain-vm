@@ -36,6 +36,7 @@ const parseArgumentMeter = require('./parse_argument_meter.js');
 const toNumberSizeMeter = require('./tonumber_size_meter.js');
 const transactionPayment = require('./transaction_payment.js');
 const payableAddress = require('./payable_address.js');
+const allocationMeter = require('./allocation_meter.js');
 const nativeStackTerminal = require('../native_stack/harness_rule.js');
 const { isHostErrorStackStripActive } = require('../host_error_stack_strip_heights.js');
 const { isHostCallBoundsActive } = require('../host_call_bounds.js');
@@ -47,12 +48,13 @@ const { isObservableNativeInputMeterActive } = require('../height_gates/observab
 const { isParseArgumentMeterActive } = require('../height_gates/parse_argument_meter.js');
 const { isToNumberSizeMeterActive } = require('../height_gates/tonumber_size_meter.js');
 const { isVmPayableAddressActive } = require('../height_gates/payable_address.js');
+const { isAllocationMeterActive } = require('../height_gates/allocation_meter.js');
 
 // The rules in their fixed order; a rule's bit is 1 << its index. The native stack
 // rule is last so it can be dropped without moving any other bit.
 const RULES = [resourceFaultSignal, hostErrorStackStrip, hostCallBounds, stringifyReentry, perElementMeter,
     stringReceiverMeter, toStringSizeMeter, observableNativeInputMeter, parseArgumentMeter,
-    toNumberSizeMeter, transactionPayment, payableAddress, nativeStackTerminal];
+    toNumberSizeMeter, transactionPayment, payableAddress, allocationMeter, nativeStackTerminal];
 const bitOf = (rule) => 1 << RULES.indexOf(rule);
 
 // Replace one exact span of a rule's helper text, refusing a text it no longer matches.
@@ -91,6 +93,18 @@ const COUPLINGS = [
             '        var n = +value;\n', '        var n = +__tnInput(value);\n'),
     },
     {
+        rule: perElementMeter, with: allocationMeter,
+        apply: (text) => allocationMeter.PER_ELEMENT_EDITS.reduce((t, [a, b]) => rewriteOnce(perElementMeter.LABEL, t, a, b), text),
+    },
+    {
+        rule: hostErrorStackStrip, with: allocationMeter,
+        apply: (text) => allocationMeter.HOST_RESULT.reduce((t, [a, b]) => rewriteOnce(hostErrorStackStrip.LABEL, t, a, b), text),
+    },
+    {
+        rule: toNumberSizeMeter, with: allocationMeter,
+        apply: (text) => allocationMeter.TONUMBER_HELPERS.reduce((t, [a, b]) => rewriteOnce(toNumberSizeMeter.LABEL, t, a, b), text),
+    },
+    {
         rule: perElementMeter, with: toNumberSizeMeter,
         apply: (text) => rewriteOnce(perElementMeter.LABEL, rewriteOnce(perElementMeter.LABEL, text,
             '            var size = +rawSize;\n', '            var size = +__tnInput(rawSize);\n'),
@@ -109,6 +123,16 @@ const NATIVE_STACK_TONUMBER = [
     ['function __nstLen(v) { var n = +v;', 'function __nstLen(v) { var n = +__tnInput(v);'],
     ['for (var i = 0; i < segments.length; i++) {', 'for (var i = 0; i < __tnInput(segments.length); i++) {'],
 ];
+// Build a coupled edit list once per list it starts from. The derivation locates each
+// list once, so combinations that share a list must hand it the same array.
+function oncePerList(build) {
+    const built = new WeakMap();
+    return (edits) => {
+        if (!built.has(edits)) built.set(edits, build(edits));
+        return built.get(edits);
+    };
+}
+
 const EDIT_COUPLINGS = [stringReceiverMeter, observableNativeInputMeter].map((rule) => ({
     rule, with: parseArgumentMeter,
     edits: parseArgumentMeter.repriceParseEdits(rule.LABEL, rule.EDITS),
@@ -116,6 +140,37 @@ const EDIT_COUPLINGS = [stringReceiverMeter, observableNativeInputMeter].map((ru
     rule: nativeStackTerminal, with: toNumberSizeMeter,
     edits: nativeStackTerminal.EDITS.map(([from, to], i) => [from, i !== 0 ? to
         : NATIVE_STACK_TONUMBER.reduce((text, [a, b]) => rewriteOnce(nativeStackTerminal.LABEL, text, a, b), to)]),
+}, {
+    // The re-entrant JSON.stringify wrapper captures its own native, which takes the
+    // allocation meter's output charge as the legacy wrapper's does.
+    rule: stringifyReentry, with: allocationMeter,
+    map: oncePerList((edits) => edits.map(([from, to], i) => [from, i !== 0 ? to
+        : rewriteOnce(stringifyReentry.LABEL, to, ...allocationMeter.REENTRY_STRINGIFY)])),
+}, {
+    // The observable native-input meter rewrites the String concat block, so armed
+    // beside it the allocation meter's concat call goes into that rewritten text.
+    rule: allocationMeter, with: observableNativeInputMeter,
+    map: oncePerList((edits) => edits.filter((edit) => edit !== allocationMeter.STRING_CONCAT_EDIT)),
+}, {
+    // Applied after the parse-argument entry above, to whichever edit list it left.
+    rule: observableNativeInputMeter, with: allocationMeter,
+    map: oncePerList((edits) => edits.map(([from, to]) => [from, !to.includes(allocationMeter.ONIM_STRING_CONCAT[0]) ? to
+        : rewriteOnce(observableNativeInputMeter.LABEL, to, ...allocationMeter.ONIM_STRING_CONCAT)])),
+}, {
+    // Applied after the entries above, to whichever edit list they left.
+    rule: nativeStackTerminal, with: allocationMeter,
+    map: oncePerList((edits) => edits.map(([from, to], i) => [from, i !== 0 ? to
+        : [allocationMeter.NATIVE_STACK_GAS, ...allocationMeter.NATIVE_STACK_TEXT].reduce(
+            (text, [a, b]) => rewriteOnce(nativeStackTerminal.LABEL, text, a, b), to)])),
+}, {
+    // The ToNumber rule rewrites __lockMethod too, so armed beside it the allocation
+    // meter's recorded lock goes into that rewritten text.
+    rule: allocationMeter, with: toNumberSizeMeter,
+    map: oncePerList((edits) => edits.filter((edit) => edit !== allocationMeter.LOCK_EDIT && edit !== allocationMeter.SPREAD_METER_EDIT)),
+}, {
+    rule: toNumberSizeMeter, with: allocationMeter,
+    map: oncePerList((edits) => edits.map(([from, to]) => [from, [allocationMeter.LOCK_EDIT, allocationMeter.TONUMBER_SPREAD_METER]
+        .reduce((text, pair) => !text.includes(pair[0]) ? text : rewriteOnce(toNumberSizeMeter.LABEL, text, ...pair), to)])),
 }]);
 
 function rulesFor(mask) {
@@ -128,7 +183,7 @@ function rulesFor(mask) {
             if (c.rule === rule && armed.includes(c.with)) helpers = c.apply(helpers);
         let edits = rule.EDITS;
         for (const c of EDIT_COUPLINGS)
-            if (c.rule === rule && armed.includes(c.with)) edits = c.edits;
+            if (c.rule === rule && armed.includes(c.with)) edits = c.map ? c.map(edits) : c.edits;
         return { label: rule.LABEL, edits, helpers };
     });
 }
@@ -170,6 +225,7 @@ function harnessMask(gates) {
         (gates.toNumberSizeMeter ? bitOf(toNumberSizeMeter) : 0) |
         (gates.transactionPayment ? bitOf(transactionPayment) : 0) |
         (gates.payableAddress ? bitOf(payableAddress) : 0) |
+        (gates.allocationMeter ? bitOf(allocationMeter) : 0) |
         (gates.nativeStackTerminal ? bitOf(nativeStackTerminal) : 0);
 }
 
@@ -193,6 +249,7 @@ function executionHarnessMask(opts, coin, height, resourceFaultSignalOn, nativeS
             ? isToNumberSizeMeterActive(opts.network, blockTime) : toNumberSizeMeterOn === true,
         transactionPayment: Object.hasOwn(opts, 'transactionPayment'),
         payableAddress: isVmPayableAddressActive(opts.network, coin, height),
+        allocationMeter: isAllocationMeterActive(opts.network, coin, height),
         nativeStackTerminal: nativeStackTerminalOn === true,
     });
 }

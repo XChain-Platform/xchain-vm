@@ -21,12 +21,14 @@
 // route back to the native constructors. Each spoof is paired with a twin of
 // the same shape and message length; caught or discarded by a finally, the two
 // must settle identically and keep running. Real overflows stay terminal, and
-// constructing an error costs the same gas armed as unarmed.
+// constructing an error costs the same gas armed as unarmed, past the price
+// regtest's allocation meter puts on the error object.
 
 'use strict';
 
 const assert = require('assert');
 const { createVM, execute } = require('../../fuzz/helpers/harness.js');
+const { ALLOCATION_SLOT_GAS, PROPERTY_GAS } = require('../../../src/metering/allocation_costs.js');
 
 let XChainVM = null;
 try {
@@ -108,8 +110,9 @@ const REAL = [
         wrap(FAT + ' for (var i = 0; i < 3; i++) { try { try { new Array(-1); } catch (e) { throw e; } } catch (e2) {} } ' +
             'try { r(0); } catch (e) { return 1; }')],
     ['unbounded recursion caught by the contract', wrap('function f(n){ return f(n + 1); } try { f(0); } catch (e) { return 1; }')],
+    // Deep enough to overflow join, shallow enough that regtest's priced nesting stays under the ceiling.
     ['a deeply nested array join caught by the contract',
-        wrap('var a = []; for (var i = 0; i < 20000; i++) a = [a]; try { return a.join(",").length; } catch (e) { return 1; }')],
+        wrap('var a = []; for (var i = 0; i < 10000; i++) a = [a]; try { return a.join(",").length; } catch (e) { return 1; }')],
 ];
 
 async function run(code, mode) {
@@ -178,11 +181,15 @@ function describeSpoofs(label, mode) {
         it('constructing errors costs the same gas armed as unarmed', async function () {
             const base = wrap('var n = 0; for (var i = 0; i < 50; i++) { var e = ({ message: "r" + i }); n += e.message.length; } return n;');
             const ctor = wrap('var n = 0; for (var i = 0; i < 50; i++) { var e = new RangeError("r" + i); n += e.message.length; } return n;');
-            const sub = wrap('class X extends Error {} var n = 0; for (var i = 0; i < 50; i++) { var e = new X("r" + i); n += e.message.length; } return n;');
+            // Both bodies make the same member write, which regtest's allocation meter prices.
+            const sub = wrap('class X extends Error {} var n = 0; for (var i = 0; i < 50; i++) { var e = new X("r" + i); e.message = "r" + i; n += e.message.length; } return n;');
             const subBase = wrap('class X {} var n = 0; for (var i = 0; i < 50; i++) { var e = new X("r" + i); e.message = "r" + i; n += e.message.length; } return n;');
             const delta = async (mode, a, b) => (await run(a, mode)).gasUsed - (await run(b, mode)).gasUsed;
-            assert.strictEqual(await delta(ARMED, ctor, base), await delta(MAINNET, ctor, base));
-            assert.strictEqual(await delta(ARMED, sub, subBase), await delta(MAINNET, sub, subBase));
+            // Regtest's allocation meter prices each of the 50 error objects, and the base's
+            // one-property literal two slots above a construction with one argument.
+            const errors = 50 * 64, literals = 50 * (PROPERTY_GAS - ALLOCATION_SLOT_GAS);
+            assert.strictEqual(await delta(ARMED, ctor, base), await delta(MAINNET, ctor, base) + errors - literals);
+            assert.strictEqual(await delta(ARMED, sub, subBase), await delta(MAINNET, sub, subBase) + errors);
         });
     });
 

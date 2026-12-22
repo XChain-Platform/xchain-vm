@@ -47,20 +47,16 @@ describe('tostring size meter: rule source', function () {
     });
 
     it('derives beside every rule select.js currently lists in RULES', function () {
-        const selected = select.RULES
-            .filter((selectedRule) => selectedRule.LABEL !== rule.LABEL &&
-                selectedRule.LABEL !== 'string receiver meter')
-            .map((selectedRule) => ({
-                label: selectedRule.LABEL,
-                edits: selectedRule.EDITS,
-                helpers: selectedRule.HELPERS,
-            }));
-        const combined = deriveHarness(HARNESS_SOURCE, selected.concat([{
-            label: rule.LABEL,
-            edits: rule.EDITS,
-            helpers: rule.HELPERS,
-        }]));
-
-        assert.strictEqual(typeof combined, 'string');
+        // Two listed rules may edit one harness line, which select.js settles for the pair,
+        // so every rule is armed through it, with and without this one.
+        assert.ok(select.RULES.includes(rule));
+        const every = (1 << select.RULES.length) - 1;
+        const combined = select.deriveHarnessFor(every);
+        const without = select.deriveHarnessFor(every & ~(1 << select.RULES.indexOf(rule)));
+        for (const [from, to] of rule.EDITS) {
+            assert.strictEqual(combined.split(to).length, 2);
+            assert.strictEqual(without.split(to).length, 1);
+            assert.strictEqual(without.split(from).length, 2);
+        }
     });
 });

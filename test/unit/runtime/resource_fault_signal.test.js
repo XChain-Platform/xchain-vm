@@ -81,7 +81,8 @@ const SPOOFS = [
 
 const REAL_RECURSION = wrap('function f(n){ return f(n+1); } return f(0);');
 const REAL_RECURSION_CAUGHT = wrap('function f(n){ return f(n+1); } try { f(0); } catch (e) {} throw new Error(\'x\');');
-const REAL_NATIVE_DEPTH = wrap('var a=[]; for (var i=0;i<20000;i++) a=[a]; return a.join(\',\').length;');
+// Deep enough to overflow join, shallow enough that regtest's priced nesting stays under the ceiling.
+const REAL_NATIVE_DEPTH = wrap('var a=[]; for (var i=0;i<10000;i++) a=[a]; return a.join(\',\').length;');
 const REAL_OOM = wrap('var a = [...new Array(100000000)]; return a.length;');
 
 // Run one contract in a fresh VM and record the host signals the classifier saw.
@@ -133,7 +134,11 @@ function describeArmedRealFaults() {
     });
     describe('armed (regtest): a real memory-limit disposal settles out_of_memory', function () {
         it('a memory-limit disposal is out_of_memory at the ceiling, not timeout', async function () {
-            const r = await run(REAL_OOM, ARMED);
+            // Regtest's allocation meter makes the gas ceiling bind before this allocation,
+            // so the disposal runs on mainnet, armed here from genesis with that meter unarmed.
+            const priced = await run(REAL_OOM, ARMED);
+            assert.match(String(priced.error), /^out_of_gas:/);
+            const r = await run(REAL_OOM, MAINNET);
             assert.strictEqual(r.error, 'out_of_memory: isolate memory limit exceeded');
             assert.strictEqual(r.gasUsed, CEILING);
         });

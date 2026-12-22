@@ -22,6 +22,7 @@
 const crypto = require('crypto');
 const GasTracker        = require('../../gas.js');
 const { effectiveCeiling } = require('../../gas.js');
+const { ALLOCATION_HEAP_LIMIT_MB } = require('../../metering/allocation_costs.js');
 const StateManager      = require('../../state.js');
 const EmissionCollector = require('../../collector.js');
 const sandbox = require('../../sandbox.js');
@@ -35,7 +36,7 @@ const {
     isStateKeyStorableActive, isMeteringEvalOrderActive, isCallSpreadMeterActive, isRestPatternMeterActive,
     pkg3CoinFromAddress, isPkg3SandboxActive, isBigIntSurfaceStripActive,
     isResourceFaultSignalActive, isNativeStackTerminalActive,
-    isReturnOversizeActive,
+    isAllocationMeterActive, isReturnOversizeActive,
 } = require('./activations.js');
 const { checkExecLint } = require('./exec_lint.js');
 const { isGasCeilingExhaustedActive } = require('../gas_ceiling_exhausted_heights.js');
@@ -176,10 +177,11 @@ module.exports = {
             // normally, so committing here forks. Raising the same
             // HostFaultError the subprocess executor raises for a spawn failure
             // routes it to the indexer's EXECUTOR_UNAVAILABLE halt-and-retry
-            // path, which writes no verdict at all.
+            // path, which writes no verdict at all. The allocation meter fixes one heap limit.
+            const allocationMeterOn = isAllocationMeterActive(opts.network, __execLintCoin, __execLintHeight);
             let env;
             try {
-                env = this.isolateManager.createIsolate();
+                env = this.isolateManager.createIsolate(allocationMeterOn ? ALLOCATION_HEAP_LIMIT_MB : undefined);
             } catch (e) {
                 throw new HostFaultError('execution isolate unavailable: ' + e.message);
             }
@@ -214,7 +216,7 @@ module.exports = {
                 stripPromise,
                 stripWasm: __pkg3SandboxOn,
                 stripBigIntSurface: __stripBigIntSurface,
-                stripFloatSurface,
+                stripFloatSurface, openCreate: allocationMeterOn, // its harness wraps, then locks, create
             }));
             // Resolve read-only data into synchronous accessor objects. Accepts
             // either plain serializable snapshots (the canonical form, required by
@@ -262,7 +264,7 @@ module.exports = {
             try {
                 meteredCode = this.getMeteredCode(
                     __codeStr, __specEvalOrder, __meterCallSpread, __meterRestPattern, __codeHash,
-                    __nativeStackTerminal, meterToNumberOn);
+                    __nativeStackTerminal, meterToNumberOn, allocationMeterOn);
             } catch (e) {
                 if (__overflowIsHostFault && isHostStackOverflow(e))
                     throw new HostFaultError('metering stack overflow: ' + e.message);

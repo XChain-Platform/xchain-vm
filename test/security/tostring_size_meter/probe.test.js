@@ -20,34 +20,37 @@ const { ARGUMENT_LENGTH, VECTORS } = require('./helpers/vectors.js');
 
 const CONTEXT = { height: 100, timestamp: 4000000000, hash: 'tostring-size' };
 const OPTIONS = { method: 'default', network: 'regtest', blockContext: CONTEXT };
+// The allocation meter, armed on regtest only, converts and prices these inputs itself, so
+// this rule is read on mainnet for them, where both it and its parse rule are armed too.
+const networkFor = (fn) => (['encodeURIComponent', 'encodeURI', 'escape'].includes(fn) ? 'mainnet' : 'regtest');
 
 // Hold the parse argument meter off in every run: armed, it charges a converted
 // parseInt or parseFloat argument itself, so this rule would add nothing to it.
-async function run(code) {
+async function run(code, network) {
     const saved = PARSE_ARGUMENT_METER_ACTIVATION.regtest;
     PARSE_ARGUMENT_METER_ACTIVATION.regtest = null;
     const vm = createVM({ gasCeiling: 1000000, maxCpuTimeMs: 30000 });
     vm.beginBlock();
-    try { return await execute(vm, code, OPTIONS); }
+    try { return await execute(vm, code, { ...OPTIONS, network: network || 'regtest' }); }
     finally {
         if (vm.endBlock) vm.endBlock();
         PARSE_ARGUMENT_METER_ACTIVATION.regtest = saved;
     }
 }
 
-async function runBelowGate(code) {
-    const saved = TOSTRING_SIZE_METER_ACTIVATION.regtest;
-    TOSTRING_SIZE_METER_ACTIVATION.regtest = 9999999999;
+async function runBelowGate(code, network = 'regtest') {
+    const saved = TOSTRING_SIZE_METER_ACTIVATION[network];
+    TOSTRING_SIZE_METER_ACTIVATION[network] = 9999999999;
     try {
-        return await run(code);
+        return await run(code, network);
     } finally {
-        TOSTRING_SIZE_METER_ACTIVATION.regtest = saved;
+        TOSTRING_SIZE_METER_ACTIVATION[network] = saved;
     }
 }
 
-async function acrossGate(code) {
-    const armed = await run(code);
-    const below = await runBelowGate(code);
+async function acrossGate(code, network) {
+    const armed = await run(code, network);
+    const below = await runBelowGate(code, network);
     assert.strictEqual(armed.success, true, 'armed: ' + armed.error);
     assert.strictEqual(below.success, true, 'below the gate: ' + below.error);
     assert.strictEqual(armed.returnValue, below.returnValue);
@@ -71,7 +74,7 @@ async function assertPadConversion(method) {
     for (const fn of [...new Set(VECTORS.map((vector) => vector.fn))]) {
         it(`${fn} charges new String and toString results once`, async function () {
             for (const vector of VECTORS.filter((entry) => entry.fn === fn)) {
-                const { armed, below } = await acrossGate(vector.code);
+                const { armed, below } = await acrossGate(vector.code, networkFor(fn));
                 const delta = armed.gasUsed - below.gasUsed;
                 if (vector.form === 'primitive') assert.strictEqual(delta, 0, fn);
                 else {
