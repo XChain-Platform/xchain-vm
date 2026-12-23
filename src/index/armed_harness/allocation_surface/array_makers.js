@@ -104,10 +104,10 @@ const COPY_METHODS = `    // ----- allocation meter: array methods -----
             return r;
         }
         if (name === 'with') {
-            var at = +a[0];
+            var given = +a[0], at = given;
             at = at !== at ? 0 : at - (at % 1 || 0);
             if (at < 0) at += len;
-            if (!(at >= 0 && at < len)) return __amCall(native, [], at);
+            if (!(at >= 0 && at < len)) return __amCall(native, [], given);
         }
         __amSlots(len);
         for (k = 0; k < len; k++) __amDefine(r, k, name === 'toReversed' ? o[len - 1 - k] : (name === 'with' && k === at ? a[1] : o[k]));
@@ -138,6 +138,8 @@ const CHANGE_METHODS = `    // One store into a contract's object, its gap paid 
         if (!__isArray(o)) for (i = len; i > len - cut + ins; i--) { __amDue(1); delete o[i - 1]; }
         for (i = 0; i < ins; i++) __amSetAt(o, s + i, a[i + 2]);
         __amPay();
+        // A getter can have cut the array short, so setting its length grows it again.
+        if (__isArray(o) && o.length < len) __amLengthGrow(o, len - cut + ins);
         o.length = len - cut + ins;
         return r;
     }
@@ -185,6 +187,11 @@ const CHANGE_METHODS = `    // One store into a contract's object, its gap paid 
         for (i = 0; i < list.length; i++) __amSetAt(o, i, list[i]);
         for (; i < len; i++) { __amDue(1); if (i in o) delete o[i]; }
     }
+    // An index argument that is an object runs contract code inside fill or copyWithin, after
+    // the length was paid; harness code then makes each store and pays for its gap.
+    function __amIndexCode(name, a) {
+        return name === 'fill' ? __amIsObj(a[1]) || __amIsObj(a[2]) : name === 'copyWithin' && (__amIsObj(a[0]) || __amIsObj(a[1]) || __amIsObj(a[2]));
+    }
     // The slots a native can add to, or sort beside, the array it changes in place.
     function __amInPlaceSlots(name, o, a) {
         if (name === 'push' || name === 'unshift') __amSlots(a.length);
@@ -200,6 +207,7 @@ const CHANGE_METHODS = `    // One store into a contract's object, its gap paid 
                     return __amChanged(name, __amThis(native, this), arguments);
                 }
                 __amInPlaceSlots(name, this, arguments);
+                if (__amIndexCode(name, arguments)) return __amChanged(name, this, arguments);
                 return native.apply(this, arguments);
             };
         if (name === 'slice') return function() { return __amSliced(__amThis(native, this), arguments); };

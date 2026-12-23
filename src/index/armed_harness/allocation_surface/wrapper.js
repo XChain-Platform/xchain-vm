@@ -177,6 +177,8 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
         // An indexed accessor turns the receiver's elements into a dictionary.
         accessor: function(self, args) {
             if (!__amIsObj(self)) return 0;
+            // Converted before the elements are counted, where the native would convert it.
+            if (typeof args[1] === 'function') args[0] = __amKeyOf(args[0]);
             if (!__amIsObj(args[0])) { if (__amIndex(args[0]) < 0) return 0; __amIndexGrow(self, args[0]); }
             else __amLiteralKey(args[0]);
             return 2 * __amElementCount(self);

@@ -77,7 +77,10 @@ const HOST_RESULT = [
 ];
 const TONUMBER_HELPERS = [
     // Each remembered source text is an entry of a table that lives as long as the call.
-    ['            __tnCall(__tnSourceSet, __tnSourceMap, pairs[i][0], pairs[i][1]);', '            { __amSlots(5); __tnCall(__tnSourceSet, __tnSourceMap, pairs[i][0], pairs[i][1]); }'],
+    // The first call, which the metering puts ahead of every contract statement, fills it;
+    // a later one pays the same and changes nothing.
+    ['    var __tnRememberSources = function(pairs) {', '    var __tnSourcesSet = false; var __tnRememberSources = function(pairs) { var sealed = __tnSourcesSet; __tnSourcesSet = true;'],
+    ['            __tnCall(__tnSourceSet, __tnSourceMap, pairs[i][0], pairs[i][1]);', '            { __amSlots(5); if (!sealed) __tnCall(__tnSourceSet, __tnSourceMap, pairs[i][0], pairs[i][1]); }'],
     ['else target[key] = value;', 'else { var p = __amKeyOf(key); __amStore(target, p, __amCharge(target, p, value)); }'],
     // Fixed argument lists, so a Math call runs no array iterator.
     ['            return orig(...args);', '            return args.length === 1 ? orig(args[0]) : (args.length === 2 ? orig(args[0], args[1]) : __amRawApply(orig, undefined, args));'],
@@ -134,9 +137,18 @@ const SYNTAX_HELPERS = `    // ----- allocation meter: syntax prices -----
         var i = __amIsObj(k) ? 1024 : __amIndex(k);
         return i >= 0 ? ${SLOT} * (i < 1025 ? i + 1 : 1025) : 0;
     }
-    // [...val], one element at a time, each paid before the next is read.
+    // Slots an item of a spread source takes: its own, and the pair a Map makes, a Set's
+    // step, or the number a view reads.
+    function __amItemSlots(x) {
+        if (!__amIsObj(x) || __isArray(x)) return 1;
+        if (__amIsView && __amIsView(x)) return 3;
+        if (__amIsMap(x)) return 4;
+        try { __amCall(__amSetSizeGet, x); return 2; } catch (e) { return 1; }
+    }
+    // [...val], one element at a time, each paid before the next is read. The source can
+    // have grown since its operation code measured it, so every item draws its full price.
     function __amDrain(val) {
-        var out = __amNullArray(), n = 0, i;
+        var out = __amNullArray(), n = 0, i, per = ${SLOT} * __amItemSlots(val);
         if (__isArray(val) && !__getOwnDesc(val, __amIterSym) && __getProto(val) === __amArrProto &&
             __getOwnDesc(__amArrProto, __amIterSym).value === __amPricedValues &&
             __getOwnDesc(__amIterProtos[0], 'next').value === __amPricedNexts[0]) {
@@ -156,7 +168,7 @@ const SYNTAX_HELPERS = `    // ----- allocation meter: syntax prices -----
             var r = __amCall(next, it);
             if (!__amIsObj(r)) throw new __amTypeError('Iterator result ' + __amText(r) + ' is not an object');
             if (r.done) return out;
-            __amUse(${SLOT});
+            __amUse(per);
             out[n++] = r.value;
         }
     }

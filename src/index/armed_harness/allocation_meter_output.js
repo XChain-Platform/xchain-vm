@@ -149,12 +149,20 @@ const JOIN_HELPERS = `    // Receivers being joined, for the cycle rule the nati
         };
     }
     // TypedArray join: the separators and the widest print of each element are charged
-    // before it runs; the separator is converted here once.
+    // before it runs. The separator is converted here once, and that can resize the buffer:
+    // the elements are counted before it, as the native counts them, and read after it, so
+    // where the two differ the text is joined from a list of the first count.
     function __amTaJoinParts(native) {
         return function(sep) {
             var n;
             try { n = __amCall(__amViewLen.get, this); } catch (e) { return __amCall(native, this); }
-            var s = sep === undefined ? ',' : __amText(sep);
+            var s = sep === undefined ? ',' : __amText(sep), m = __amViewLength(this);
+            if (m !== n) {
+                __amSlots(n);
+                var list = __amNullArray();
+                for (var i = 0; i < n; i++) list[i] = i < m ? this[i] : '';
+                return __amCall(__ajoin, list, s);
+            }
             var width = __amCall(__amByteLen, this) / n;
             if (n > 0) __gas(n * (width > 2 ? 11 : (width > 1 ? 6 : 4)) + (n - 1) * s.length);
             return native.call(this, s);

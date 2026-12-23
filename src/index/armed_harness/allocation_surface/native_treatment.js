@@ -27,6 +27,12 @@
  *           a contract cannot answer for
  *   small   makes at most a fixed amount, stated in the note, which its gas covers
  *   none    makes nothing
+ *
+ * Every row keeps one order: each conversion, getter, iterator step and callback runs
+ * first, then the data is measured, then paid for, then built from. Where the language
+ * puts contract code in the middle, the data is measured again after it, or each part is
+ * paid as it is taken. test/determinism/allocation_meter/growth_hooks.test.js runs every
+ * row on data that grows and shrinks at each such moment.
  ********************************************************************/
 // @ts-nocheck
 'use strict';

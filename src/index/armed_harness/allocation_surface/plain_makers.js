@@ -317,7 +317,9 @@ const REVIVE_HELPERS = `    // The reviver walk of JSON.parse. A reviver can gra
     function __amIsRaw(v) { return typeof __amIsRawNative === 'function' && __amIsRawNative(v); }
     function __amJsonParse(native) {
         return function(text, reviver) {
-            var v = native(__amIsObj(text) ? __amText(text) : text);
+            // Below the depth guard's start the wrapper hands an object on unconverted.
+            if (__amIsObj(text)) { text = __amText(text); __gas(text.length); __amParse(text); }
+            var v = native(text);
             return typeof reviver === 'function' ? __amRevive(v, reviver) : v;
         };
     }

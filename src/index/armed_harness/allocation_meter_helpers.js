@@ -31,7 +31,7 @@ const { OBJECT_UNITS, ARRAY_GAS } = require('./allocation_surface/plain_makers.j
 const HELPERS = `    // ----- allocation meter (armed harness only) -----
     var __amCharCodeAt = String.prototype.charCodeAt;
     var __amStrValueOf = String.prototype.valueOf;
-    var __amArrProto = Array.prototype;
+    var __amArrProto = Array.prototype, __amFreshSymbol = Symbol;
     var __amIsView = typeof ArrayBuffer === 'function' ? ArrayBuffer.isView : null;
     var __amHigh = new WeakMap();
     var __amHighGet = WeakMap.prototype.get;
@@ -158,6 +158,11 @@ const HELPERS = `    // ----- allocation meter (armed harness only) -----
         try { return __amCall(__amSetSizeGet, x); } catch (e) {}
         return 0;
     }
+    // What a set gained since it was last paid for.
+    function __amSetGrown(tally) {
+        var n = __amCall(__amSetSizeGet, tally.set);
+        if (n > tally.held) { __gas(${1 + 3 * SLOT} * (n - tally.held)); tally.held = n; }
+    }
     // Operation codes the metering transform passes to __gas as a string first
     // argument, ahead of the allocation they price (allocation_meter_sinks.js holds
     // the write sinks and spread sources).
@@ -170,6 +175,10 @@ const HELPERS = `    // ----- allocation meter (armed harness only) -----
         // copy the engine makes itself.
         if (op === 'O') { __amKeyedSpread(a, __amPaid); return a; }
         if (op === 'o') { __amKeyedSpread(a, __amAllocGas); return a; }
+        // The source of an object rest, after every other part of its pattern has run. The
+        // key is new each time, so no contract can have put a property under it.
+        if (op === 'z') { __amKeyedSpread(a, __amAllocGas); return __amFreshSymbol(); }
+        if (op === 'i') return __amOwnList(a);
         if (op === 'c') return __amName(a);
         if (op === 'q') return __amRead(a, b);
         if (op === 'f') return __amForIn(a);

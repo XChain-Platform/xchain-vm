@@ -128,6 +128,16 @@ const PER_ELEMENT_EDITS = [
      '                __allocGas(thisSize + __pemCall(__pemSizeGet, other)); __amSlots(3 * (thisSize + __pemCall(__pemSizeGet, other)));\n'],
     ['            __allocGas(thisSize + claim);\n',
      '            __allocGas(thisSize + claim); __amSlots(3 * (thisSize + (claim > 0 ? claim : 0)));\n'],
+    // The receiver is copied after the set-like's getters and its keys method have run, and
+    // an intersection keeps each element its has method was asked about, so what either adds
+    // to the receiver is paid before the copy or as it is asked for.
+    ["            var tally = { walked: 0, pending: 0, claimed: claim > 0 ? claim : 0 };\n",
+     "            var tally = { walked: 0, pending: 0, claimed: claim > 0 ? claim : 0, set: this, held: thisSize, asked: 0 };\n"],
+    ['                has: function(k) { return __pemCall(hasFn, other, k); },\n',
+     '                has: function(k) { if (++tally.asked > tally.held) __gas(' + (1 + 3 * SLOT) + '); return __pemCall(hasFn, other, k); },\n'],
+    ['            try {\n                return __pemCall(orig, this, record);\n',
+     '            try {\n                __amSetGrown(tally); return __pemCall(orig, this, record);\n'],
+    ['            var nextFn = it.next;\n            if (typeof nextFn', '            var nextFn = it.next; __amSetGrown(tally);\n            if (typeof nextFn'],
     // String.raw builds its result one segment at a time, two string nodes each.
     ['        if (count === 0) return \'\';\n        __allocGas(count);\n',
      '        if (count === 0) return \'\';\n        __allocGas(count); __amSlots(4 * count);\n'],

@@ -150,13 +150,22 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
     function __amSpreadSource(x) {
         if (typeof x === 'string' || __isArray(x)) { __amPaid(${SLOT} * x.length); return x; }
         if (x === null || typeof x !== 'object') return x;
-        if (__amIsView && __amIsView(x)) { var n = __amViewLength(x); __amPaid(${SLOT} * n); __amSlots(2 * n); return x; }
+        if (__amIsView && __amIsView(x)) { __amPaid(${3 * SLOT} * __amViewLength(x)); return x; }
         var s = __amSetSize(x);
-        // Each Map entry is also a fresh pair.
-        if (s > 0) { __amPaid(${SLOT} * s); __amSlots(__amIsMap(x) ? 3 * s : s); return x; }
+        if (s > 0) { __amPaid(${SLOT} * s * __amItemSlots(x)); return x; }
         var it = __getOwnDesc(x, __amIterSym);
         if (it && (it.value === __amArrValues || it.value === __amPricedValues)) { __amPaid(${SLOT} * __amDataLength(x)); return x; }
         return __amIterFor(x);
+    }
+    // The list an array rest pattern walks: a fresh harness list, whose items a replaced
+    // iterator method would answer for a second time.
+    function __amOwnList(list) {
+        if (__amPlainCount(list) >= 0) return list;
+        __defProp(list, __amIterSym, { value: function() {
+            var i = 0;
+            return { next: function() { return i < list.length ? { done: false, value: list[i++] } : { done: true, value: undefined }; } };
+        }, writable: true, configurable: true, enumerable: false });
+        return list;
     }
     // ----- end allocation meter sinks -----
 `;
