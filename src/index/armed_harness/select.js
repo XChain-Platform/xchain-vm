@@ -174,6 +174,15 @@ const EDIT_COUPLINGS = [stringReceiverMeter, observableNativeInputMeter].map((ru
         .reduce((text, pair) => !text.includes(pair[0]) ? text : rewriteOnce(toNumberSizeMeter.LABEL, text, ...pair), to)])),
 }]);
 
+// Rewritten helper text, kept per coupling and the text it starts from, so combinations
+// that share a coupling rewrite its text once.
+const COUPLED_HELPERS = new Map(COUPLINGS.map((c) => [c, new Map()]));
+function coupledHelpers(coupling, text) {
+    const built = COUPLED_HELPERS.get(coupling);
+    if (!built.has(text)) built.set(text, coupling.apply(text));
+    return built.get(text);
+}
+
 function rulesFor(mask) {
     const armed = RULES.filter((rule) => (mask & bitOf(rule)) !== 0);
     const selected = armed.includes(observableNativeInputMeter)
@@ -181,7 +190,7 @@ function rulesFor(mask) {
     return selected.map((rule) => {
         let helpers = rule.HELPERS;
         for (const c of COUPLINGS)
-            if (c.rule === rule && armed.includes(c.with)) helpers = c.apply(helpers);
+            if (c.rule === rule && armed.includes(c.with)) helpers = coupledHelpers(c, helpers);
         let edits = rule.EDITS;
         for (const c of EDIT_COUPLINGS)
             if (c.rule === rule && armed.includes(c.with)) edits = c.map ? c.map(edits) : c.edits;
@@ -280,6 +289,6 @@ function compileHarness(vm, isolate, mask) {
 }
 
 module.exports = {
-    RULES, COUPLINGS, EDIT_COUPLINGS, deriveRules, deriveHarnessFor, harnessSourceFor, harnessMask, executionHarnessMask,
+    RULES, COUPLINGS, EDIT_COUPLINGS, rulesFor, deriveRules, deriveHarnessFor, harnessSourceFor, harnessMask, executionHarnessMask,
     compileHarness,
 };

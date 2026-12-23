@@ -39,7 +39,9 @@ function resolveDeployLintFlags({ network, coin, height, time }) {
         enforceBannedRest:        XChainVM.isRestPatternMeterActive(network, time),
         enforceLintSyntaxDepth:   isLintSyntaxDepthActive(network, coin, height),
         enforceLintRegexGroupDepth: XChainVM.isLintRegexGroupDepthActive(network, time),
-        enforceLintTokenizerComplete: XChainVM.isLintTokenizerCompleteActive(network, time)
+        enforceLintTokenizerComplete: XChainVM.isLintTokenizerCompleteActive(network, time),
+        // The VM enforces the allocation meter's syntax table at deploy only when this is exactly true.
+        enforceAllocationSyntax:  XChainVM.isAllocationMeterActive(network, coin, height) === true
     };
 }
 

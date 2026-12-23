@@ -38,9 +38,17 @@ const RELEASED_SHA256 = 'b6b49ddc0b95da4724b337fcf9482d9bb3f1ac0da02c6b0e8758773
 const bit = (rule) => 1 << select.RULES.indexOf(rule);
 const lines = (s) => s.split('\n');
 
+const BASE = lines(HARNESS_SOURCE);
+
+// Every combination is checked, in SLICES tests that each take the masks with one remainder.
+const SLICES = 16;
+let singles = null;
+const singleRuleLines = () => (singles = singles ||
+    select.RULES.map((rule) => new Set(editedLines(lines(select.harnessSourceFor(bit(rule)))))));
+
 // Unarmed lines (closing line excluded) that differ in a derived harness.
-function editedLines(source) {
-    const base = lines(HARNESS_SOURCE), armed = lines(source);
+function editedLines(armed) {
+    const base = BASE;
     const out = [];
     for (let i = 0; i < base.length - 2; i++) if (base[i] !== armed[i]) out.push(i);
     return out;
@@ -53,20 +61,21 @@ describe('armed harness selection: layout', function () {
         assert.strictEqual(crypto.createHash('sha256').update(HARNESS_SOURCE).digest('hex'), RELEASED_SHA256);
     });
 
-    it('every combination keeps each unarmed line at its number and edits exactly its rules\' lines', function () {
-        const single = select.RULES.map((rule) => new Set(editedLines(select.harnessSourceFor(bit(rule)))));
-        const base = lines(HARNESS_SOURCE);
-        for (let mask = 1; mask < 1 << select.RULES.length; mask++) {
-            // Derived without the per-mask cache, which would keep every combination alive.
-            const source = select.deriveHarnessFor(mask);
-            const armed = lines(source);
-            assert.ok(armed.length >= base.length, 'mask ' + mask);
-            assert.deepStrictEqual(armed.slice(-2), base.slice(-2), 'mask ' + mask + ' closing line');
-            const want = new Set();
-            single.forEach((set, i) => { if (mask & (1 << i)) for (const line of set) want.add(line); });
-            assert.deepStrictEqual(editedLines(source), [...want].sort((a, b) => a - b), 'mask ' + mask);
-        }
-    });
+    for (let slice = 0; slice < SLICES; slice++) {
+        it('every combination keeps each unarmed line at its number and edits exactly its rules\' lines, part ' +
+            (slice + 1) + ' of ' + SLICES, function () {
+            const single = singleRuleLines();
+            for (let mask = slice || SLICES; mask < 1 << select.RULES.length; mask += SLICES) {
+                // Derived without the per-mask cache, which would keep every combination alive.
+                const armed = lines(select.deriveHarnessFor(mask));
+                assert.ok(armed.length >= BASE.length, 'mask ' + mask);
+                assert.deepStrictEqual(armed.slice(-2), BASE.slice(-2), 'mask ' + mask + ' closing line');
+                const want = new Set();
+                single.forEach((set, i) => { if (mask & (1 << i)) for (const line of set) want.add(line); });
+                assert.deepStrictEqual(editedLines(armed), [...want].sort((a, b) => a - b), 'mask ' + mask);
+            }
+        });
+    }
 
     it('a rule armed alone derives exactly its own harness', function () {
         assert.strictEqual(select.harnessSourceFor(bit(hostCallBounds)), hostCallBounds.HARNESS_SOURCE_HOST_CALL_BOUNDS);

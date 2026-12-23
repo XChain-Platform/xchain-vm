@@ -12,6 +12,7 @@
 // @ts-nocheck
 
 const { deriveHarness, locateRules } = require('./armed_harness/derivation.js');
+const { combinationsToProve } = require('./armed_harness/combination_cases.js');
 
 // Block-time activation for string-result metering. Null leaves a network
 // unarmed, while zero activates the rule from genesis. Unknown networks fail
@@ -77,19 +78,29 @@ const GATED_PER_ELEMENT_RAW_RESULT =
     '    });\n' +
     '    // ----- end per-element meter -----';
 
+// The per-element rule suppresses the legacy String.raw wrapper and installs
+// its own. Accept exactly that derived guard or the released plain guard.
+const PLAIN_GUARD = "if (typeof __stringRaw === 'function')";
+const PER_ELEMENT_GUARD = "if (typeof __stringRaw === 'function' && !__pemArmed)";
+
+// Every text stringResultRules looks for, with a part of the line that marks it.
+const MATCHED_TEXTS = [
+    { text: APPLY_LENGTH_LINE, anchor: 'var __applyLengthMeterOn =' },
+    { text: HTML_WRAPPERS, anchor: 'var __meterStringResult =' },
+    { text: RAW_WRAPPER(PLAIN_GUARD), anchor: 'var __stringRaw = String.raw;' },
+    { text: RAW_WRAPPER(PER_ELEMENT_GUARD), anchor: 'var __stringRaw = String.raw;' },
+    { text: PER_ELEMENT_RAW_RESULT, anchor: '// ----- end per-element meter -----' },
+];
+
 function stringResultRules(source) {
-    // The per-element rule suppresses the legacy String.raw wrapper and installs
-    // its own. Accept exactly that derived guard or the released plain guard.
-    const plainGuard = "if (typeof __stringRaw === 'function')";
-    const perElementGuard = "if (typeof __stringRaw === 'function' && !__pemArmed)";
-    const rawGuard = source.includes(RAW_WRAPPER(perElementGuard)) ? perElementGuard : plainGuard;
+    const rawGuard = source.includes(RAW_WRAPPER(PER_ELEMENT_GUARD)) ? PER_ELEMENT_GUARD : PLAIN_GUARD;
     const edits = [
         [APPLY_LENGTH_LINE, APPLY_LENGTH_LINE +
             ' var __stringResultMeterOn = globalThis.__STRING_RESULT_METER_ON === true;'],
         [HTML_WRAPPERS, GATED_HTML_WRAPPERS],
         [RAW_WRAPPER(rawGuard), GATED_RAW_WRAPPER(rawGuard)],
     ];
-    if (rawGuard === perElementGuard)
+    if (rawGuard === PER_ELEMENT_GUARD)
         edits.push([PER_ELEMENT_RAW_RESULT, GATED_PER_ELEMENT_RAW_RESULT]);
     return [{ label: 'string result meter', edits, helpers: '' }];
 }
@@ -113,9 +124,10 @@ function installStringResultMeterCompiler(selector) {
         return source;
     };
     // Prove every rule combination at module load, matching the selector's own
-    // refusal to start when an exact edit no longer matches. The proof keeps no
-    // source; an execution derives and keeps the ones it uses.
-    for (let mask = 0; mask < 1 << selector.RULES.length; mask++) {
+    // refusal to start when an exact edit no longer matches. One combination is read
+    // for each case the edits can match in (armed_harness/combination_cases.js). The
+    // proof keeps no source; an execution derives and keeps the ones it uses.
+    for (const mask of combinationsToProve(selector, selector.harnessSourceFor(0), MATCHED_TEXTS)) {
         const source = selector.deriveRules(mask);
         locateRules(source, stringResultRules(source));
     }
@@ -140,7 +152,9 @@ function installStringResultMeterCompiler(selector) {
 }
 
 module.exports = {
+    MATCHED_TEXTS,
     STRING_RESULT_METER_ACTIVATION,
+    stringResultRules,
     isStringResultMeterActive,
     buildStringResultMeterHarness,
     installStringResultMeterCompiler,
