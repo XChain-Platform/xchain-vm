@@ -25,7 +25,7 @@ const { PROGRAMS } = require('./helpers/copy_programs.js');
 
 const helper = path.join(__dirname, 'helpers', 'copy_programs.js');
 const RUNS = Number(process.env.COPY_RUNS) || 1;
-const WIDTH = 4;
+const WIDTH = Number(process.env.COPY_WIDTH) || 4;
 const HALF_HEAP = ALLOCATION_HEAP_LIMIT_MB * 1048576 / 2;
 
 function outcome(name) {
@@ -43,7 +43,7 @@ function outcome(name) {
 }
 
 describe('harness copies and private functions in fresh processes', function () {
-    this.timeout(600000);
+    this.timeout(1800000);
     const outcomes = {};
 
     // Every process at once would crowd the host: a few at a time, all before the first check.

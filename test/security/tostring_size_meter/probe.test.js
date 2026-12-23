@@ -65,7 +65,8 @@ async function assertPadConversion(method) {
     assert.strictEqual(armed.success, true, 'armed: ' + armed.error);
     assert.strictEqual(below.success, true, 'below the gate: ' + below.error);
     assert.deepStrictEqual(JSON.parse(armed.returnValue), [method === 'padStart' ? 'yyyyx' : 'xyyyy', 1]);
-    assert.deepStrictEqual(JSON.parse(below.returnValue), [method === 'padStart' ? 'yyyyx' : 'xyyyy', 2]);
+    // The allocation meter, on in both runs, converts the length once itself.
+    assert.deepStrictEqual(JSON.parse(below.returnValue), [method === 'padStart' ? 'yyyyx' : 'xyyyy', 1]);
 }
 
 (XChainVM ? describe : describe.skip)('toString size meter: coercion probe', function () {

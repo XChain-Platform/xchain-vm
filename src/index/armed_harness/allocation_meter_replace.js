@@ -16,44 +16,40 @@
  * match, the text before or after each match, or one long string returned by
  * every argument's toString. Each result is sized before the native builds it.
  * Contract code (a pattern's or replacement's toString, a callback, an
- * argument's toString) runs once and in the native order; a pattern that
- * carries its own replace or match hook is left to the native and its hook.
+ * argument's toString) runs once and in the native order; a hook a pattern carries
+ * is read once and called here, and its answer is the result.
  ********************************************************************/
 // @ts-nocheck
 'use strict';
 
 const STRING_HELPERS = `    // ----- allocation meter: string builders -----
     var __amMatchSym = Symbol.match;
-    // replace and replaceAll on a string receiver: the pattern is converted once,
-    // then the result length, from the matches and the replacement's $ patterns,
-    // is charged before the native builds it; a callback's result is converted
-    // once as it returns and charged then. single marks replace (first match only).
+    // A hook a pattern or separator carries, read once and called as the native calls it.
+    function __amHooked(hook, holder, self, arg) {
+        if (typeof hook !== 'function') throw new __amTypeError(typeof hook + ' is not a function');
+        return __amCall(hook, holder, self, arg);
+    }
+    // replace and replaceAll: the receiver, the pattern and the replacement are each
+    // converted once, then the result length, from the matches and the replacement's $
+    // patterns, is charged before the native builds it from those strings; a callback's
+    // result is converted once as it returns and charged then. single marks replace
+    // (first match only). A pattern that claims to be a RegExp is refused.
     function __amMatchSlots(orig, single) {
         return function replaceAll(pattern, replacement) {
             'use strict';
-            if (typeof this !== 'string' || __amReplaceHook()) return orig.apply(this, arguments);
-            var p = __amPatternString(pattern);
-            if (p === null) return orig.apply(this, arguments);
-            var s = this;
+            if (this === null || this === undefined) return __amCall(orig, this);
+            if (!single && __amIsObj(pattern) && pattern[__amMatchSym]) throw new __amTypeError('replaceAll must be called with a global RegExp');
+            var hook = pattern === undefined || pattern === null ? undefined : pattern[__amReplaceSym];
+            if (hook !== undefined && hook !== null) return __amHooked(hook, pattern, this, replacement);
+            var s = __amText(this), p = __amText(pattern);
             var first = single ? __amFirstMatch(s, p) : -1;
             var k = single ? (first < 0 ? 0 : 1) : (p.length === 0 ? s.length + 1 : __amOccurrences(s, p));
             __amSlots(4 * k);
-            if (typeof replacement === 'function') return orig.call(this, p, __amReplaceCb(replacement));
+            if (typeof replacement === 'function') return __amCall(orig, s, p, __amReplaceCb(replacement));
             var r = __amText(replacement);
             __gas(__amReplaceLength(s, p, r, k, first));
-            return orig.call(this, p, r);
+            return __amCall(orig, s, p, r);
         };
-    }
-    // The pattern as the native converts it, or null where the native would hand
-    // the call to a replace or match hook the pattern carries.
-    function __amPatternString(p) {
-        if (typeof p === 'string') return p;
-        if (typeof p === 'symbol') return null;
-        if (p === null || p === undefined) return \`\${p}\`;
-        var holder = __amIsObj(p) ? p : __amObject(p);
-        if (__amCall(__amLookupGetter, holder, __amReplaceSym) !== undefined || holder[__amReplaceSym] != null) return null;
-        if (__amIsObj(p) && (__amCall(__amLookupGetter, p, __amMatchSym) !== undefined || p[__amMatchSym])) return null;
-        return \`\${p}\`;
     }
     // Where replace matches, scanning as the native does, or -1.
     function __amFirstMatch(s, pattern) {
@@ -66,10 +62,6 @@ const STRING_HELPERS = `    // ----- allocation meter: string builders -----
         }
         __amPay();
         return -1;
-    }
-    function __amReplaceHook() {
-        var p = String.prototype;
-        return __amCall(__amLookupGetter, p, __amReplaceSym) !== undefined || p[__amReplaceSym] != null;
     }
     function __amReplaceCb(fn) {
         return function() {

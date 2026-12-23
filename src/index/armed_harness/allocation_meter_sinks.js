@@ -23,7 +23,7 @@
  *     contract's own strict write does. Any other write keeps its receiver.
  *   - Native writers. push, unshift, splice, fill and copyWithin pay per slot
  *     they can create whatever form calls them (call, apply, bind, an alias),
- *     and Object.assign pays for the index and length growth of its target.
+ *     and Object.assign pays each store it makes (allocation_surface/plain_makers.js).
  *   - Iterator drains. A spread, array rest, Array.from or toArray over a
  *     builtin Array, Map, Set or String iterator drains it through a metered
  *     next that charges each slot before the native yields it.
@@ -94,73 +94,17 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
         if (i >= 0) __amSlots(i < 1025 ? i + 1 : 1025);
     }
 
-    // push adds one slot per argument in every call form (unshift and splice are
-    // priced under the legacy length meter); on an object that is not an array the
-    // first new index can also open a gap above its highest charged index.
-    function __amGrowFrom(o) {
-        if (!__amIsObj(o) || __isArray(o)) return;
-        var n = __amReadLength(o);
-        // A length only contract code can answer may open the widest gap there is.
-        if (n < 0) __amSlots(1025); else __amIndexGrow(o, n);
-    }
+    // push on an array adds one slot per argument in every call form; on any other object
+    // it is built in the harness (allocation_surface/array_makers.js).
     var __amPushNative = Array.prototype.push;
     // A strict method, so like the native it is not constructible, has no own
     // prototype, arguments or caller, and leaves a null or primitive receiver as is.
     __defProp(Array.prototype, 'push', { value: { push(item) {
         'use strict';
-        __amSlots(arguments.length); __amGrowFrom(this);
+        __amSlots(arguments.length);
+        if (!__isArray(this)) return __amChanged('push', __amThis(__amPushNative, this), arguments);
         return __amPushNative.apply(this, arguments);
     } }.push, writable: true, configurable: true, enumerable: false });
-
-    // Object.assign onto an array whose sources carry an own enumerable length is
-    // done here, key by key in the native order, so the length store is charged
-    // with its value; any other target pays its index growth from the source keys.
-    function __amOwnKeys(o) {
-        var out = __amNullArray(), names = __ownNames(o), syms = __ownSyms(o), i;
-        for (i = 0; i < names.length; i++) out[out.length] = names[i];
-        for (i = 0; i < syms.length; i++) out[out.length] = syms[i];
-        return out;
-    }
-    function __amHasLength(sources) {
-        for (var i = 1; i < sources.length; i++) {
-            if (!__amIsObj(sources[i])) continue;
-            var d = __getOwnDesc(sources[i], 'length');
-            if (d && d.enumerable) return true;
-        }
-        return false;
-    }
-    function __amAssignInto(to, sources) {
-        'use strict';
-        for (var i = 1; i < sources.length; i++) {
-            if (sources[i] == null) continue;
-            var from = __amObject(sources[i]), keys = __amOwnKeys(from);
-            for (var j = 0; j < keys.length; j++) {
-                var d = __getOwnDesc(from, keys[j]);
-                if (!d || !d.enumerable) continue;
-                var v = from[keys[j]];
-                to[keys[j]] = __amCharge(to, keys[j], v);
-            }
-        }
-        return to;
-    }
-    function __amAssignGrow(to, sources) {
-        for (var i = 1; i < sources.length; i++) {
-            var s = sources[i], hi = -1;
-            if (typeof s === 'string' || __isArray(s)) hi = s.length - 1;
-            else if (__amIsObj(s)) {
-                var ks = __okeys(s);
-                for (var j = 0; j < ks.length; j++) { var x = __amIndex(ks[j]); if (x > hi) hi = x; }
-            }
-            if (hi >= 0) __amIndexGrow(to, hi);
-        }
-    }
-    // Returns true when the assign was done here.
-    function __amAssign(args) {
-        var to = args[0];
-        if (__isArray(to) && __amHasLength(args)) { __amAssignInto(to, args); return true; }
-        if (__amIsObj(to)) __amAssignGrow(to, args);
-        return false;
-    }
 
     // Builtin iterators drained by a spread, an array rest, Array.from or toArray
     // run through a metered next: a slot per step before the native yields it, and

@@ -80,7 +80,7 @@ describe('allocation meter output builders', function () {
         const alone = select.harnessSourceFor(bit);
         for (const text of ['__amFlatSlots(Array.prototype.flat)', '__amJoinParts(Array.prototype.join)',
             '__amTaJoinParts(__TAProto.join)', 'var __jstr = __amStringifyNative(JSON.stringify);',
-            "else if (name === 'flatMap') __amFlatMapCb(arguments);"])
+            "['map', 'filter', 'flatMap'].forEach(function(m) { __amSlotFirst(Array.prototype, m); });", "['slice', 'substring', 'substr', 'padStart', 'padEnd'].forEach(__amTextFirst);"])
             assert.ok(alone.includes(text), text);
         const paired = select.harnessSourceFor(both);
         assert.ok(paired.includes('var __rsfNativeStringify = __amStringifyNative(JSON.stringify);'));

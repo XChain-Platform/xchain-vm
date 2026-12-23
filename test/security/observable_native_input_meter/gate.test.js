@@ -118,8 +118,14 @@ describe('observable native-input meter activation', function () {
         ['Array.from size', "var reads=0,o={get size(){return ++reads;},[Symbol.iterator]:function(){return [1].values();}};Array.from(o);return reads;"],
         ['Set size', "var reads=0,o={get size(){return ++reads;},[Symbol.iterator]:function(){return [1].values();}};new Set(o);return reads;"],
     ]) {
-        it(`${name} rejects a growing sizing property`, async function () {
+        it(`${name} rejects a growing sizing property, or reads it once`, async function () {
             const { armed, legacy } = await pair(body);
+            // The allocation meter reads a size once, or not at all, and builds from that.
+            for (const r of ALLOCATION_ON ? [armed, legacy] : []) {
+                assert.strictEqual(r.success, true, r.error);
+                assert.ok(Number(r.returnValue) <= 1, name + ' ' + r.returnValue);
+            }
+            if (ALLOCATION_ON) return;
             assert.strictEqual(armed.success, false, name);
             assert.match(armed.error, /^out_of_gas:/, armed.error);
             assert.strictEqual(legacy.success, true, legacy.error);
@@ -305,7 +311,7 @@ function registerChargeOrderCases() {
     // getter there can grow the source after the wrapper charged it.
     for (const [name, body, allocates] of [
         ['Array.from', 'var o={length:1,get [Symbol.iterator](){o.length=3000000;return undefined;}};return Array.from(o).length;', true],
-        ['Uint8Array', 'var o={length:1,get [Symbol.iterator](){o.length=3000000;return undefined;}};return new Uint8Array(o).length;', false],
+        ['Uint8Array', 'var o={length:1,get [Symbol.iterator](){o.length=3000000;return undefined;}};return new Uint8Array(o).length;', true],
         ['Set', 'var a=[1];Object.setPrototypeOf(a,{__proto__:Array.prototype,get [Symbol.iterator](){a.length=300000;' +
             'return Array.prototype.values;}});return new Set(a).size;', true],
     ]) {

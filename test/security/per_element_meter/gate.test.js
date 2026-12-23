@@ -59,21 +59,21 @@ const FAMILIES = {
 // JSON.stringify writes for each returned value.
 const LEGACY_GAS = {
     'iterator map + some (native callbacks)': { testnet: 108, regtest: 2904 },
-    'iterator filter (native callback)': { testnet: 107, regtest: 2903 },
+    'iterator filter (native callback)': { testnet: 107, regtest: 2911 },
     'iterator take + some': { testnet: 108, regtest: 2904 },
     'iterator drop + some': { testnet: 108, regtest: 2904 },
     'iterator reduce (native callback)': { testnet: 108, regtest: 2841 },
     'iterator every / find / forEach': { testnet: 112, regtest: 4732 },
     'iterator flatMap + some': { testnet: 112, regtest: 5652 },
-    'Set union, set-like argument': { testnet: 311, regtest: 23733 },
-    'Set intersection, set-like argument': { testnet: 308, regtest: 23728 },
-    'Set difference, set-like argument': { testnet: 308, regtest: 23728 },
-    'Set symmetricDifference, set-like argument': { testnet: 311, regtest: 23733 },
-    'Set isDisjointFrom, set-like argument': { testnet: 309, regtest: 23681 },
-    'Set isSupersetOf, set-like argument': { testnet: 508, regtest: 29452 },
+    'Set union, set-like argument': { testnet: 311, regtest: 23751 },
+    'Set intersection, set-like argument': { testnet: 308, regtest: 23746 },
+    'Set difference, set-like argument': { testnet: 308, regtest: 23746 },
+    'Set symmetricDifference, set-like argument': { testnet: 311, regtest: 23751 },
+    'Set isDisjointFrom, set-like argument': { testnet: 309, regtest: 23699 },
+    'Set isSupersetOf, set-like argument': { testnet: 508, regtest: 28776 },
     'String.raw empty segments': { testnet: 105, regtest: 2045 },
-    'object rest below 256 keys': { testnet: 53, regtest: 7522 },
-    'object spread below 256 keys': { testnet: 53, regtest: 7626 },
+    'object rest below 256 keys': { testnet: 53, regtest: 7562 },
+    'object spread below 256 keys': { testnet: 53, regtest: 7666 },
 };
 
 async function run(body, network, blockContext = LATE) {

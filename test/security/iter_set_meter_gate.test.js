@@ -152,8 +152,8 @@ function registerSwallowedExhaustionTest() {
         const armedTestnet = await execute(vm, wrap(body), { method: 'default', network: 'testnet', blockContext: LATE });
         const testnetBase = await execute(vm, wrap(base), { method: 'default', network: 'testnet', blockContext: LATE });
         // The drain costs the same on both, plus, on regtest, the allocation meter's
-        // iterator object, one slot per step it yields and the array toArray returns.
-        assert.strictEqual(armedTestnet.gasUsed - testnetBase.gasUsed + 2 * ALLOCATION_BASE_GAS + (K + 2) * ALLOCATION_SLOT_GAS,
+        // iterator object, and one slot for each step of it and each item toArray keeps.
+        assert.strictEqual(armedTestnet.gasUsed - testnetBase.gasUsed + ALLOCATION_BASE_GAS + (K + 2) * ALLOCATION_SLOT_GAS,
             armed.gasUsed - armedBase.gasUsed, 'testnet past its armed instant meters like regtest');
     });
 

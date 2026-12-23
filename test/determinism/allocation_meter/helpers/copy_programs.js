@@ -27,6 +27,8 @@ const TWO = '"{\\"1020\\":1,\\"2560\\":1}"', ARRAY_ITERATOR = 'Object.getPrototy
 const NEXT = 'var p=' + ARRAY_ITERATOR + ',n=0;p.next=function(){return n++%2?{done:true}:{done:false,value:200000000}};';
 const keep = (setup, value) => 'var K=globalThis.keepAlive=[];' + setup + 'for(;;)K[K.length]=' + value;
 
+const BIG_TEXT = 'var b="x".repeat(60000);';
+
 const PROGRAMS = {
     stringifySparseCopies: { ends: GAS, body: 'var s={};s[999]=1;s[2500]=1;s[3300]=1;s.__defineGetter__("a",function(){return 1});return JSON.stringify(Array(3929).fill(s)).length' },
     stringifySparseToJson: { ends: GAS, body: 'var s={1020:1,2560:1,t:{toJSON:function(){return 1}}};return JSON.stringify(Array(8000).fill(s)).length' },
@@ -37,6 +39,17 @@ const PROGRAMS = {
     assignSparse: { ends: GAS, body: keep('var s={1020:1,2560:1};', 'Object.assign({},s)') },
     spreadSparse: { ends: GAS, body: keep('var s={1020:1,2560:1};', '({...s})') },
     fromEntriesSparse: { ends: GAS, body: keep('var s=[["1020",1],["2560",1]];', 'Object.fromEntries(s)') },
+    fromEntriesObjectEntries: { ends: GAS, body: keep('var s=[{0:"1020",1:1},{0:"2560",1:1}];', 'Object.fromEntries(s)') },
+    fromEntriesGetterKeys: { ends: GAS, body: keep('var s=[{get 0(){return 1020},1:1},{get 0(){return 2560},1:1}],f=Object.fromEntries;', '[' + Array(100).fill('f(s)').join() + ']') },
+    bufferTextLength: { ends: GAS, body: keep('', 'new ArrayBuffer("1000000")') },
+    bufferTextLengthNoTime: { ends: GAS, noTime: true, body: keep('', 'new ArrayBuffer("1000000")') },
+    joinInheritedLength: { ends: GAS, body: 'Number.prototype.length=3000;var b="x".repeat(100000);return Array.prototype.join.call(5,b).length' },
+    replaceHookGetter: { ends: GAS, body: 'String.prototype.__defineGetter__(Symbol.replace,function(){return undefined});var b="x".repeat(100000);return "a".repeat(2000).replaceAll("a",b).length' },
+    errorNameObject: { ends: GAS, body: BIG_TEXT + keep('var o={name:{toString:function(){return b}},message:"m"},f=Error.prototype.toString;function g(){var t=f.call(o);t.charCodeAt(0);return t}', 'g()') },
+    bindNameGetter: { ends: GAS, body: BIG_TEXT + keep('function q(){};q.__defineGetter__("name",function(){return b});function g(){var t=q.bind();t.name.charCodeAt(0);return t}', 'g()') },
+    reviverGraft: { ends: GAS, body: 'var big=new String("a".repeat(60000)),d=0;function rv(k,v){if(k==="a"){this.b=big;return 1}if(this===big||k==="0"){if(d<60){d++;JSON.parse("{\\"a\\":1,\\"b\\":2}",rv)}}return v}return JSON.parse("{\\"a\\":1,\\"b\\":2}",rv)&&1' },
+    stringifyInertSparse: { ends: GAS, body: 'var s={1020:1,2560:1};return JSON.stringify(Array(3000).fill(s)).length' },
+    restGrownInDefault: { ends: GAS, body: keep('', '(function(){var x={};var {a=(x[1020]=1,x[2560]=1),...r}=x;return r})()') },
     groupBySparse: { ends: GAS, body: keep('var s=[1020,2560];', 'Object.groupBy(s,function(v){return v})') },
     parseSparse: { ends: GAS, body: keep('var t="["+Array(20).fill(' + TWO + ').join(",")+"]";', 'JSON.parse(t)') },
     parseEscapedSparse: { ends: GAS, body: keep('var t="["+Array(20).fill("{\\"\\\\u0031020\\":1,\\"\\\\u0032560\\":1}").join(",")+"]";', 'JSON.parse(t)') },
@@ -51,7 +64,7 @@ const PROGRAMS = {
     indexAccessor: { equals: '{"a":[1,{"b":2}]}', body: 'Array.prototype.__defineSetter__("0",function(){});Array.prototype.__defineGetter__("0",function(){return undefined});return JSON.stringify({a:{toJSON:function(){return JSON.parse("[1,{\\"b\\":2}]")}}})' },
 };
 
-async function run(name, network) {
+async function runBody(name, body, network, noTime) {
     const vm = createVM({ maxCpuTimeMs: 120000 });
     let used = 0, alive = false;
     const dispose = vm.isolateManager.dispose.bind(vm.isolateManager);
@@ -65,14 +78,14 @@ async function run(name, network) {
     };
     vm.beginBlock();
     try {
-        const r = await execute(vm, 'module.exports=function(){' + PROGRAMS[name].body + '};',
-            { network: network || 'regtest', blockContext: { height: 0, timestamp: 1900000000, hash: 'copy-programs' } });
+        const r = await execute(vm, 'module.exports=function(){' + body + '};',
+            { network: network || 'regtest', blockContext: { height: 0, timestamp: noTime ? undefined : 1900000000, hash: 'copy-programs' } });
         return { name, alive, used, error: r.error || null, gas: r.gasUsed, result: r.error ? null : JSON.parse(r.returnValue) };
     } finally { vm.endBlock(); }
 }
 
-module.exports = { PROGRAMS };
+module.exports = { PROGRAMS, runBody };
 
-if (require.main === module) run(process.argv[2], process.argv[3]).then((r) => {
+if (require.main === module) runBody(process.argv[2], PROGRAMS[process.argv[2]].body, process.argv[3], PROGRAMS[process.argv[2]].noTime).then((r) => {
     process.stdout.write('\n' + JSON.stringify(r) + '\n');
 }).catch((e) => { process.stderr.write(e.stack + '\n'); process.exitCode = 1; });

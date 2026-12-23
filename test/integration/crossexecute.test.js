@@ -75,8 +75,9 @@ function setupVM() {
         assert.match(id, /^[0-9a-f]{64}$/);
         assert.strictEqual(r.emittedActions[0].params.callId, id);
         // 500 + 2000 + 50000 + 20000 plus metering points (incl. allocation
-        // metering on the literals crossing the boundary)
-        assert.ok(r.gasUsed >= 72500 && r.gasUsed < 73500, 'gasUsed ' + r.gasUsed);
+        // metering on the literals crossing the boundary and on the copies of them that
+        // JSON.stringify writes from)
+        assert.ok(r.gasUsed >= 72500 && r.gasUsed < 74000, 'gasUsed ' + r.gasUsed);
     });
 
     it('throws deterministically on the contract\'s own chain as target', async function() {

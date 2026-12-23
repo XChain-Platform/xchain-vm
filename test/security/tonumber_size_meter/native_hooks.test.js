@@ -13,6 +13,7 @@
 'use strict';
 
 const assert = require('assert');
+const { ALLOCATION_SLOT_GAS } = require('../../../src/metering/allocation_costs.js');
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
 
 const LENGTH = 8000;
@@ -74,6 +75,7 @@ const LONG_ONE = `var s='0'.repeat(${LENGTH})+'1';function f(a){return [argument
             var r=[];try{f.apply(null,{length:Symbol()});}catch(e){r.push(e.name);}
             r.push(f.apply(null,{length:'2'}),f.apply(null,{length:-1}),f.apply(null,[1,2,3]));return r;`);
         assert.deepStrictEqual(value, ['TypeError', 2, 0, 3]);
-        assert.ok(delta < 16, 'short lengths: ' + delta);
+        // The allocation meter pays five slots for the one string it remembers.
+        assert.ok(delta < 16 + 5 * ALLOCATION_SLOT_GAS, 'short lengths: ' + delta);
     });
 });

@@ -245,8 +245,8 @@ function armedGateTimes() {
     });
 
     it('charges live-chain gas for a large allocation by default', async function () {
-        const dflt = new ContractSimulator();
-        const pre  = new ContractSimulator({ block: { timestamp: PRE_GATE_TIME } });
+        const dflt = new ContractSimulator({ network: 'mainnet' }); // regtest charges a buffer whatever the block time
+        const pre  = new ContractSimulator({ network: 'mainnet', block: { timestamp: PRE_GATE_TIME } });
         try {
             const a = await dflt.deploy(ALLOC);
             const b = await pre.deploy(ALLOC);

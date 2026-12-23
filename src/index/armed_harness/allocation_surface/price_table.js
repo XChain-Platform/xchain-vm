@@ -100,7 +100,7 @@ const STRINGS = [
     ...paidBy('allocation', 1, on(S, 'concat replace replaceAll split')),
     ...paidBy('legacy', 1, on(S, 'padEnd padStart repeat slice substr substring trim trimStart trimLeft trimEnd trimRight toWellFormed')),
     ...linear(3, 'receiver', 8, on(S, 'toLowerCase toUpperCase')),
-    ...fixed(8, [S + '[Symbol.iterator]']),
+    ...fixed(8, [S + '[Symbol.iterator]'], { unit: 'self' }),
     ...linear(1, 'count', 8, [G + '.String.fromCharCode']),
     ...linear(2, 'count', 8, [G + '.String.fromCodePoint']),
     ...paidBy('allocation', 1, [G + '.String.raw']),

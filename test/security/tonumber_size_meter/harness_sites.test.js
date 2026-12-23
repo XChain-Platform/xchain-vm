@@ -59,31 +59,31 @@ const SHIFTING = `var s='0'.repeat(${LENGTH})+'1',reads=0;
 (XChainVM ? describe : describe.skip)('ToNumber size meter harness length reads', function () {
     this.timeout(60000);
 
-    it('charges a result length that turns into a string after its type check', async function () {
+    it('never reads a result length that would turn into a string', async function () {
         const { value, delta } = await sameResult(`${SHIFTING}
             class C{get length(){return shifting();}set length(v){}}
             var r=Array.from.call(C,once);return [r[0],reads];`);
-        assert.deepStrictEqual(value, [7, 2]);
-        assert.ok(delta >= LENGTH && delta < LENGTH * 2, 'allocation input: ' + delta);
+        assert.deepStrictEqual(value, [7, 0]);
+        assert.ok(delta < LENGTH, 'allocation input: ' + delta);
     });
 
-    it('charges a collection result size that turns into a string after its type check', async function () {
+    it('never reads a collection result size that would turn into a string', async function () {
         const { value, delta } = await sameResult(`${SHIFTING}
             var get=Object.getOwnPropertyDescriptor(Set.prototype,'size').get;
             Set.prototype.__defineGetter__('size',shifting);var t=new Set(once);
             Set.prototype.__defineGetter__('size',get);return [t.has(7),t.size,reads];`);
-        assert.deepStrictEqual(value, [true, 1, 2]);
-        assert.ok(delta >= LENGTH && delta < LENGTH * 2, 'collection size: ' + delta);
+        assert.deepStrictEqual(value, [true, 1, 0]);
+        assert.ok(delta < LENGTH, 'collection size: ' + delta);
     });
 
-    it('charges a typed result length that turns into a string after its type check', async function () {
+    it('never reads a typed result length that would turn into a string', async function () {
         const { value, delta } = await sameResult(`${SHIFTING}
             var proto=Object.getPrototypeOf(Uint8Array.prototype);var Inner=function(){};
             Inner.prototype=Object.create(proto);Inner.prototype.__defineGetter__('length',shifting);
             Object.setPrototypeOf(Uint8Array.prototype,Inner.prototype);
             var u=new Uint8Array(once);Object.setPrototypeOf(Uint8Array.prototype,proto);return [u[0],reads];`);
-        assert.deepStrictEqual(value, [7, 2]);
-        assert.ok(delta >= LENGTH && delta < LENGTH * 2, 'typed result: ' + delta);
+        assert.deepStrictEqual(value, [7, 0]);
+        assert.ok(delta < LENGTH, 'typed result: ' + delta);
     });
 
     it('charges an apply length that turns into a string after its type check', async function () {

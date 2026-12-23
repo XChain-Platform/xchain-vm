@@ -47,14 +47,19 @@ async function unpricedWhereArmed(map, table) {
 
 // The rules the prices lean on: the native stack rule carries the error constructors'
 // price and holds a native's callbacks to a fixed depth; the native input rule fails a
-// length or an iterator method that a contract getter answers; the other three charge
-// the steps of iterator helpers, callbacks and conversions.
+// length or an iterator method that a contract getter answers; the next three charge the
+// steps of iterator helpers, callbacks and conversions; the last four cover toArray, the
+// JSON.stringify walk and the collection constructors, which the meter charges through.
 const COMPANIONS = {
     isNativeStackTerminalActive: (vm, network, coin, height) => vm.isNativeStackTerminalActive(network, coin, height),
     isObservableNativeInputMeterActive: (vm, network, coin, height, time) => vm.isObservableNativeInputMeterActive(network, time),
     isPerElementMeterActive: (vm, network, coin, height, time) => vm.isPerElementMeterActive(network, time),
     isApplyLengthMeterActive: (vm, network, coin, height, time) => vm.isApplyLengthMeterActive(network, time),
     isToNumberSizeMeterActive: (vm, network, coin, height, time) => vm.isToNumberSizeMeterActive(network, time),
+    isIterSetMeterActive: (vm, network, coin, height, time) => vm.isIterSetMeterActive(network, time),
+    isJsonStringifyHookActive: (vm, network, coin, height, time) => time >= (vm.JSON_STRINGIFY_HOOK_ACTIVATION[network] ?? Infinity),
+    isJsonStringifyReentryActive: (vm, network, coin, height) => vm.isJsonStringifyReentryActive(network, coin, height),
+    isPkg3SandboxActive: (vm, network, coin, height) => vm.isPkg3SandboxActive(network, coin, height),
 };
 
 // Every companion rule not armed where `map` arms the meter, as [chain, height, rule].

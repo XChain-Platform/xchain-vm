@@ -74,74 +74,14 @@ const FLAT_HELPERS = `    // ----- allocation meter: flattened and joined output
         if (!(n > 0)) return 0;
         return n === Infinity ? n : n - n % 1;
     }
-    // 1 with the value in __amEl, 0 for a hole, -1 when a getter would run.
-    var __amEl;
-    function __amQuietEl(o, k) {
-        if (!(k in o)) return 0;
-        if (__amCall(__amLookupGetter, o, k) !== undefined) return -1;
-        __amEl = o[k];
-        return 1;
-    }
-    // The receiver length when reading it runs no contract code, else -1.
-    function __amQuietLen(o) {
-        if (__isArray(o)) return o.length;
-        if (__amCall(__amLookupGetter, o, 'length') !== undefined) return -1;
-        var v = o.length;
-        return __amIsObj(v) ? -1 : __amToLength(v);
-    }
-    // Elements flat will copy, or -1 when an element getter would run. Each visit
-    // pays 1 gas and each copied slot the slot price, both as the walk goes.
-    function __amFlatCount(o, len, depth) {
-        var srcs = __amNullArray(), ks = __amNullArray(), ls = __amNullArray(), ds = __amNullArray();
-        var top = 0, n = 0, high = 0;
-        srcs[0] = o; ks[0] = 0; ls[0] = len; ds[0] = depth;
-        while (top >= 0) {
-            if (ks[top] >= ls[top]) { top--; continue; }
-            var src = srcs[top], k = ks[top]++, r = ds[top];
-            __amDue(1);
-            var st = __amQuietEl(src, k);
-            if (st === 0) continue;
-            // A getter anywhere runs inside the native after this count and may replace
-            // elements still to be read, so any getter sends the call down the copy path.
-            if (st < 0) return -1;
-            if (st > 0 && r > 0 && __isArray(__amEl)) {
-                if (++top > high) { high = top; __amDue(${4 * SLOT}); }
-                srcs[top] = __amEl; ks[top] = 0; ls[top] = __amEl.length; ds[top] = r - 1;
-                continue;
-            }
-            n++; __amDue(${SLOT});
-        }
-        __amPay();
-        return n;
-    }
-    // True when making flat's result runs no contract code: the receiver is not an
-    // array, or its constructor is the native Array with the native species.
-    function __amQuietSpecies(o) {
-        if (!__isArray(o)) return true;
-        if (__amCall(__amLookupGetter, o, 'constructor') !== undefined) return false;
-        var c = o.constructor;
-        if (c === undefined) return true;
-        if (c !== __amArrayNative && c !== __amArrayWrapper) return false;
-        return __amCall(__amLookupGetter, c, __amSpecies) === __amSpeciesGet;
-    }
     function __amIsCtor(f) {
         if (typeof f !== 'function') return false;
         try { (class extends f {}); return true; } catch (e) { return false; }
     }
-    // ArraySpeciesCreate(o, 0), in the native order: the constructor and its species
-    // are read once, after the length and depth and before any element.
-    function __amSpeciesCreate(o) {
-        if (!__isArray(o)) return [];
-        var c = o.constructor;
-        if (__amIsObj(c)) { c = c[__amSpecies]; if (c === null) c = undefined; }
-        if (c === undefined || c === __amArrayNative || c === __amArrayWrapper) return [];
-        if (!__amIsCtor(c)) throw new __amTypeError('object.constructor[Symbol.species] is not a constructor');
-        return new c(0);
-    }
     // FlattenIntoArray in harness code: every element is read once in the native
     // order, so each getter runs once, and each slot is charged before it is stored.
     function __amFlatCopy(o, len, depth) {
-        var a = __amSpeciesCreate(o);
+        var guest = __amSpeciesCreate(o, 0), a = guest || [];
         var srcs = __amNullArray(), ks = __amNullArray(), ls = __amNullArray(), ds = __amNullArray();
         var top = 0, t = 0, high = 0;
         srcs[0] = o; ks[0] = 0; ls[0] = len; ds[0] = depth;
@@ -157,45 +97,18 @@ const FLAT_HELPERS = `    // ----- allocation meter: flattened and joined output
                 continue;
             }
             __amDue(${SLOT}); __amPay();
-            __defProp(a, t++, { value: v, writable: true, enumerable: true, configurable: true });
+            __amAdd(a, t++, v, guest !== null);
         }
         __amPay();
         return a;
     }
+    // The length and depth are each converted once, in the native order, and the copy is
+    // made here for every receiver, so nothing is measured in one walk and built in another.
     function __amFlatSlots(native) {
         return function() {
-            var o = this;
             __gas(40);
-            if (o == null || (!__amIsObj(o) && typeof o !== 'string')) return native.apply(o, arguments);
-            if (typeof o === 'string') {
-                var sd = __amToDepth(arguments[0]);
-                __amSlots(o.length);
-                return native.call(o, sd);
-            }
-            // A length getter or a depth with a valueOf runs contract code that may
-            // change the source, so the length is read first, as the native reads it.
-            var len = __amQuietLen(o);
-            if (len < 0 || __amIsObj(arguments[0])) {
-                if (len < 0) len = __amToLength(o.length);
-                return __amFlatCopy(o, len, __amToDepth(arguments[0]));
-            }
-            var depth = __amToDepth(arguments[0]);
-            // A species constructor runs before the native reads any element and may
-            // replace them, so flattening is done here, after it, in that order.
-            if (!__amQuietSpecies(o) || __amFlatCount(o, len, depth) < 0) return __amFlatCopy(o, len, depth);
-            return native.call(o, depth);
-        };
-    }
-    // flatMap: the callback's result is copied whole when it is an array, so its
-    // length is charged as it returns, before the native copies it.
-    function __amFlatMapCb(args) {
-        var cb = args[0];
-        if (typeof cb !== 'function') return;
-        args[0] = function() {
-            'use strict';
-            var r = __amApply(cb, this, arguments);
-            __amSlots(__isArray(r) ? r.length : 1);
-            return r;
+            var o = __amThis(native, this), len = __amLen(o);
+            return __amFlatCopy(o, len, __amToDepth(arguments[0]));
         };
     }
 `;
@@ -211,8 +124,8 @@ const JOIN_HELPERS = `    // Receivers being joined, for the cycle rule the nati
                 if (o.length > 1) __gas(o.length + (o.length - 1) * ss.length);
                 return native.call(o, ss);
             }
-            if (!__amIsObj(o)) return native.apply(o, arguments);
-            var len = __amToLength(o.length);
+            if (!__amIsObj(o)) o = __amThis(native, o);
+            var len = __amLen(o);
             if (len > 4294967295) throw new __amTypeError('Invalid array length');
             var s = sep === undefined ? ',' : __amText(sep);
             if (len === 0) return '';
@@ -235,14 +148,15 @@ const JOIN_HELPERS = `    // Receivers being joined, for the cycle rule the nati
             return native.call(parts, s);
         };
     }
-    // TypedArray join: elements are numbers, so the separators and one character
-    // per element are charged before it runs; the separator is converted here once.
+    // TypedArray join: the separators and the widest print of each element are charged
+    // before it runs; the separator is converted here once.
     function __amTaJoinParts(native) {
         return function(sep) {
             var n;
-            try { n = __amCall(__amViewLen.get, this); } catch (e) { return native.apply(this, arguments); }
+            try { n = __amCall(__amViewLen.get, this); } catch (e) { return __amCall(native, this); }
             var s = sep === undefined ? ',' : __amText(sep);
-            if (n > 0) __gas(n + (n - 1) * s.length);
+            var width = __amCall(__amByteLen, this) / n;
+            if (n > 0) __gas(n * (width > 2 ? 11 : (width > 1 ? 6 : 4)) + (n - 1) * s.length);
             return native.call(this, s);
         };
     }
@@ -302,20 +216,18 @@ const TEXT_HELPERS = `    // The characters JSON writes for a string: quotes, tw
     function __amStringify(copy, list, space) {
         if (__amIsObj(space)) {
             try { __amCall(__amNumValueOf, space); space = +space; }
-            catch (e) { try { __amCall(__amStrValueOf, space); space = __amText(space); } catch (e2) {} }
+            catch (e) { try { __amCall(__amStrValueOf, space); space = __amText(space); } catch (e2) { space = undefined; } }
         }
         var gap = typeof space === 'number' ? (space >= 1 ? (space < 10 ? space - space % 1 : 10) : 0)
             : (typeof space === 'string' ? (space.length < 10 ? space.length : 10) : 0);
         if (copy !== undefined && typeof copy !== 'function' && typeof copy !== 'symbol') __amJsonSize(copy, list, gap);
         return space;
     }
-    // The native JSON.stringify as the wrappers capture it. On the value-hook path
-    // the wrapper hands it the resolved tree and the key list, so the output is
-    // sized and charged here first; the other path still calls it with contract
-    // values and is left to the legacy charge.
+    // The native JSON.stringify as the wrappers capture it. Armed, every wrapper hands it
+    // the copy the walk made and the key list, so the output is sized and charged here
+    // first and the native never sees an object a contract made.
     function __amStringifyNative(native) {
         return function(value, list, space) {
-            if (!__jsonHookGuardOn) return native.apply(this, arguments);
             return native.call(this, value, list, __amStringify(value, list === undefined ? null : list, space));
         };
     }

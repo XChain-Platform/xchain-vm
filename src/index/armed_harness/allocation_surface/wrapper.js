@@ -135,7 +135,9 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
     }
     // Units: the count a linear entry multiplies by its k.
     var __amMeasure = {
-        receiver: function(self) { return __amReceiverText(self); },
+        // These read no argument, so the native gets none.
+        receiver: function(self, args) { args.length = 0; return __amReceiverText(self); },
+        self: function(self) { if (__amIsObj(self)) __amReceiverText(self); return 0; },
         html: function(self, args) {
             var n = __amReceiverText(self), s = __amSelf;
             if (s !== __amNone && args.length > 0) { __amSelf = __amNone; n += 6 * __amArgText(args, 0); __amSelf = s; }
@@ -147,7 +149,7 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
             if (args.length > 0) args[0] = __amStepped(args[0], __amReadLength(self));
             return 0;
         },
-        items: function(self, args) { return __amTypedFrom(self, args); },
+        items: function(self, args) { return __amTypedFrom(args); },
         count: function(self, args) { return args.length; },
         // String(value): the text of a symbol; any other text its conversion paid for.
         text: function(self, args) { return typeof args[0] === 'symbol' ? __amSymbolText(args[0]) : 0; },
@@ -162,9 +164,7 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
         bytes: function(self) { try { return __amCall(__amByteLen, self); } catch (e) { return 0; } },
         buffer: function(self) { try { return __amCall(__amBufLen, self); } catch (e) { return 0; } },
         bound: function(self, args) {
-            var d = typeof self === 'function' ? __getOwnDesc(self, 'name') : null;
-            var n = d && typeof d.value === 'string' ? d.value.length : 0;
-            return (args.length > 1 ? args.length - 1 : 0) + n / 8;
+            return args.length > 1 ? args.length - 1 : 0;
         },
         ownKeys: function(self, args) {
             var o = args[0];
@@ -187,7 +187,8 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
         },
     };
     // Charges only the result can size: a fresh pair, an arguments object read out of a
-    // descriptor, and text a getter returned, all bounded by one already paid value.
+    // descriptor, and text the native joins from a name, a message or a tag, whichever way
+    // it was answered. The joined text is one small node until a later read copies it.
     var __amPosts = {
         pair: function(r) {
             if (!r.done && __isArray(r.value) && r.value.length === 2) __gas(16);
@@ -200,17 +201,16 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
             return ds;
         },
         tag: function(r, self) {
-            if (self !== null && self !== undefined && __amCall(__amLookupGetter, self, __amTagSym) !== undefined) __gas(r.length);
+            __gas(r.length);
             return r;
         },
         boundName: function(r) {
             var d = __getOwnDesc(r, 'name');
-            if (d) { d.value = d.value; __defProp(r, 'name', d); }
+            if (d) { __gas(__amText(d.value).length); __defProp(r, 'name', d); }
             return r;
         },
         errorText: function(r, self) {
-            if (__amCall(__amLookupGetter, self, 'name') !== undefined ||
-                __amCall(__amLookupGetter, self, 'message') !== undefined) __gas(r.length);
+            __gas(r.length);
             return r;
         },
     };
@@ -222,6 +222,12 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
     }
     var __amOriginalSet = WeakMap.prototype.set;
     function __amOriginalOf(f) { return typeof f === 'function' ? __amCall(__amHighGet, __amOriginals, f) || f : f; }
+    // The keys of a function the harness copies while it installs, which no contract pays for.
+    function __amStaticKeys(f) {
+        var out = __ownNames(f), syms = __ownSyms(f);
+        for (var i = 0; i < syms.length; i++) out[out.length] = syms[i];
+        return out;
+    }
     // held keeps the argument hold of the native stack rule for a native that calls
     // contract code back.
     function __amPriced(native, gas, k, unit, post, held) {
@@ -273,7 +279,7 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
             return r;
         };
         __setProto(w, __getProto(native));
-        var keys = __amOwnKeys(native), i;
+        var keys = __amStaticKeys(native), i;
         for (i = 0; i < keys.length; i++) if (keys[i] !== 'prototype') __defProp(w, keys[i], __getOwnDesc(native, keys[i]));
         __defProp(w, 'prototype', { value: proto, writable: false });
         __amCall(__amRawWeakSet || __amOriginalSet, __amOriginals, w, native);
@@ -326,9 +332,6 @@ ${denyLines()}
     __amPricedValues = __amArrProto.values;
     __amPlainMakers = [__amPricedValues, __getOwnDesc(Map.prototype, __amIterSym).value,
         __getOwnDesc(Set.prototype, __amIterSym).value, __getOwnDesc(__getProto(''), __amIterSym).value];
-    __amHelperNext = __amHelperProto && __amHelperProto.next;
-    for (__ami = 0; __ami < __binCtors.length; __ami++)
-        if (typeof globalThis[__binCtors[__ami]] === 'function') __amTypedCtors[__amTypedCtors.length] = globalThis[__binCtors[__ami]];
     if (typeof __pemSetProto !== 'undefined') __pemSetKeys = __pemSetProto.keys;
     __amReady = true;
     // ----- end allocation meter price table -----

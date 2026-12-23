@@ -62,9 +62,9 @@ const SYNTAX_EDITS = [
     ['                    spread += ks.length;', '                    spread += ks.length; __amUse(' + PROPERTY + ' * ks.length + ' + SLOT + ' * __amIndexSlots(ks));'],
     ['                r[val[0]] = val[1];', '                var pk = val[0], pv = val[1]; __amUse(' + PROPERTY + ' + __amKeyGas(pk)); __amStore(r, pk, pv);'],
     ['        var Wrapped = function(a) {\n            // A number arg is a fresh allocation',
-     '        var Wrapped = function(a) { __gas(64); __amBufferArgs(nm, arguments);\n            // A number arg is a fresh allocation'],
+     '        var Wrapped = function(a) { __gas(64); __amBufferArgs(nm, arguments); a = arguments[0];\n            // A number arg is a fresh allocation'],
     ['        var Wrapped = function(a) {\n            // First arg is the iterable initializer',
-     '        var Wrapped = function(a) { if (__amReady) __gas(48);\n            // First arg is the iterable initializer'],
+     '        var Wrapped = function(a) { if (__amReady) return __amCollect(nm, Orig, a);\n            // First arg is the iterable initializer'],
     ['            if (jsonResult === undefined || jsonResult === null) return jsonResult;',
      "            if (jsonResult === undefined || jsonResult === null) return jsonResult; __amHostText(jsonResult);"],
 ];
@@ -76,6 +76,8 @@ const HOST_RESULT = [
     ['Array.prototype.slice.call(arguments)', '__amCall(__amListSlice, arguments)'],
 ];
 const TONUMBER_HELPERS = [
+    // Each remembered source text is an entry of a table that lives as long as the call.
+    ['            __tnCall(__tnSourceSet, __tnSourceMap, pairs[i][0], pairs[i][1]);', '            { __amSlots(5); __tnCall(__tnSourceSet, __tnSourceMap, pairs[i][0], pairs[i][1]); }'],
     ['else target[key] = value;', 'else { var p = __amKeyOf(key); __amStore(target, p, __amCharge(target, p, value)); }'],
     // Fixed argument lists, so a Math call runs no array iterator.
     ['            return orig(...args);', '            return args.length === 1 ? orig(args[0]) : (args.length === 2 ? orig(args[0], args[1]) : __amRawApply(orig, undefined, args));'],
@@ -134,7 +136,7 @@ const SYNTAX_HELPERS = `    // ----- allocation meter: syntax prices -----
     }
     // [...val], one element at a time, each paid before the next is read.
     function __amDrain(val) {
-        var out = [], n = 0, i;
+        var out = __amNullArray(), n = 0, i;
         if (__isArray(val) && !__getOwnDesc(val, __amIterSym) && __getProto(val) === __amArrProto &&
             __getOwnDesc(__amArrProto, __amIterSym).value === __amPricedValues &&
             __getOwnDesc(__amIterProtos[0], 'next').value === __amPricedNexts[0]) {
@@ -165,12 +167,8 @@ const SYNTAX_HELPERS = `    // ----- allocation meter: syntax prices -----
         return ${ERROR_GAS} + (d && typeof d.value === 'string' ? d.value.length : 0);
     }
     // The items an AggregateError copies, a slot each, paid first or as they are drained.
-    function __amErrorItems(items) {
-        var n = __amPlainCount(items);
-        if (n < 0) return __amSource(items, ${SLOT});
-        __amSlots(n);
-        return items;
-    }
+    function __amErrorItems(items) { return items === undefined || items === null ? items : __amPlainIterable(items, ${SLOT}); }
+    function __amIsBuffer(v) { try { __amCall(__amBufLen, v); return true; } catch (e) { return false; } }
     function __amIsArguments(v) {
         if (!__amIsObj(v) || __isArray(v)) return false;
         var d = __getOwnDesc(v, __amIterSym);
@@ -226,8 +224,8 @@ const SYNTAX_HELPERS = `    // ----- allocation meter: syntax prices -----
     // first, so the byte charge sees the number. A resizable buffer reserves its
     // maximum when it is made; the option is read once.
     function __amBufferArgs(name, args) {
-        // An iterable is listed before the view is made, a slot an item.
-        if (name !== 'ArrayBuffer' && __amReady && __amIsObj(args[0]) && __amPlainCount(args[0]) < 0) args[0] = __amSource(args[0], ${SLOT}, true);
+        // Any source but a buffer or another view is read once into a plain list of numbers.
+        if (name !== 'ArrayBuffer' && __amReady && __amIsObj(args[0]) && !__amIsView(args[0]) && !__amIsBuffer(args[0])) args[0] = __amPlainList(args[0], ${SLOT}, true);
         if (args.length && typeof args[0] !== 'number' && (name === 'ArrayBuffer' || !__amIsObj(args[0]))) args[0] = +args[0];
         var o = args[1];
         if (name !== 'ArrayBuffer' || !__amIsObj(o)) return;
@@ -248,5 +246,5 @@ const SYNTAX_HELPERS = `    // ----- allocation meter: syntax prices -----
 `;
 
 module.exports = {
-    ARGUMENTS_GAS, LOCK_EDIT, SYNTAX_EDITS, SYNTAX_HELPERS, HOST_RESULT, TONUMBER_HELPERS, NATIVE_STACK_TEXT,
+    ARGUMENTS_GAS, ARGUMENTS_MAX, LOCK_EDIT, SYNTAX_EDITS, SYNTAX_HELPERS, HOST_RESULT, TONUMBER_HELPERS, NATIVE_STACK_TEXT,
 };

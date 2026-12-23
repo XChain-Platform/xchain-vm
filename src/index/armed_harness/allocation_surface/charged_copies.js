@@ -33,7 +33,7 @@ const COPY_HELPERS = `    // ----- allocation meter: charged copies -----
         __amAllocGas(isArr ? ${SLOT} * n : ${PROPERTY} * n + ${SLOT} * __amIndexSlots(keys));
         return isArr ? __amNullArray() : { __proto__: null };
     }
-    function __amPut(list, v) { __amSlots(1); list[list.length] = v; }
+    function __amPut(list, v) { __amSlots(1); __amDefine(list, list.length, v); }
     function __amPop(list) {
         var n = list.length - 1, v = list[n];
         list.length = n;

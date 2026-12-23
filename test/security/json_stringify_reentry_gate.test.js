@@ -29,7 +29,7 @@ const crypto = require('crypto');
 const { createVM, execute, XChainVM } = require('../fuzz/helpers/harness.js');
 const { isAllocationMeterActive } = require('../../src/index/height_gates/allocation_meter.js');
 const { strictPass } = require('../../src/index/armed_harness/allocation_surface/strict_pass.js');
-const { PROPERTY_GAS } = require('../../src/metering/allocation_costs.js');
+const { PROPERTY_GAS, ALLOCATION_SLOT_GAS } = require('../../src/metering/allocation_costs.js');
 
 // Past the testnet value-hook flag day, so testnet runs the value-hook path
 // with the re-entry activation unarmed.
@@ -235,10 +235,12 @@ function registerGasTests() {
             // The allocation meter also charges the text JSON.stringify writes before it
             // writes it: the call's own output, and the returned string's serialization
             // less that of the empty string the base returns. It charges the two objects
-            // the walk copies, of two keys each, before it makes them.
+            // the walk copies, of two keys each, before it makes them. It copies the three plain
+            // values too, which the walk without it hands over as they are: a frame of four
+            // slots each, one key, and two arrays of two elements.
             const text = JSON.parse(armed.returnValue);
             const output = isAllocationMeterActive('regtest', 'BTC', LATE.height)
-                ? text.length + JSON.stringify(text).length - JSON.stringify('').length + 4 * PROPERTY_GAS : 0;
+                ? text.length + JSON.stringify(text).length - JSON.stringify('').length + 5 * PROPERTY_GAS + 16 * ALLOCATION_SLOT_GAS : 0;
             assert.strictEqual(armed.gasUsed - (await run(base, 'regtest')).gasUsed,
                 unarmed.gasUsed - (await run(base, 'testnet')).gasUsed + output);
         });

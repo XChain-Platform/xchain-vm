@@ -55,49 +55,53 @@ const { OUTPUT_EDITS, OUTPUT_HELPERS, STRING_CONCAT_EDIT, ONIM_STRING_CONCAT } =
 const { SYNTAX_EDITS, SYNTAX_HELPERS, LOCK_EDIT, HOST_RESULT, TONUMBER_HELPERS, NATIVE_STACK_TEXT } = require('./allocation_surface/syntax_hooks.js');
 const { KEY_LIST_EDITS, SPREAD_METER_EDIT, TONUMBER_SPREAD_METER, SOURCE_HELPERS } = require('./allocation_surface/paid_sources.js');
 const { WRAPPER_HELPERS } = require('./allocation_surface/wrapper.js');
+const { PLAIN_HELPERS } = require('./allocation_surface/plain_makers.js');
+const { ARRAY_HELPERS } = require('./allocation_surface/array_makers.js');
 const { ALLOCATION_SLOT_GAS: SLOT } = require('../../metering/allocation_costs.js');
 
 const EDITS = [
+    // The buffer and view constructors are charged whatever the block time says, and with none.
+    ["    if (typeof __blockTime === 'number' &&", "    if (true || typeof __blockTime === 'number' &&"],
     ['    var __gasFunc = function(n) {',
      "    var __gasFunc = function(n) { __amTicks++; if (typeof n === 'string') return __amOp(n, arguments[1], arguments[2]); if (arguments.length > 1) n = 1 + __amCaughtGas(arguments[1]);"],
     // The Array and TypedArray methods the legacy length meter wraps keep that wrapper
     // and its charge; the slot charge sits under it, on the native it captures
     // (allocation_meter_helpers.js). String split gets its own armed wrapper.
     ["     'toReversed', 'toSpliced', 'with'].forEach(function(m) { __meterLen(Array.prototype, m); });",
-     "     'toReversed', 'toSpliced', 'with'].forEach(function(m) { __amSlotFirst(Array.prototype, m); __meterLen(Array.prototype, m); });"],
+     "     'toReversed', 'toSpliced', 'with'].forEach(function(m) { __amSlotFirst(Array.prototype, m); __meterLen(Array.prototype, m); }); ['map', 'filter', 'flatMap'].forEach(function(m) { __amSlotFirst(Array.prototype, m); }); ['slice', 'substring', 'substr', 'padStart', 'padEnd'].forEach(__amTextFirst);"],
+    ["    __msort('sort');", "    __amSlotFirst(Array.prototype, 'sort'); __msort('sort');"],
     ["     'substring', 'substr', 'split', 'trim',", "     'substring', 'substr', 'trim',"],
     ["    __msort('toSorted');", "    __amSlotFirst(Array.prototype, 'toSorted'); __msort('toSorted');"],
     ["             'fill', 'toReversed', 'with'].forEach(function(m) { __meterLen(__TAProto, m); });",
-     "             'fill', 'toReversed', 'with'].forEach(function(m) { __amSlotFirst(__TAProto, m); __meterLen(__TAProto, m); });"],
-    ['            __lockMethod(Array.prototype, name, function() {',
-     "            __lockMethod(Array.prototype, name, function() { " +
-        "if (name === 'map' || name === 'filter' || name === 'flatMap') __gas(40); if (name === 'map' || name === 'filter') __amSlots(__amDataLength(this)); " +
-        "else if (name === 'flatMap') __amFlatMapCb(arguments);"],
-    ['            var r = orig.apply(Object, arguments);\n            try { __allocGas(toLen(r)); } catch (e) {}',
-     '            var __amPre = __amObjPre(name, arguments); ' +
-        "var r = name === 'assign' && __amAssign(arguments) ? arguments[0] : orig.apply(Object, arguments);\n" +
-        '            try { __amResultGas(toLen, r); } catch (e) {} __amObjPost(name, r, __amPre, arguments);'],
+     "             'fill', 'toReversed', 'with'].forEach(function(m) { __amSlotFirst(__TAProto, m); __meterLen(__TAProto, m); }); ['sort', 'toSorted', 'filter'].forEach(function(m) { __amSlotFirst(__TAProto, m); });"],
+    // The Object statics are built in the harness, under their legacy wrapper.
+    ['        var orig = Object[name];', '        var orig = __amObjectMaker(name, Object[name]);'],
+    ['            try { __allocGas(toLen(r)); } catch (e) {}', '            __amResultGas(toLen, r);'],
+    ['        var __jparse = JSON.parse;', '        var __jparse = __amJsonParse(JSON.parse);'],
+    // JSON.stringify copies every value it walks, whether or not it looks inert, and a
+    // raw JSON value, which only the native makes and nothing can change, stays itself.
+    ['        var forceDirty = (repFn !== null);', '        var forceDirty = true;'],
+    ['        if (__isArray(v)) return __RSF_ARR;', '        if (__amIsRaw(v)) { __rsfLeaf = v; return __RSF_LEAF; } if (__isArray(v)) return __RSF_ARR;'],
     ['                __allocGas(text.length);\n                __guardParseDepth(text);',
      '                __allocGas(text.length); __amParse(text);\n                __guardParseDepth(text);'],
     ['                __allocGas(s.length);\n                __guardParseDepth(s);',
      '                __allocGas(s.length); __amParse(s);\n                __guardParseDepth(s);'],
     ['        var Orig = Ctor.prototype[method];\n        if (typeof Orig !== \'function\') return;\n' +
         '        __lockMethod(Ctor.prototype, method, function() {\n            __gas(1);',
-     "        var Orig = Ctor.prototype[method]; if (nm === 'WeakMap') __amRawWeakSet = Orig;\n        if (typeof Orig !== 'function') return;\n" +
+     "        var Orig = Ctor.prototype[method]; if (nm === 'WeakMap') __amRawWeakSet = Orig; else if (nm === 'Map' && method === 'set') __amRawMapSet = Orig;\n        if (typeof Orig !== 'function') return;\n" +
         "        __lockMethod(Ctor.prototype, method, function() {\n            __gas(1); __amSlots(method === 'set' ? 4 : 3);"],
     ['                __allocGas(__sizeOf(this) + __sizeOf(other));',
      '                __allocGas(__sizeOf(this) + __sizeOf(other)); __amSlots(3 * (__sizeOf(this) + __sizeOf(other)));'],
-    ['    var __aconcat = Array.prototype.concat;', '    var __aconcat = __amResultSlots(Array.prototype.concat);'],
+    ['    var __aconcat = Array.prototype.concat;', "    var __aconcat = __amMethodMaker('concat', Array.prototype.concat);"],
     // Installed under the legacy replace meter, which then wraps it.
     ['    // the legacy receiver-length charge replays byte-for-bit.',
      "    __defProp(String.prototype, 'replaceAll', { value: __amMatchSlots(String.prototype.replaceAll), writable: true, configurable: true, enumerable: false }); " +
         "__defProp(String.prototype, 'replace', { value: __amMatchSlots(String.prototype.replace, true), writable: true, configurable: true, enumerable: false });"],
     ["            var r = __iterToArray.apply(this, arguments);\n            if (r && typeof r.length === 'number') __allocGas(r.length);",
-     "            var __amIt = __amIterFor(this); if (__amIt === this) __amIt = __amSteps(__amObject(this), " + SLOT + "); var r = __iterToArray.apply(__amIt, arguments);\n" +
+     "            var r = __amApply(__amToList, this, arguments);\n" +
         "            if (r && typeof r.length === 'number') __allocGas(r.length);"],
-    // fill can create up to its receiver length; the legacy or observable-input
-    // wrapper keeps its own charge and calls this one.
-    ['    var __fill = Array.prototype.fill;', '    var __fill = __amFillSlots(Array.prototype.fill);'],
+    // The legacy or observable-input wrapper keeps its own charge and calls this one.
+    ['    var __fill = Array.prototype.fill;', "    var __fill = __amMethodMaker('fill', Array.prototype.fill);"],
     // flat, join, TypedArray join and JSON.stringify (allocation_meter_output.js).
     ...OUTPUT_EDITS,
     // String concat; armed beside the observable native-input meter, which rewrites
@@ -112,7 +116,7 @@ const EDITS = [
 ];
 
 // The price table wrappers go in last, outside every other rule's wrapper.
-const HELPERS = COPY_HELPERS + CORE_HELPERS + SINK_HELPERS + SOURCE_HELPERS + OUTPUT_HELPERS + SYNTAX_HELPERS + WRAPPER_HELPERS;
+const HELPERS = COPY_HELPERS + CORE_HELPERS + SINK_HELPERS + SOURCE_HELPERS + PLAIN_HELPERS + ARRAY_HELPERS + OUTPUT_HELPERS + SYNTAX_HELPERS + WRAPPER_HELPERS;
 
 const LABEL = 'allocation meter';
 

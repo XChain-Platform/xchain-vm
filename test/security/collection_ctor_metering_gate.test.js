@@ -188,14 +188,14 @@ const runAt = (code, height, network, coin, ceiling) => {
         // Regtest also arms the allocation meter, which prices the push loop and the
         // construction site; a body with the same loop and an argument-free collection
         // carries that overhead and no ctor charge. The meter also prices each entry the
-        // ctor inserts at three slots, on top of the Pkg 3 charge of one per element, and a
-        // slot for the array iterator the ctor drains and for each of its 501 steps.
+        // ctor inserts at three slots and one gas, on top of the Pkg 3 charge of one per
+        // element; it reads the array by index, so no iterator is made.
         const pushBaseline = `module.exports = function(xchain){ var a=[]; for(var i=0;i<500;i++){a.push(i);} var s=new Map(null); return 500; };`;
         const pushMain = await runAt(pushBaseline, 960999, 'mainnet', 'BTC');
         const pushRegtest = await runAt(pushBaseline, 0, 'regtest', 'BTC');
         assert.ok(baselineRegtest.gasUsed - baselineMain.gasUsed <= pushRegtest.gasUsed - pushMain.gasUsed);
         assert.strictEqual(regtest.gasUsed - belowMain.gasUsed -
-            (pushRegtest.gasUsed - pushMain.gasUsed), 500 + (500 * 3 + 500 + 2) * ALLOCATION_SLOT_GAS,
+            (pushRegtest.gasUsed - pushMain.gasUsed), 500 + 500 * (3 * ALLOCATION_SLOT_GAS + 1),
             'regtest must charge the Set ctor from genesis after unrelated gated overhead is removed');
     });
 });

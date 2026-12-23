@@ -14,10 +14,9 @@
  * A native that drains a contract's iterator, or lists the keys of a contract's
  * object, does all of its work in one call. Helper block of the allocation meter
  * rule (../allocation_meter.js):
- *   - Paid sources. A source whose iteration a contract can shape is handed to
- *     the native behind an iterator that charges each item before the next one is
- *     asked for (__amSource). Iteration no contract has touched keeps its price
- *     from the source's size (__amPlainCount).
+ *   - Paid sources. A source a contract can shape is read once into a list the harness
+ *     owns, each item paid before it is kept (plain_makers.js), and the native gets
+ *     that list.
  *   - Paid callbacks. A native callback runs no contract code, so a long walk
  *     that calls one pays a gas a step (__amStepped).
  *   - Virtual keys. The index keys of a String object or a typed array exist only
@@ -57,7 +56,7 @@ const SOURCE_HELPERS = `    // ----- allocation meter: contract-supplied sources
     var __amTicks = 0;
     // The iterator methods and nexts as contracts first see them, set once the price
     // table is installed: array values, Map entries, Set values, String iterator.
-    var __amPlainMakers = [], __amHelperNext = null, __amTypedCtors = [];
+    var __amPlainMakers = [];
     // The descriptor a property read finds, without running a getter.
     function __amFind(o, k) {
         for (var p = o; p !== null && p !== undefined; p = __getProto(p)) {
@@ -95,65 +94,6 @@ const SOURCE_HELPERS = `    // ----- allocation meter: contract-supplied sources
         if (!__amIsObj(x)) return -1;
         try { return __amCall(i === 1 ? __amMapSize : __amSetSizeGet, x); } catch (e) { return -1; }
     }
-    // An open iterator, each item charged when the native comes back for the next one,
-    // so a drain of n items pays n times per. With covered, a step the price table
-    // already charges is not charged again.
-    function __amSteps(it, per, covered) {
-        if (!__amIsObj(it)) return it;
-        var next = it.next, n = 0;
-        if (typeof next !== 'function') return { next: next };
-        if (covered) {
-            if (next === __amHelperNext) per = 0;
-            for (var i = 0; i < __amPricedNexts.length; i++) if (next === __amPricedNexts[i]) per = 0;
-        }
-        return {
-            next: function() {
-                'use strict';
-                if (n++ > 0 && per > 0) __gas(per);
-                return __amCall(next, it);
-            },
-            get return() {
-                'use strict';
-                var stop = it.return;
-                return typeof stop !== 'function' ? stop : function() { return __amCall(stop, it); };
-            },
-        };
-    }
-    function __amOpen(make, x, per, covered) {
-        return function() { 'use strict'; __gas(48); return __amSteps(__amCall(make, x), per, covered); };
-    }
-    // The source to hand a native in place of x: x itself when it has no iterator
-    // method, else a stand-in that inherits from x and pays per item. A getter for the
-    // method runs when the native reads it; with listed, one that answers nothing pays
-    // for the array-like the native copies instead.
-    function __amSource(x, per, covered, listed) {
-        if (x === null || x === undefined) return x;
-        var d = __amFind(x, __amIterSym), w;
-        if (!d) return x;
-        if (__amCall(__hasOwn, d, 'value')) {
-            if (typeof d.value !== 'function') return x;
-            w = { [__amIterSym]: __amOpen(d.value, x, per, covered) };
-        } else {
-            if (typeof d.get !== 'function') return x;
-            w = { get [__amIterSym]() {
-                'use strict';
-                var make = __amCall(d.get, x);
-                if (listed && (make === null || make === undefined)) {
-                    var n = __amReadLength(x);
-                    if (n < 0) __defProp(w, 'length', { value: n = __amPaidLength(x.length) });
-                    __gas(per * n);
-                }
-                return typeof make === 'function' ? __amOpen(make, x, per, covered) : make;
-            } };
-        }
-        // Sizes only x itself can answer.
-        if (typeof x === 'string') __defProp(w, 'length', { value: x.length });
-        else if (__amIsView && __amIsView(x) && !__getOwnDesc(x, 'length')) __defProp(w, 'length', { value: __amViewLength(x) });
-        if (__amIsObj(x) && !__getOwnDesc(x, 'size'))
-            try { __defProp(w, 'size', { value: __amCall(__amIsMap(x) ? __amMapSize : __amSetSizeGet, x) }); } catch (e) {}
-        __setProto(w, __amIsObj(x) ? x : __getProto(x));
-        return w;
-    }
     // A callback for a walk of up to n steps (-1 when only the native can tell). One
     // that makes no gas call of its own pays a gas a step.
     function __amStepped(fn, n) {
@@ -166,23 +106,12 @@ const SOURCE_HELPERS = `    // ----- allocation meter: contract-supplied sources
             return r;
         };
     }
-    // TypedArray.from: a paid iterator, a paid map callback, and for a constructor that
-    // may answer with a view it already had, a gas for each element of an array-like.
-    function __amTypedFrom(self, args) {
-        if (args.length === 0) return 0;
-        var x = args[0], plain = __amPlainCount(x);
+    // TypedArray.from: the source as a plain list, and a paid map callback.
+    function __amTypedFrom(args) {
+        if (args.length === 0 || args[0] === undefined || args[0] === null) return 0;
         if (args.length > 1) args[1] = __amStepped(args[1], -1);
-        if (plain >= 0) return 0;
-        args[0] = __amSource(x, ${SLOT}, true);
-        if (args[0] !== x || x === null || x === undefined) return 0;
-        for (var i = 0; i < __amTypedCtors.length; i++) if (self === __amTypedCtors[i]) return 0;
-        var n = __amReadLength(x);
-        if (n < 0) {
-            n = __amPaidLength(x.length);
-            args[0] = { length: n };
-            __setProto(args[0], x);
-        }
-        return n;
+        args[0] = __amPlainList(args[0], ${SLOT}, false);
+        return 0;
     }
     // Index keys that listing o creates: a string's characters, a view's elements.
     function __amVirtualKeys(o) {

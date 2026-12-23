@@ -70,8 +70,10 @@ async function answer(body, network, gasCeiling) {
     finally { vm.endBlock(); }
 }
 
-// The object rendered inside an engine message differs under the meter (see the VM docs).
-const plain = (text) => String(text).replace(/\[object \w+\]|#<\w+>/g, 'OBJ');
+// The object rendered inside an engine message differs under the meter (see the VM docs),
+// and what a value is not (iterable, a function, an object) is said in the harness's words.
+const plain = (text) => String(text).replace(/\[object \w+\]|#<\w+>/g, 'OBJ')
+    .replace(/TypeError: [^|"]*(?:is not iterable|is not a function|be a function|called on non-object)[^|"]*/g, 'TypeError: wrong kind');
 
 async function assertSame(programs) {
     const changed = [];
@@ -112,7 +114,7 @@ describe('allocation meter: sources a contract supplies', function () {
 
     it('charges a length found on a prototype as it charges an own one', async function () {
         for (const call of ['Array.prototype.slice.call(o)', 'Array.prototype.fill.call(o,1)', 'Array.from(o)', 'Array.prototype.map.call(o,Number)',
-            'Array.prototype.toSorted.call(o)', 'Array.prototype.splice.call(o,0,0)', '[].concat(o)']) {
+            'Array.prototype.toSorted.call(o)', 'Array.prototype.splice.call(o,0)', '[].concat(o)']) {
             const own = await price('var o={length:3000,[Symbol.isConcatSpreadable]:true};', call);
             const inherited = await price('var o=Object.create({length:3000,[Symbol.isConcatSpreadable]:true});', call);
             assert.ok(own >= 24000, call + ' ' + own);

@@ -27,6 +27,8 @@
 // @ts-nocheck
 'use strict';
 
+const { PROPERTY_GAS: PROPERTY } = require('../../../metering/allocation_costs.js');
+
 const CAPTURES = 'var __amFnProto = Object.getPrototypeOf(function() {}), __amCall = __amFnProto.call.bind(__amFnProto.call), ' +
     '__amRawOwnDesc = Object.getOwnPropertyDescriptor, __amReflectSet = globalThis.__reflectSet;';
 
@@ -46,7 +48,7 @@ const REWRITES = [
     ['stack.push(c); depths.push(d + 1);', '__amPut(stack, c); __amPut(depths, d + 1);'],
     // The JSON.stringify walk: its key filter, its frames and the copies it makes.
     ['        var list = [], i, v, t, item;', '        var list = __amNullArray(), i, v, t, item;'],
-    ['{ seen[item] = true; list.push(item); }', '{ __amKeySlots(item); seen[item] = true; __amPut(list, item); }'],
+    ['{ seen[item] = true; list.push(item); }', '{ __gas(' + PROPERTY + '); __amKeySlots(item); seen[item] = true; __amPut(list, item); }'],
     ['var __rsfFrames = [];', 'var __rsfFrames = __amNullArray();'],
     ['var __rsfPools = [__rsfFrames];', 'var __rsfPools = __amScratch(__rsfFrames);'],
     ['pool = __rsfPools[__rsfNested] = [];', 'pool = __rsfPools[__rsfNested] = __amNullArray();'],
@@ -55,7 +57,7 @@ const REWRITES = [
     // Spread and tagged template results.
     ['r.push(', '__amPut(r, '],
     ['args.push(', '__amPut(args, '],
-    ['r[ks[j]] = val[ks[j]];', '__amStore(r, ks[j], val[ks[j]]);'],
+    ['r[ks[j]] = val[ks[j]];', '__amDefine(r, ks[j], val[ks[j]]);'],
     ['receiver.length = value;', "__amStore(receiver, 'length', value);"],
 ];
 const CALLS = /([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\.call\(/g;
