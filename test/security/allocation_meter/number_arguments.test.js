@@ -15,8 +15,9 @@
  *
  * Each row below is run with a long numeric text and with a short one. The long one costs
  * more by its length for each time it is converted, which is what a unary plus on it costs.
- * A row that measures an object first converts its length twice and pays for both. The results, the errors and the order in
- * which arguments are converted are those of the same program outside the harness.
+ * A row that measures an object first converts its length twice and pays for both. The
+ * results, the errors and the order in which arguments are converted are those of the same
+ * program outside the harness.
  ********************************************************************/
 // @ts-nocheck
 'use strict';
@@ -29,6 +30,8 @@ const allocationRule = require('../../../src/index/armed_harness/allocation_mete
 
 const LENGTH = 3000, BLOCK = { height: 0, timestamp: 1900000000, hash: 'number-arguments' };
 const LIST = 'var a=[1,2,3,4];', LIKE = 'var o={length:s,0:1},A=Array.prototype;', VIEW = 'var u=new Uint8Array(4);', BUFFER = 'var b=new ArrayBuffer(16),d=new DataView(b);';
+const HEIR = 'var u=Object.create(new Uint8Array(1)),k=9;', SIZED_VIEW = 'var o=new DataView(new ArrayBuffer(1)),A=Array.prototype;o.length=s;', FROZEN = 'var a=Object.freeze([1,2,3]);';
+const OVER = 'function over(a){return Object.setPrototypeOf(a,new Uint8Array(1))}var A=Array.prototype;';
 
 // What a row sets up, and its steps. s is the text. A step after a number converts that often.
 const ROWS = [
@@ -49,6 +52,12 @@ const ROWS = [
         4, 'u.map(function(){return s})', 4, 'u.sort(function(){return s})', 4, 'u.toSorted(function(){return s})']],
     [VIEW + 'var k=0,A=Array.prototype;', ['u[0]=s', 'u[k]=s', 'u["0"]=s', 'u[9]=s', 'u[-1]=s', 'u["1.5"]=s', 'u.NaN=s', 'u.Infinity=s', 'Object.assign(u,[s])',
         'try{A.splice.call(u,0,1,s)}catch(e){}', 4, 'A.fill.call(u,s)', 0, 'u.other=s', 0, 'u["01"]=s']],
+    [SIZED_VIEW, ['A.keys.call(o).next()', 'A.values.call(o).next()', 'A.entries.call(o).next()', 'A[Symbol.iterator].call(o).next()']],
+    [HEIR, ['u[9]=s', 'u[k]=s', 'u[-1]=s', 'u.NaN=s', 'u["1.5"]=s', 'Object.create(u)[9]=s', 'Object.assign(u,{9:s})', '(function(){"use strict";u[k]=s})()', 'Array.prototype.push.call({__proto__:u,length:9},s)',
+        0, 'u[0]=s', 0, 'u.other=s', 0, 'Object.assign(u,[s])', 0, 'Object.setPrototypeOf({9:1},u)[9]=s']],
+    [OVER, ['A.push.call(over([3,1]),s)', 2, 'A.push.apply(over([3,1]),[s,s])', 'A.unshift.call(over([3,1]),1,0,s)', 'A.reverse.call(over([1,s,,3]))', 'A.shift.call(over([1,,s]))',
+        'A.copyWithin.call(over([1,s,,3]),2,1,2)', 'A.fill.call(over([1,,3]),s,1)', 'A.sort.call(over([1,,s]),function(){return 0})', 'A.splice.call(Object.setPrototypeOf([3,1],{__proto__:new Uint8Array(1),constructor:Array}),2,0,s)', 0, 'A.push.call([3,1],s)', 0, 'A.fill.call(over([1,2]),s)']],
+    [FROZEN, [0, 'a.length=s', 0, 'a["length"]=s', 0, 'try{Object.assign(a,{length:s})}catch(e){}']],
     ['', ['Uint8Array.of(s)', 'Uint8Array.from([s])', 'Uint8Array.from({length:1,0:s})', 'Uint8Array.from([1],function(){return s})', 'new Uint8Array(s)', 'new Uint8Array([s])',
         'new Uint8Array({length:1,0:s})', 'new ArrayBuffer(s)', 'new ArrayBuffer(1,{maxByteLength:s})']],
     [BUFFER, ['new Uint8Array(b,s)', 'new Uint8Array(b,0,s)', 'b.slice(s)', 'b.slice(0,s)', 'new DataView(b,s)', 'new DataView(b,0,s)',
@@ -67,6 +76,14 @@ const ORDERS = ['"abc".substr(V(1,"1"),V(2,"1"))', '"abc".indexOf(V(1,"b"),V(2,"
     'new DataView(new ArrayBuffer(8)).setInt16(V(1,"9"),V(2,"1"))', 'new DataView(new ArrayBuffer(8),V(1,"9"),V(2,"1"))', 'new Uint8Array([V(1,"7"),P(2,"8")]).join()', '(function(){var u=new Uint8Array(2);u[V(1,"1")]=P(2,"9");return u.join()})()',
     '(function(){var u=new Uint8Array(2);u.NaN=E(1);return u.join()})()', '(function(){var u=new Uint8Array(2);u.other=E(1);return u.join()})()', '(function(){var a=[1,2,3];a.length=V(1,"1");return a.join()})()',
     '(function(){var a=[1,2,3];a.length="-1";return a.join()})()', '[3,1,2].sort(function(a,b){return P("c",String(a-b))}).join()', 'new Uint8Array([3,1,2]).toSorted(function(a,b){return P("c",String(a-b))}).join()',
+    ...['"x"', '"-1"', '"1.5"', '"2"', '"3"', '5'].flatMap((x) => ['a.length=' + x, 'Object.assign(a,{length:' + x + '})', '(function(){"use strict";a.length=' + x + '})()']
+        .map((store) => '(function(){var a=Object.freeze([1,2,3]);' + store + ';return a.length})()')),
+    '(function(){var u=Object.create(new Uint8Array(1));u[0]="7";u[9]=V(1,"8");u.NaN=E(2);return [typeof u[0],typeof u[9],Object.keys(u)].join()})()',
+    '(function(){var u=Object.create(new Uint8Array(1));u[9]={valueOf:function(){L.push(1);Object.setPrototypeOf(u,{});return 7}};return Object.keys(u).join()+typeof u[9]})()',
+    '(function(){var u={__proto__:{__proto__:new Uint8Array(1),set 9(v){L.push(typeof v)}}};u[9]="7";return Object.keys(u).join()})()',
+    '(function(){function C(){return {__proto__:new Uint8Array(1),length:0}}var r=Array.of.call(C,"7","8",V(1,"9"));return [typeof r[0],typeof r[1],typeof r[2]].join()})()',
+    ...['push.call(a,"7",V(1,"8"))', 'unshift.call(a,V(1,"8"),V(2,"9"))', 'reverse.call(a)', 'shift.call(a)', 'copyWithin.call(a,V(3,"3"),0,2)', 'fill.call(a,V(3,"8"),1)', 'sort.call(a,function(x,y){return x-y})', 'sort.call(a,5)', 'push.call(Object.freeze(a),"7")']
+        .map((call) => '(function(){var a=Object.setPrototypeOf([V(5,"5"),4,,V(6,"1"),,2],new Uint8Array(1)),r;try{r=Array.prototype.' + call + '}catch(e){r=e.name}return [typeof r==="object"?r===a:r,a.length,Object.keys(a)].join("|")})()'),
     'Uint8Array.of(V(1,"1"),V(2,"2")).join()', 'String.fromCharCode(V(1,"65"),E(2),V(3,"66"))', 'Array.prototype.at.call({get length(){L.push("length");return V(1,"2")},1:5},V(2,"-1"))',
     'Array.prototype.findLast.call({length:"2",0:4,1:5},function(v,i,o){L.push(i,typeof o,arguments.length);return v===4})', 'Array.prototype.pop.call({get length(){return E(1)}})',
     'JSON.stringify(Array.from(Array.prototype.entries.call({get length(){L.push("length");return P(1,"2")},get 0(){L.push("item");return 7}})))',
@@ -120,7 +137,7 @@ describe('arguments a native converts to a number, under the allocation meter', 
 
     it('is not in the harness of a network without the allocation meter', function () {
         const bit = 1 << select.RULES.indexOf(allocationRule);
-        for (const mask of [0, ((1 << select.RULES.length) - 1) & ~bit]) assert.ok(!/__am(Num|Defer|Worded|Element)\b/.test(select.harnessSourceFor(mask)));
+        for (const mask of [0, ((1 << select.RULES.length) - 1) & ~bit]) assert.ok(!/__am(Num|Defer|Worded|Element|Stored|OverTyped)\b/.test(select.harnessSourceFor(mask)));
         assert.ok(/__amNum\b/.test(select.deriveHarnessFor((1 << select.RULES.length) - 1)));
     });
 });

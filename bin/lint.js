@@ -15,15 +15,15 @@
  * XChain VM: Contract Lint CLI (authoritative; Node 22)
  *
  * Runs the FULL deploy-time validation: validateSyntax (including the
- * isolated-vm V8 syntax compile) + checkFloatWarnings + the contract-identity
- * (meta) check, over one or more contract source files. This is a conservative
- * preflight, NOT exact deploy parity: lintFile below fails a file on every
- * error-severity finding, including the non-deploy-blocking
- * crossCallable-not-array, and future / mainnet-gated rules are enforced
- * immediately, so the CLI can refuse source a given chain, network and block
- * would accept. It is a SUPERSET of the live deploy gate with one stated gap:
- * a meta the static read cannot judge (a computed or factory export) only
- * warns, and the chain can still reject the evaluated value. Use this as a
+ * isolated-vm V8 syntax compile) + checkFloatWarnings + the refusals of the
+ * execution meter + the contract-identity (meta) check, over one or more
+ * contract source files. This is a conservative preflight, NOT exact deploy
+ * parity: lintFile below fails a file on every error-severity finding,
+ * including the non-deploy-blocking crossCallable-not-array, and future /
+ * mainnet-gated rules are enforced immediately, so the CLI can refuse source a
+ * given chain, network and block would accept. It is a SUPERSET of the live
+ * deploy gate with one stated gap: a meta the static read cannot judge (a
+ * computed or factory export) only warns, and the chain can still reject the evaluated value. Use this as a
  * local pre-commit / CI gate, not as a claim that a CLI failure would fail a deploy.
  *
  *   node bin/lint.js <file...>     lint each file (shell globs expand first)
@@ -41,6 +41,7 @@ const path = require('path');
 const { validateSyntax } = require('../src/syntax.js');
 const { lintSource, CONSENSUS_RULES } = require('../src/lint-core.js');
 const { checkContractMeta } = require('../src/toolkit/gate/meta_validation.js');
+const { consensusMeterFindings } = require('../src/toolkit/gate/consensus_meter_findings.js');
 // The 64 KiB deploy cap is not re-implemented here. It lives in
 // lint-core's `code-size` rule, emitted FIRST and with the same message, so
 // every linting surface (this CLI, the SDK pre-flight, any third-party
@@ -100,6 +101,8 @@ function lintFile(file) {
     // lint-core's errors. Surface validateSyntax's message in that case.
     if (!verdict.valid && !errors.some((e) => CONSENSUS_RULES.has(e.rule)))
         errors.unshift({ rule: 'syntax', message: verdict.error, line: null, severity: 'error' });
+    // What the meter refuses at any height, read from the meter as the static gate reads it.
+    errors.push(...consensusMeterFindings(code));
     const warnings = lint.warnings.slice();
     addMetaFindings(code, errors, warnings);
 

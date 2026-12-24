@@ -16,9 +16,9 @@
  * once, every slot is paid before it is stored, and what a species constructor returns
  * pays for its own gaps. The legacy meters keep their wrappers and charges and capture
  * these as the function they stand over (__amMethodMaker).
- * Methods that change an array in place still run natively on it. An array's length is
- * its own data property, so no contract code can answer for it, and the call can add at
- * most the slots of its arguments, which are paid here.
+ * Methods that change an array in place still run natively on it, unless it inherits from a
+ * typed array. An array's length is its own data property, so no contract code can answer
+ * for it, and the call can add at most the slots of its arguments, which are paid here.
  ********************************************************************/
 // @ts-nocheck
 'use strict';
@@ -118,7 +118,7 @@ const COPY_METHODS = `    // ----- allocation meter: array methods -----
 `;
 
 const CHANGE_METHODS = `    // One store into a contract's object, its gap paid first.
-    function __amSetAt(o, k, v) { __amIndexGrow(o, k); o[k] = __amElement(o, k, v); }
+    function __amSetAt(o, k, v) { __amIndexGrow(o, k); o[k] = __amStored(o, k, v); }
     // Moves n elements of o from one index to another, last one first when back is set.
     function __amMove(o, from, to, n, back) {
         for (var i = 0; i < n; i++) {
@@ -199,6 +199,12 @@ const CHANGE_METHODS = `    // One store into a contract's object, its gap paid 
     function __amIndexCode(name, a) {
         return name === 'fill' ? __amIsObj(a[1]) || __amIsObj(a[2]) : name === 'copyWithin' && (__amIsObj(a[0]) || __amIsObj(a[1]) || __amIsObj(a[2]));
     }
+    // Whether an array inherits from a typed array, which converts what a native stores in a
+    // gap of the array or past its end; harness code then makes each store.
+    function __amOverTyped(o) {
+        for (var p = __getProto(o); p !== null; p = __getProto(p)) if (__amIsTyped(p)) return true;
+        return false;
+    }
     // The slots a native can add to, or sort beside, the array it changes in place.
     function __amInPlaceSlots(name, o, a) {
         if (name === 'push' || name === 'unshift') __amSlots(a.length);
@@ -209,11 +215,12 @@ const CHANGE_METHODS = `    // One store into a contract's object, its gap paid 
     function __amMethodMaker(name, native) {
         if (name === 'push' || name === 'unshift' || name === 'shift' || name === 'fill' || name === 'copyWithin' || name === 'reverse' || name === 'sort')
             return function() {
-                if (!__isArray(this)) {
+                var list = __isArray(this);
+                if (list) __amInPlaceSlots(name, this, arguments);
+                if (!list || __amOverTyped(this)) {
                     if (name === 'sort' && arguments[0] !== undefined) __amCallback(native, arguments[0]);
                     return __amChanged(name, __amThis(native, this), arguments);
                 }
-                __amInPlaceSlots(name, this, arguments);
                 if (name === 'sort' && __amOrder(this, arguments[0]) !== arguments[0]) return __amCall(native, this, __amTextOrder);
                 if (__amIndexCode(name, arguments)) return __amChanged(name, this, arguments);
                 if (name === 'fill' || name === 'copyWithin') __amNumbers(arguments, name === 'fill' ? 6 : 7);

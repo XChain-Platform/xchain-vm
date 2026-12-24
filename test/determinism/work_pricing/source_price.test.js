@@ -47,6 +47,14 @@ describe('the tokens of a source', function () {
         assert.strictEqual(sourceTokens('a;\u0000bcd'), 2 + 4);
     });
 
+    it('counts no more tokens than the source has characters', function () {
+        assert.strictEqual(sourceTokens('``'), 2);
+        assert.strictEqual(sourceTokens('`a`'), 3);
+        assert.strictEqual(sourceTokens('`${a}`'), 5);
+        for (const text of ['`'.repeat(65536), '``;'.repeat(21845), '`${`'.repeat(9000), '``"open', '``\u0000``', '`${``}`'.repeat(500) + '#'])
+            assert.ok(sourceTokens(text) <= text.length, text.slice(0, 12) + ' ' + sourceTokens(text) + ' of ' + text.length);
+    });
+
     it('reads nesting of any depth without the host stack', function () {
         assert.strictEqual(sourceTokens('('.repeat(60000)), 60000);
         assert.strictEqual(sourceTokens('/' + '('.repeat(30000) + ')'.repeat(30000) + '/'), 1);
@@ -70,6 +78,7 @@ describe('the price of a source', function () {
 
     it('leaves the source with the most tokens gas to run', function () {
         assert.strictEqual(sourceGas(';'.repeat(MAX_CODE)), 835584);
+        assert.strictEqual(sourceGas('`'.repeat(MAX_CODE)), 835584);
         assert.ok(sourceGas(';'.repeat(MAX_CODE)) < 0.85 * GAS_CEILING);
     });
 });

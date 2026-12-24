@@ -19,7 +19,8 @@
  *     keeps its place in the native's order, runs once, pays where it runs, and pays
  *     nothing where the native never comes to it;
  *   - harness code that stands in for a native converts with __amNum;
- *   - a value stored in a typed array goes in behind the same shim (__amElement).
+ *   - a value a typed array converts goes in behind the same shim: an element defined on one
+ *     (__amElement), and a store on one or on an object that inherits from one (__amStored).
  * NUMBER_ARGUMENTS names the natives the shared wrapper (wrapper.js) does this for. The
  * others convert in harness code or in a wrapper of the ToNumber meter.
  ********************************************************************/
@@ -107,9 +108,24 @@ const NUMBER_HELPERS = `    // ----- allocation meter: arguments converted to a 
         if (typeof k === 'bigint') k = '' + k;
         return typeof k === 'string' && k.length < 25 && (k === '-0' || '' + +k === k);
     }
-    // The value to store under a key that is already converted.
+    // The value to define under a key that is already converted.
     function __amElement(o, k, v) {
         return (typeof v === 'string' || __amIsObj(v)) && __amIsTyped(o) && __amIsNumberKey(k) ? __amDefer(v) : v;
+    }
+    // Whether a store under a number's text converts its value: o is a typed array, or the
+    // first thing on its prototype chain to answer for the key is one that has no such index,
+    // which drops the number. An index it has is stored on o, unconverted.
+    function __amConverts(o, k) {
+        if (__amIsTyped(o)) return true;
+        for (var p = o; p !== null && p !== undefined; p = __getProto(p)) {
+            if (__getOwnDesc(p, k) !== undefined) return false;
+            if (__amIsTyped(p)) return true;
+        }
+        return false;
+    }
+    // The value to store under a key that is already converted.
+    function __amStored(o, k, v) {
+        return (typeof v === 'string' || __amIsObj(v)) && __amIsNumberKey(k) && __amConverts(o, k) ? __amDefer(v) : v;
     }
     // TypedArray set from anything but a view: the offset, then each element read and
     // stored in turn. The native gets the calls it refuses.
@@ -147,7 +163,8 @@ const NUMBER_HELPERS = `    // ----- allocation meter: arguments converted to a 
     }
     // What an array iterator steps over in place of an object that is not an array: the
     // length it reads at each step is paid, and the one item the step may read next is the
-    // object's own. That item is an accessor all of them share, put at the step's index when
+    // object's own. A typed array keeps its length to itself; any other view is an object
+    // like the rest. That item is an accessor all of them share, put at the step's index when
     // the length is read, so a stand-in holds two fields.
     function __amStepList(o) { this.o = o; this.at = -1; }
     var __amStepProto = __amStepList.prototype = { __proto__: null }, __amStepAt = -1;
@@ -160,7 +177,7 @@ const NUMBER_HELPERS = `    // ----- allocation meter: arguments converted to a 
         __defProp(__amStepProto, __amStepAt = this.at, __amStepItem);
         return n;
     } });
-    function __amSteppedOver(o) { return !__amIsObj(o) || __isArray(o) || __amIsView(o) ? o : new __amStepList(o); }
+    function __amSteppedOver(o) { return !__amIsObj(o) || __isArray(o) || __amIsTyped(o) ? o : new __amStepList(o); }
     function __amSought(native, name, o, a) {
         var len = __amLen(o), i, v;
         if (name === 'at') {

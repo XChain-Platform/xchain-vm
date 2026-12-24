@@ -51,10 +51,12 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
     }
     // The value an array length store will hold, coerced as ArraySetLength does
     // (ToUint32, then ToNumber) so the engine stores a number and coerces nothing. Text
-    // converts to the same number both times, so it is converted once.
+    // converts to the same number both times, so it is converted once, and not at all for an
+    // array whose length cannot be written: the engine refuses that store first.
     function __amCharge(o, p, x) {
         if (p === 'length' && __isArray(o)) {
             var n = x;
+            if (typeof n === 'string' && !__getOwnDesc(o, 'length').writable) return n;
             if (__amIsObj(n) || typeof n === 'string') {
                 var d = __amNum(n), u = d >>> 0;
                 if (__amIsObj(n)) d = __amNum(n);
@@ -66,7 +68,7 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
         }
         if (p === 'prototype' && typeof o === 'function') __amLinkTo(x);
         __amIndexGrow(o, p);
-        return __amElement(o, p, x);
+        return __amStored(o, p, x);
     }
     // The sink of sloppy contract code: a store the object refuses is dropped.
     function __amSinkLoose(o, k) {
@@ -80,8 +82,8 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
         var sink = __amIsObj(o) && (k === 'length' ? __isArray(o) : (k === 'prototype' ? typeof o === 'function' : __amIsObj(k)));
         // The key is taken back at once, so only a call made by hand leaves one behind.
         if (__amKTop > 64) __amKTop = 0;
-        // An element of a typed array is a number: its store converts what it is given.
-        if (!sink && !(__amIsNumberKey(k) && __amIsTyped(o))) { __amIndexGrow(o, k); __amKeys[__amKTop++] = k; return o; }
+        // An element of a typed array is a number: a store that reaches one converts its value.
+        if (!sink && !(__amIsNumberKey(k) && __amConverts(o, k))) { __amIndexGrow(o, k); __amKeys[__amKTop++] = k; return o; }
         if (sink) __gas(${BASE});
         __amKeys[__amKTop++] = 'v';
         return strict ? __amSinkStrict(o, k) : __amSinkLoose(o, k);
@@ -129,15 +131,15 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
         if (i >= 0) __amSlots(i < 1025 ? i + 1 : 1025);
     }
 
-    // push on an array adds one slot per argument in every call form; on any other object
-    // it is built in the harness (allocation_surface/array_makers.js).
+    // push on an array adds one slot per argument in every call form; on any other object, and
+    // on an array over a typed array, it is built in the harness (allocation_surface/array_makers.js).
     var __amPushNative = Array.prototype.push;
     // A strict method, so like the native it is not constructible, has no own
     // prototype, arguments or caller, and leaves a null or primitive receiver as is.
     __defProp(Array.prototype, 'push', { value: { push(item) {
         'use strict';
         __amSlots(arguments.length);
-        if (!__isArray(this)) return __amChanged('push', __amThis(__amPushNative, this), arguments);
+        if (!__isArray(this) || __amOverTyped(this)) return __amChanged('push', __amThis(__amPushNative, this), arguments);
         return __amPushNative.apply(this, arguments);
     } }.push, writable: true, configurable: true, enumerable: false });
 
