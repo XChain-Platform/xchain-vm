@@ -40,6 +40,7 @@ const { lintSource, findFloatWarnings, CONSENSUS_RULES } = require('../lint-core
 const { tokenizerCompleteFinding } = require('../protocol/tokenizer_complete.js');
 const { checkContractMeta, getExportedMeta, isValidMetaText } = require('./gate/meta_validation.js');
 const { gatedStripWarnings } = require('./gate/gated_strip_warnings.js');
+const { consensusMeterFindings } = require('./gate/consensus_meter_findings.js');
 
 // Heuristic gas-budget estimate. Ported from xchain-sdk ContractUtils
 // .suggestGasLimit (src/contract/utils.js): a coarse author-time budget, NOT a
@@ -85,8 +86,8 @@ function estimateGas(sourceCode) {
  *   ok         - true when there are zero blocking errors: the contract deploys and
  *                keeps executing under every consensus rule defined today
  *   errors     - blocking violations: every determinism rule (CONSENSUS_RULES) at full
- *                strength, the tokenizer-complete refusal, the code-size cap,
- *                and the contract-identity rule
+ *                strength, the tokenizer-complete and meter refusals, the
+ *                source and metered-size caps, and the contract-identity rule
  *                ('contract-meta'). A superset of what one DEPLOY rejects: a rule not
  *                yet active at deploy is still here, because the execute-time re-lint
  *                rejects every call once it activates
@@ -107,18 +108,23 @@ function runGate(code) {
     // The identity findings ride the same array as the lint's, so one filter
     // decides what blocks; 'contract-meta-undecidable' lands in advisories by
     // being outside DEPLOY_BLOCKING, like any other non-blocking finding.
-    const allErrors = lintErrors.concat(checkContractMeta(code));
+    const allErrors = lintErrors.concat(consensusMeterFindings(code), checkContractMeta(code));
 
     // Block on every CONSENSUS_RULES entry regardless of its activation (the on-chain
     // validator drops a not-yet-active one at deploy, see syntax.js validateSyntax,
-    // but the execute-time re-lint enforces it later) PLUS the code-size cap, which the indexer
-    // enforces by byte length BEFORE validateSyntax (deploy/index.js), so it is not
-    // itself a consensus rule but is still deploy-blocking, PLUS the contract
-    // identity rule, which deploy/index.js rejects after the manifest read once
-    // CONTRACT_META_REQUIRED is active. analyzeContract's other findings (e.g.
-    // crossCallable-not-array, a runtime not a deploy failure) remain
+    // but the execute-time re-lint enforces it later) PLUS both meter refusals,
+    // sourced from the execution meter itself, PLUS the source-size cap, which the
+    // indexer enforces before validateSyntax. The contract identity rule joins them
+    // because deploy/index.js rejects it after the manifest read once
+    // CONTRACT_META_REQUIRED is active. analyzeContract's other findings remain
     // non-blocking advisories.
-    const DEPLOY_BLOCKING = new Set([...CONSENSUS_RULES, 'code-size', 'contract-meta']);
+    const DEPLOY_BLOCKING = new Set([
+        ...CONSENSUS_RULES,
+        'allocation-syntax',
+        'code-size',
+        'metered-size',
+        'contract-meta'
+    ]);
     const errors = allErrors.filter((e) => DEPLOY_BLOCKING.has(e.rule));
     const advisories = allErrors.filter((e) => !DEPLOY_BLOCKING.has(e.rule));
 
@@ -129,8 +135,8 @@ function runGate(code) {
             for (const w of (findFloatWarnings(code) || [])) warnings.push(w);
         } catch (e) { /* unparseable; errors already captured it */ }
     }
-    // The height-gated BigInt surface strip is outside lint-core's stripped-global
-    // advisory, so the gate adds its own non-blocking warning for it.
+    // Gated native surface strips are outside lint-core's stripped-global
+    // advisory, so the gate adds its own non-blocking warnings for them.
     for (const w of gatedStripWarnings(code)) warnings.push(w);
 
     return {

@@ -11,19 +11,19 @@
  * contact legal@dankest.llc.
  *
  **********************************************************************
- * Toolkit: the height-gated BigInt surface strip is taught and warned on.
+ * Toolkit: every gated native surface strip is taught and warned on.
  *
- * The sandbox deletes BigInt64Array / BigUint64Array and the DataView BigInt
- * accessors once the BigInt surface strip is active. The authoring knowledge
- * and the static gate must cover that set too, or a model is told nothing, the
- * gate reports clean, and the contract throws on its first execution.
+ * The sandbox deletes gated BigInt and float typed arrays and neuters their
+ * DataView accessors. The authoring knowledge and static gate must cover every
+ * family, or a model is told nothing, the gate reports clean, and the contract
+ * throws on its first execution.
  ********************************************************************/
 // @ts-nocheck
 
 const assert = require('assert');
 const { KNOWLEDGE } = require('../../src/toolkit/authoring.js');
 const { runGate } = require('../../src/toolkit/gate.js');
-const SHARED = require('../../src/stripped-globals.js');
+const GATED = require('../../src/sandbox/gated_surfaces.js');
 
 // sandbox.js requires isolated-vm at the top level; load it defensively so the
 // isolate-free checks below still run where the binding cannot dlopen.
@@ -43,38 +43,42 @@ function hitName(w) {
     return m ? m[1] : null;
 }
 
-describe('Toolkit authoring: gated BigInt surface strip', function () {
-    it('teaches the gated stripped globals from the one shared definition', function () {
-        assert.strictEqual(KNOWLEDGE.gatedStrippedGlobals, SHARED.BIGINT_SURFACE_STRIPPED_GLOBAL_NAMES,
-            'the gated list must be the array stripped-globals.js froze, not a copy');
+describe('Toolkit authoring: gated surface strips', function () {
+    it('teaches every gated stripped global from the sandbox definitions', function () {
+        assert.deepStrictEqual(KNOWLEDGE.gatedStrippedGlobals,
+            [].concat(GATED.BIGINT_SURFACE_STRIPPED_GLOBAL_NAMES,
+                GATED.FLOAT_SURFACE_STRIPPED_GLOBAL_NAMES));
     });
 
-    it('every gated stripped global and DataView BigInt method reaches the rendered hard rules', function () {
+    it('every gated stripped global and DataView method reaches the rendered hard rules', function () {
         const text = KNOWLEDGE.hardRules.join('\n');
         const names = [].concat(KNOWLEDGE.gatedStrippedGlobals, KNOWLEDGE.gatedStrippedProtoMethods);
-        assert.ok(names.length >= 6, 'expected the two typed arrays and four DataView methods');
+        assert.ok(names.length >= 15, 'expected the BigInt and float strip names');
         for (const name of names) {
             assert.ok(new RegExp('\\b' + name + '\\b').test(text),
                 'the hard rules never name the gated stripped name ' + name);
         }
     });
 
-    it('the taught DataView methods equal sandbox.js BIGINT_SURFACE_STRIPPED_PROTO_METHODS', function () {
+    it('the taught DataView methods equal every sandbox gated family', function () {
         if (!sandboxMod || !sandboxMod.BIGINT_SURFACE_STRIPPED_PROTO_METHODS) return this.skip();
         assert.deepStrictEqual(
             KNOWLEDGE.gatedStrippedProtoMethods.slice().sort(),
-            sandboxMod.BIGINT_SURFACE_STRIPPED_PROTO_METHODS.map((m) => m.method).sort());
+            [].concat(sandboxMod.BIGINT_SURFACE_STRIPPED_PROTO_METHODS,
+                sandboxMod.FLOAT_SURFACE_STRIPPED_PROTO_METHODS).map((m) => m.method).sort());
     });
 
     it('the taught global names cover every global the sandbox can delete', function () {
         if (!sandboxMod || !sandboxMod.STRIPPED_GLOBAL_NAMES) return this.skip();
         assert.deepStrictEqual(
             [].concat(KNOWLEDGE.strippedGlobals, KNOWLEDGE.gatedStrippedGlobals).sort(),
-            [].concat(sandboxMod.STRIPPED_GLOBAL_NAMES, sandboxMod.BIGINT_SURFACE_STRIPPED_GLOBAL_NAMES).sort());
+            [].concat(sandboxMod.STRIPPED_GLOBAL_NAMES,
+                sandboxMod.BIGINT_SURFACE_STRIPPED_GLOBAL_NAMES,
+                sandboxMod.FLOAT_SURFACE_STRIPPED_GLOBAL_NAMES).sort());
     });
 });
 
-describe('Toolkit gate: gated BigInt surface strip warnings', function () {
+describe('Toolkit gate: gated surface strip warnings', function () {
     it('warns on a BigInt typed-array global without changing the verdict', function () {
         const base = runGate(wrap('return xchain.state.get("a");'));
         const g = runGate(wrap('var a = new BigInt64Array(1); var b = BigUint64Array; return xchain.state.get("a");'));
@@ -88,6 +92,22 @@ describe('Toolkit gate: gated BigInt surface strip warnings', function () {
         const g = runGate(wrap('var dv = xchain.state.get("dv"); return dv.getBigInt64(0) + dv["setBigUint64"];'));
         assert.deepStrictEqual(gatedHits(g).map((w) => hitName(w)).sort(),
             ['getBigInt64', 'setBigUint64']);
+    });
+
+    it('warns on every float typed-array global without changing the verdict', function () {
+        const base = runGate(wrap('return xchain.state.get("a");'));
+        const g = runGate(wrap('return [Float16Array, Float32Array, Float64Array];'));
+        assert.strictEqual(g.ok, base.ok, 'the float strip must stay a warning');
+        assert.deepStrictEqual(gatedHits(g).map((w) => hitName(w)).sort(),
+            ['Float16Array', 'Float32Array', 'Float64Array']);
+    });
+
+    it('warns on every DataView float accessor', function () {
+        const methods = ['getFloat16', 'getFloat32', 'getFloat64',
+            'setFloat16', 'setFloat32', 'setFloat64'];
+        const body = methods.map((name) => 'dv.' + name + '(0);').join('');
+        const g = runGate(wrap('var dv = xchain.state.get("dv");' + body));
+        assert.deepStrictEqual(gatedHits(g).map((w) => hitName(w)).sort(), methods.sort());
     });
 
     it('does not warn on a contract-local binding of the same name', function () {

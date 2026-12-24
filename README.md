@@ -347,8 +347,11 @@ const verdict = await sim.callGuard(contractIndex, { actionType: 'SEND', from: '
 await sim.close();
 ```
 
-The `lint` gate (banned-API / float / async / syntax checks, the code-size cap,
-the `contract-meta` identity rule, + gas estimate) is pure JS and runs anywhere.
+The `lint` gate (banned-API / float / async / syntax checks, source and metered
+size caps, the allocation meter's closed syntax table, the `contract-meta`
+identity rule, + gas estimate) is pure JS and runs anywhere. Its warnings also
+name every BigInt and float typed-array or DataView surface that the sandbox
+strips when the corresponding network gate is active.
 It is stricter than a single deploy on purpose: it applies every consensus rule at
 full strength, including one whose activation is scheduled (banned-rest) or not
 yet armed, because the chain re-lints stored code at every execution and a

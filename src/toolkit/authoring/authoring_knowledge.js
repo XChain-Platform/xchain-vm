@@ -77,23 +77,26 @@ const CONCEPT_MAP = [
     { solidity: 'gas limit', xchain: 'GAS_LIMIT on deploy/execute; sdk.suggestGasLimit(...)', note: 'metered per the gas schedule' }
 ];
 
-// The names the sandbox deletes, taught verbatim. Required from the one module
-// that defines them rather than re-copied: ../../stripped-globals.js is
-// dependency-free, so requiring it keeps this module isolated-vm-free (its whole
-// point is that the authoring loop and the acorn gate run on any OS) while
-// making a taught/enforced mismatch impossible to write. sandbox.js and
-// lint-core.js require the same module.
+// The names the sandbox always deletes, taught verbatim from its shared source.
 const {
-    STRIPPED_GLOBAL_NAMES: STRIPPED_GLOBALS_TAUGHT,
-    BIGINT_SURFACE_STRIPPED_GLOBAL_NAMES: GATED_STRIPPED_GLOBALS_TAUGHT
+    STRIPPED_GLOBAL_NAMES: STRIPPED_GLOBALS_TAUGHT
 } = require('../../stripped-globals.js');
 
-// The DataView BigInt accessors the same height-gated strip neuters. sandbox.js
-// owns BIGINT_SURFACE_STRIPPED_PROTO_METHODS but requires isolated-vm, so the
-// names are restated here and held equal by test/toolkit/gated_strip_parity.test.js.
-const GATED_STRIPPED_PROTO_METHODS_TAUGHT = Object.freeze([
-    'getBigInt64', 'getBigUint64', 'setBigInt64', 'setBigUint64'
-]);
+// Every gated family comes from the dependency-free module the sandbox consumes.
+const {
+    BIGINT_SURFACE_STRIPPED_GLOBAL_NAMES,
+    BIGINT_SURFACE_STRIPPED_PROTO_METHODS,
+    FLOAT_SURFACE_STRIPPED_GLOBAL_NAMES,
+    FLOAT_SURFACE_STRIPPED_PROTO_METHODS
+} = require('../../sandbox/gated_surfaces.js');
+const GATED_STRIPPED_GLOBALS_TAUGHT = Object.freeze([].concat(
+    BIGINT_SURFACE_STRIPPED_GLOBAL_NAMES,
+    FLOAT_SURFACE_STRIPPED_GLOBAL_NAMES
+));
+const GATED_STRIPPED_PROTO_METHODS_TAUGHT = Object.freeze([].concat(
+    BIGINT_SURFACE_STRIPPED_PROTO_METHODS,
+    FLOAT_SURFACE_STRIPPED_PROTO_METHODS
+).map((entry) => entry.method));
 
 // The identifiers the deploy gate rejects, taught by NAME rather than retyped as
 // a prefix sketch. Two authorities, both acorn-only (so requiring them keeps this
@@ -152,10 +155,10 @@ const HARD_RULES = [
     'No host globals. These are DELETED from the sandbox, so a contract that touches one deploys and then throws at execution: ' +
         STRIPPED_GLOBALS_TAUGHT.join(', ') +
         '. Also no `eval`, no `Function`, no `.constructor` access, no `require`/`import`/filesystem/network.',
-    'No 64-bit BigInt typed arrays: ' + GATED_STRIPPED_GLOBALS_TAUGHT.join(', ') +
+    'No gated BigInt or float surfaces: ' + GATED_STRIPPED_GLOBALS_TAUGHT.join(', ') +
         ' and the DataView methods ' + GATED_STRIPPED_PROTO_METHODS_TAUGHT.join(', ') +
-        '. The sandbox deletes these behind an activation height (always on regtest and in the ' +
-        'simulator default, on testnet past its activation height, on mainnet once activated), ' +
+        '. The sandbox deletes these behind an activation gate (always on regtest and in the ' +
+        'simulator default, and on every network where each surface strip is active), ' +
         'so a contract that uses one deploys and then throws at execution. Use xchain.math.* instead.',
     // The bracketed examples are the features just past ES2020; revisit them when
     // CONTRACT_ECMA_VERSION moves.

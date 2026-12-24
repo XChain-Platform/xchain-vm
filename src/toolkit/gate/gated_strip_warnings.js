@@ -11,10 +11,10 @@
  * contact legal@dankest.llc.
  *
  **********************************************************************
- * XChain VM Toolkit: warnings for the height-gated BigInt surface strip
+ * XChain VM Toolkit: warnings for gated native surface strips
  *
- * Once the BigInt surface strip is active the sandbox deletes the 64-bit
- * BigInt typed arrays and neuters the DataView BigInt accessors, so a contract
+ * Once a surface strip is active the sandbox deletes its typed arrays and
+ * neuters its DataView accessors, so a contract
  * using them lints clean, deploys, and throws on its first execution. These
  * findings are warnings only: no deploy verdict depends on them.
  ********************************************************************/
@@ -35,14 +35,14 @@ function warning(name, line) {
     return {
         rule: RULE,
         message: 'gated stripped name: ' + name + ' at line ' + line +
-                 '; the sandbox deletes it on regtest and past its activation height, ' +
+                 '; the sandbox deletes it wherever its surface strip is active, ' +
                  'so this throws at runtime there. Use xchain.math.* instead',
         line: typeof line === 'number' ? line : null,
         severity: 'warning'
     };
 }
 
-// Member accesses naming a DataView BigInt accessor, by identifier or string key.
+// Member accesses naming a gated DataView accessor, by identifier or string key.
 // The receiver type is not resolved, so an unrelated object with the same method
 // name also warns; that costs a false line, never a verdict.
 function findGatedProtoMethods(code) {
