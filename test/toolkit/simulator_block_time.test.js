@@ -159,7 +159,10 @@ function armedGateTimes() {
         } finally {
             console.warn = real;
         }
-        assert.strictEqual(sim.block.timestamp, SCHEDULED_BLOCK_TIME);
+        const mainnetTimes = require('../../src/toolkit/simulator/constants.js').TIME_NETWORK_GATES
+            .map((g) => g.resolve('mainnet'))
+            .filter((t) => Number.isFinite(t) && t < UNARMED_SENTINEL);
+        assert.strictEqual(sim.block.timestamp, Math.max(SCHEDULED_BLOCK_TIME, ...mainnetTimes));
         assert.strictEqual(sim.rules, 'scheduled');
         if (SCHEDULED_BLOCK_TIME > DEFAULT_BLOCK_TIME) {
             assert.strictEqual(seen.length, 1, 'expected exactly one preview warning, got ' + seen.length);
@@ -246,7 +249,7 @@ function armedGateTimes() {
 
     it('charges live-chain gas for a large allocation by default', async function () {
         const dflt = new ContractSimulator({ network: 'mainnet' }); // regtest charges a buffer whatever the block time
-        const pre  = new ContractSimulator({ network: 'mainnet', block: { timestamp: PRE_GATE_TIME } });
+        const pre  = new ContractSimulator({ network: 'mainnet', block: { height: 982199, timestamp: PRE_GATE_TIME } });
         try {
             const a = await dflt.deploy(ALLOC);
             const b = await pre.deploy(ALLOC);

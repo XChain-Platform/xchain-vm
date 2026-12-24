@@ -29,11 +29,11 @@ const contract = (id, mark = '') => 'module.exports=function(x){var id=' + id + 
     '";x.state.set("n",id);x.log(s.slice(0,3));if(id%5===4)x.revert("no "+id);return s.length+id;};';
 const at = (network, height) => ({ ...BASE, network, blockContext: { height, timestamp: 1900000000, hash: 'ab' } });
 
-async function runBlocks(vm, network, blocks, codes) {
+async function runBlocks(vm, network, blocks, codes, firstHeight = 982198) {
     const results = [];
     for (let block = 0; block < blocks; block++) {
         vm.beginBlock();
-        for (const code of codes) results.push(await vm.execute({ ...at(network, 9000000 + block), code }));
+        for (const code of codes) results.push(await vm.execute({ ...at(network, firstHeight + block), code }));
         vm.endBlock();
     }
     return results;

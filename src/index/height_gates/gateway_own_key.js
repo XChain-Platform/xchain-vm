@@ -11,11 +11,11 @@
  ********************************************************************/
 // @ts-nocheck
 
-// Contract gateway own-key reads change contract-visible values, so historical
-// networks stay unarmed. Regtest exercises the corrected rule from genesis.
+// Contract gateway own-key reads change contract-visible values. Public networks
+// use the v1.0.13 instants, and regtest exercises the corrected rule from genesis.
 const GATEWAY_OWN_KEY_ACTIVATION = Object.seal({
-    mainnet: null,
-    testnet: null,
+    mainnet: 1798588800,
+    testnet: 1798372800,
     regtest: 0,
 });
 

@@ -56,24 +56,31 @@ function assertTimeMapTestnetArmed(map, isActive) {
         assert.strictEqual(isActive(network, t), on, `${network}@${t}`);
 }
 
-function assertCoinMapLiveNetworksUnarmed(map, isActive) {
+function assertCoinMapV1013Armed(map, isActive) {
+    const heights = {
+        mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
+        testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+    };
     assert.deepStrictEqual(Object.keys(map), COIN_KEYS);
     assert.ok(Object.isFrozen(map));
-    for (const key of COIN_KEYS) assert.strictEqual(map[key], null, key);
     assert.strictEqual(isActive('regtest', 'BTC', 0), true);
     for (const coin of ['BTC', 'LTC', 'DOGE']) {
-        assert.strictEqual(isActive('mainnet', coin, 1e9), false, `${coin}:mainnet`);
-        assert.strictEqual(isActive('testnet', coin, 1e9), false, `${coin}:testnet`);
+        for (const network of ['mainnet', 'testnet']) {
+            const height = heights[network][coin];
+            assert.strictEqual(map[coin + ':' + network], height, coin + ':' + network);
+            assert.strictEqual(isActive(network, coin, height - 1), false, `${coin}:${network} below`);
+            assert.strictEqual(isActive(network, coin, height), true, `${coin}:${network} at`);
+        }
     }
 }
 
 describe('consensus parameters are frozen (track 8 guard)', function () {
-    it('RETURN_OVERSIZE_ACTIVATION is frozen, unarmed on live networks, and active on regtest', function () {
-        assertCoinMapLiveNetworksUnarmed(vm.RETURN_OVERSIZE_ACTIVATION, vm.isReturnOversizeActive);
+    it('RETURN_OVERSIZE_ACTIVATION is frozen, armed at the v1.0.13 heights, and active on regtest', function () {
+        assertCoinMapV1013Armed(vm.RETURN_OVERSIZE_ACTIVATION, vm.isReturnOversizeActive);
     });
 
-    it('METERED_SIZE_LIMIT_ACTIVATION is frozen, unarmed on live networks, and active on regtest', function () {
-        assertCoinMapLiveNetworksUnarmed(vm.METERED_SIZE_LIMIT_ACTIVATION, vm.isMeteredSizeLimitActive);
+    it('METERED_SIZE_LIMIT_ACTIVATION is frozen, armed at the v1.0.13 heights, and active on regtest', function () {
+        assertCoinMapV1013Armed(vm.METERED_SIZE_LIMIT_ACTIVATION, vm.isMeteredSizeLimitActive);
     });
 
     it('GAS_CEILING_EXHAUSTED_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut', function () {

@@ -154,9 +154,12 @@ describe('the price a deploy is told', function () {
 
     it('is absent, and nothing is charged, where the rule is off', async function () {
         const vm = makeVM('in-process');
+        // One block below the BTC allocation meter activation on each public network.
+        const below = { mainnet: 982199, testnet: 168719 };
         for (const network of ['mainnet', 'testnet']) {
-            assert.deepStrictEqual(Object.keys(await vm.readManifest(ORDINARY, at(network, ''))), ['success', 'manifest', 'error']);
-            const run = async (tokens) => (await vm.execute(at(network, padded(tokens)))).gasUsed;
+            const off = (code) => at(network, code, { blockContext: { height: below[network], timestamp: 1900000000, hash: 'ab' } });
+            assert.deepStrictEqual(Object.keys(await vm.readManifest(ORDINARY, off(''))), ['success', 'manifest', 'error']);
+            const run = async (tokens) => (await vm.execute(off(padded(tokens)))).gasUsed;
             assert.strictEqual(await run(8000) - await run(5000), Math.ceil(padded(8000).length / 256) - Math.ceil(padded(5000).length / 256));
         }
         assert.strictEqual(vm._sourceUnits.size, 0);

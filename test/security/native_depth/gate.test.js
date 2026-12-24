@@ -39,20 +39,26 @@ function nest(depth) {
     return value;
 }
 
+function armedAtTheReleaseHeights() {
+    assert.deepStrictEqual(XChainVM.NATIVE_DEPTH_ACTIVATION, {
+        'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
+        'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
+    });
+    for (const coin of ['BTC', 'LTC', 'DOGE']) {
+        assert.strictEqual(XChainVM.isNativeDepthActive('regtest', coin, 0), true);
+        for (const network of ['mainnet', 'testnet']) {
+            const height = XChainVM.NATIVE_DEPTH_ACTIVATION[coin + ':' + network];
+            assert.strictEqual(XChainVM.isNativeDepthActive(network, coin, height - 1), false, network + ' ' + coin);
+            assert.strictEqual(XChainVM.isNativeDepthActive(network, coin, height), true, network + ' ' + coin);
+        }
+        assert.strictEqual(XChainVM.isNativeDepthActive('unknown', coin, 999999999), false, 'unknown ' + coin);
+    }
+}
+
 describe('native depth gate', function () {
     this.timeout(60000);
 
-    it('is unarmed on live networks, active on regtest and unknown elsewhere', function () {
-        assert.deepStrictEqual(XChainVM.NATIVE_DEPTH_ACTIVATION, {
-            'BTC:mainnet': null, 'LTC:mainnet': null, 'DOGE:mainnet': null,
-            'BTC:testnet': null, 'LTC:testnet': null, 'DOGE:testnet': null,
-        });
-        for (const coin of ['BTC', 'LTC', 'DOGE']) {
-            assert.strictEqual(XChainVM.isNativeDepthActive('regtest', coin, 0), true);
-            for (const network of ['mainnet', 'testnet', 'unknown'])
-                assert.strictEqual(XChainVM.isNativeDepthActive(network, coin, 999999999), false, network + ' ' + coin);
-        }
-    });
+    it('is armed at the v1.0.13 heights, active on regtest and unknown elsewhere', armedAtTheReleaseHeights);
 
     it('refuses a chain that starts this rule and the allocation meter at two heights', function () {
         const heights = { 'BTC:mainnet': 5, 'LTC:mainnet': null };
@@ -76,10 +82,12 @@ describe('native depth gate', function () {
             const map = { ...gate.${name}, 'BTC:testnet': ${height} };
             require.cache[file].exports = { ...gate, ${name}: map };
             require(${JSON.stringify(require.resolve('../../../src/index.js'))});`], { encoding: 'utf8' });
-        for (const [file, name, heights] of [['allocation_meter.js', 'ALLOCATION_METER_ACTIVATION', '7 and null and null'],
-            ['metered_size_limit.js', 'METERED_SIZE_LIMIT_ACTIVATION', 'null and null and 7']]) {
-            assert.strictEqual(load(file, name, 'null').status, 0);
-            const refused = load(file, name, '7');
+        for (const [file, name, heights] of [
+            ['allocation_meter.js', 'ALLOCATION_METER_ACTIVATION', '168721 and 168720 and 168720'],
+            ['metered_size_limit.js', 'METERED_SIZE_LIMIT_ACTIVATION', '168720 and 168720 and 168721'],
+        ]) {
+            assert.strictEqual(load(file, name, '168720').status, 0);
+            const refused = load(file, name, '168721');
             assert.notStrictEqual(refused.status, 0);
             assert.match(refused.stderr, new RegExp('BTC:testnet has heights ' + heights));
         }

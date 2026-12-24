@@ -11,11 +11,11 @@
  ********************************************************************/
 // @ts-nocheck
 
-// Per-provider request byte limits change contract-visible call outcomes. Keep
-// live networks unarmed until a coordinated release schedules the flag day.
+// Per-provider request byte limits change contract-visible call outcomes. Public
+// networks use the coordinated v1.0.13 flag day.
 const ATTEST_REQUEST_BYTES_ACTIVATION = Object.seal({
-    mainnet: null,
-    testnet: null,
+    mainnet: 1798588800,
+    testnet: 1798372800,
     regtest: 0,
 });
 

@@ -12,13 +12,14 @@ const {
 } = require('../../../src/index/height_gates/payable_address.js');
 
 describe('VM payable-address activation', function () {
-    it('is frozen and unarmed on every live-network chain', function () {
+    it('is frozen and boundary-exact on every live-network chain', function () {
         assert.ok(Object.isFrozen(VM_PAYABLE_ADDRESS_ACTIVATION));
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
-            assert.strictEqual(VM_PAYABLE_ADDRESS_ACTIVATION[coin + ':mainnet'], null);
-            assert.strictEqual(VM_PAYABLE_ADDRESS_ACTIVATION[coin + ':testnet'], null);
-            assert.strictEqual(isVmPayableAddressActive('mainnet', coin, 999999999), false);
-            assert.strictEqual(isVmPayableAddressActive('testnet', coin, 999999999), false);
+            for (const network of ['mainnet', 'testnet']) {
+                const height = VM_PAYABLE_ADDRESS_ACTIVATION[coin + ':' + network];
+                assert.strictEqual(isVmPayableAddressActive(network, coin, height - 1), false);
+                assert.strictEqual(isVmPayableAddressActive(network, coin, height), true);
+            }
         }
     });
 

@@ -39,8 +39,8 @@ try {
 const CEILING = 1000000;
 const BLOCK_TIME = 1800000000;
 const ARMED   = { network: 'regtest', blockContext: { height: 100, timestamp: BLOCK_TIME, hash: 'h' } };
-const MAINNET = { network: 'mainnet', blockContext: { height: 5000000, timestamp: BLOCK_TIME, hash: 'h' } };
-const TESTNET = { network: 'testnet', blockContext: { height: 5000000, timestamp: BLOCK_TIME, hash: 'h' } };
+const MAINNET = { network: 'mainnet', blockContext: { height: 982199, timestamp: BLOCK_TIME, hash: 'h' } };
+const TESTNET = { network: 'testnet', blockContext: { height: 168719, timestamp: BLOCK_TIME, hash: 'h' } };
 
 const OVERFLOW_TEXT = 'Maximum call stack size exceeded';
 const wrap = (body) => `module.exports = function(xchain) { ${body} };`;

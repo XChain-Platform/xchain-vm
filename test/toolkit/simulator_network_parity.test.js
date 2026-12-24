@@ -96,12 +96,12 @@ async function allocationGap() {
         Math.floor(3 * BUCKET_WORK * 5000 / WORK_PER_GAS);
 }
 
-// Assert regtest meters more than mainnet while either probe meter is off, and equally,
-// past regtest's allocation charges, once both are on.
+// Assert regtest meters more than mainnet while either probe meter is off, and
+// identically once mainnet has both the probe meter and allocation meter on.
 async function assertMeterGap(regtestGas, mainnetGas, mainnetMeterOn) {
     const where = 'regtest ' + regtestGas + ', mainnet ' + mainnetGas + ', mainnet meter ' +
         (mainnetMeterOn ? 'on' : 'off');
-    if (mainnetMeterOn) assert.strictEqual(regtestGas, mainnetGas + await allocationGap(),
+    if (mainnetMeterOn) assert.strictEqual(regtestGas, mainnetGas,
         'armed mainnet should meter as regtest does: ' + where);
     else assert.ok(regtestGas > mainnetGas, 'regtest should meter what unarmed mainnet does not: ' + where);
 }

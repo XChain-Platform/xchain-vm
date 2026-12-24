@@ -19,10 +19,10 @@ const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js')
 const LENGTH = 8000;
 const REGTEST = { network: 'regtest', method: 'default',
     blockContext: { height: 1, timestamp: 4000000000, hash: 'tonumber-helper-globals' } };
-// Testnet above the native stack height. Regtest runs the allocation meter, which takes the
-// helpers off the global object.
+// Testnet above the native stack height and below the allocation meter height. The meter, on
+// from genesis on regtest, takes the helpers off the global object.
 const TESTNET_HIGH = { network: 'testnet', coin: 'BTC', method: 'default',
-    blockContext: { height: 99999999, timestamp: 4000000000, hash: 'tonumber-helper-globals' } };
+    blockContext: { height: 168719, timestamp: 4000000000, hash: 'tonumber-helper-globals' } };
 // Testnet below the native stack height, so the legacy array spread helper is the live one.
 const TESTNET_LOW = { network: 'testnet', coin: 'BTC', method: 'default',
     blockContext: { height: 1, timestamp: 4000000000, hash: 'tonumber-helper-globals' } };

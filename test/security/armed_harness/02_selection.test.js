@@ -41,8 +41,9 @@ describe('armed harness selection: per execution', function () {
         const allocationBit = 1 << select.RULES.indexOf(select.RULES.find(({ LABEL }) => LABEL === 'allocation meter'));
         const withoutPayment = all ^ paymentBit;
         const mainnet = all ^ paymentBit ^ payableBit ^ allocationBit;
-        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'mainnet' }, far), 'BTC', 1e9, true, true), mainnet, 'mainnet');
-        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'mainnet', transactionPayment: {} }, far), 'BTC', 1e9, true, true), all ^ payableBit ^ allocationBit, 'mainnet payment');
+        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'mainnet' }, far), 'BTC', 982199, true, true), mainnet, 'mainnet');
+        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'mainnet', transactionPayment: {} }, far), 'BTC', 982199, true, true), all ^ payableBit ^ allocationBit, 'mainnet payment');
+        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'mainnet' }, far), 'BTC', 982200, true, true), withoutPayment | select.NATIVE_DEPTH_RULES, 'mainnet at the release height');
         // Testnet below its v0.24.0 arms (BTC 156908, change instant 1792303200) still selects the unarmed harness.
         const preArm = { network: 'testnet', blockContext: { height: 156907, timestamp: 1792303199 } };
         assert.strictEqual(select.executionHarnessMask(preArm, 'BTC', 156907, false, false), 0, 'testnet');

@@ -47,6 +47,8 @@ const TESTNET_LEGACY = Number.isFinite(TESTNET_THRESHOLD)
     ? { ...LATE, height: Math.min(LATE.height, TESTNET_THRESHOLD - 1), timestamp: 1792303199 } : LATE;
 // The legacy testnet side also sits one second before the v0.24.0 change instant (1792303200),
 // so the host-call bounds and per-element meter armed with it leave the wrapper text and gas alone.
+// Mainnet just below the release height, where the allocation meter is still off.
+const MAINNET_UNMETERED = { ...LATE, height: 982199 };
 const fn = (body) => `module.exports = function(xchain) { ${body} };`;
 
 const LEGACY_STACK = (message) =>
@@ -97,8 +99,8 @@ async function assertArmedMatchesLegacy(call, message) {
     assert.strictEqual(JSON.parse(armed.returnValue)[1], message);
     // The rethrow runs in unmetered harness code: no gas moves. Regtest also arms the
     // allocation meter, so the gas is compared on mainnet, which runs this activation
-    // from genesis and leaves that meter unarmed.
-    const armedMainnet = await run(PROBE(call), 'mainnet');
+    // from genesis, below the height that starts that meter.
+    const armedMainnet = await run(PROBE(call), 'mainnet', MAINNET_UNMETERED);
     assert.strictEqual(armedMainnet.returnValue, armed.returnValue);
     assert.strictEqual(armedMainnet.gasUsed, legacy.gasUsed);
 }
@@ -165,9 +167,9 @@ suite('host-thrown error stack activation: armed, outcomes', function () {
             const armed  = await run(fn(`${call}; return 1;`), 'regtest');
             const legacy = await run(fn(`${call}; return 1;`), 'testnet');
             assert.strictEqual(armed.success, false);
-            // Mainnet runs this activation from genesis with the allocation meter unarmed,
-            // so it carries the gas comparison.
-            const armedMainnet = await run(fn(`${call}; return 1;`), 'mainnet');
+            // Mainnet below the allocation meter height runs this activation without that
+            // meter, so it carries the gas comparison.
+            const armedMainnet = await run(fn(`${call}; return 1;`), 'mainnet', MAINNET_UNMETERED);
             assert.deepStrictEqual(
                 { error: armed.error, gasUsed: armedMainnet.gasUsed, returnValue: armed.returnValue },
                 { error: legacy.error, gasUsed: legacy.gasUsed, returnValue: legacy.returnValue });
@@ -177,8 +179,8 @@ suite('host-thrown error stack activation: armed, outcomes', function () {
 
     it('gas exhaustion inside a gateway call stays uncatchable', async function () {
         const code = fn("var n = 0; for (;;) { try { xchain.state.set('k' + (n++ % 4), 'v'); } catch (e) { n = -1; } } ");
-        // Mainnet runs this activation from genesis with the allocation meter unarmed.
-        const armed  = await run(code, 'mainnet', LATE, { gasCeiling: 20000 });
+        // Mainnet below the allocation meter height runs this activation without that meter.
+        const armed  = await run(code, 'mainnet', MAINNET_UNMETERED, { gasCeiling: 20000 });
         const legacy = await run(code, 'testnet', TESTNET_LEGACY, { gasCeiling: 20000 });
         assert.strictEqual(armed.success, false);
         assert.match(armed.error, /^out_of_gas/);

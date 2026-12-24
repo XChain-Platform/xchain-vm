@@ -81,7 +81,8 @@ describe('allocation meter run-time charges', function () {
         const opts = { network: 'regtest', blockContext: BLOCK };
         assert.ok((select.executionHarnessMask(opts, 'BTC', 0) & bit) !== 0);
         const live = { network: 'mainnet', blockContext: BLOCK };
-        assert.strictEqual(select.executionHarnessMask(live, 'BTC', 999999999) & bit, 0);
+        assert.strictEqual(select.executionHarnessMask(live, 'BTC', 982199) & bit, 0);
+        assert.ok((select.executionHarnessMask(live, 'BTC', 982200) & bit) !== 0);
         const lines = (s) => s.split('\n').length;
         assert.strictEqual(lines(select.harnessSourceFor(bit).replace(strictPass(allocationRule.HELPERS), '')), lines(HARNESS_SOURCE));
     });

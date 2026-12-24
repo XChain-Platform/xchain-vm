@@ -20,7 +20,8 @@ const { sourceGas } = require('../../../../src/metering/source_price.js');
 const { ContractSimulator } = require('../../../../src/toolkit/simulator.js');
 
 const NETWORK = process.env.XVM_TEST_NETWORK || 'mainnet';
-const AT = { network: NETWORK, blockContext: { height: 1000000, timestamp: 1900000000, hash: 'ab' } };
+// One block below the BTC mainnet activation of the size limit, memory and depth rules.
+const AT = { network: NETWORK, blockContext: { height: 982199, timestamp: 1900000000, hash: 'ab' } };
 const ONE = 'module.exports = function(){ return 1; };';
 const NAMES = process.argv.slice(2);
 if (NAMES.includes('AT_LIMIT') || NAMES.includes('OVER_LIMIT')) {
@@ -44,7 +45,7 @@ async function direct(execution) {
 }
 
 async function simulated(execution) {
-    const sim = new ContractSimulator({ network: NETWORK, limits: { maxMemory: 8 }, execution });
+    const sim = new ContractSimulator({ network: NETWORK, block: { height: AT.blockContext.height }, limits: { maxMemory: 8 }, execution });
     const out = {};
     for (const name of NAMES) {
         const { contractIndex } = await sim.deploy(G[name]);

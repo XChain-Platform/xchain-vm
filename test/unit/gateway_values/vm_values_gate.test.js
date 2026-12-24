@@ -48,16 +48,19 @@ function makeVm(execution) {
 }
 
 describe('VM value hardening activation gates', function () {
-    it('keeps live networks unarmed and enables both rules on regtest', function () {
+    it('arms live networks at the v1.0.13 instants and enables both rules on regtest', function () {
         for (const map of [GATEWAY_OWN_KEY_ACTIVATION, ATTEST_REQUEST_BYTES_ACTIVATION]) {
-            assert.strictEqual(map.mainnet, null);
-            assert.strictEqual(map.testnet, null);
+            assert.strictEqual(map.mainnet, 1798588800);
+            assert.strictEqual(map.testnet, 1798372800);
             assert.strictEqual(map.regtest, 0);
             assert.strictEqual(Object.isSealed(map), true);
         }
         assert.strictEqual(isGatewayOwnKeyActive('regtest', 0), true);
         assert.strictEqual(isAttestRequestBytesActive('regtest', 0), true);
-        assert.strictEqual(isGatewayOwnKeyActive('mainnet', Number.MAX_SAFE_INTEGER), false);
+        assert.strictEqual(isGatewayOwnKeyActive('mainnet', 1798588799), false);
+        assert.strictEqual(isGatewayOwnKeyActive('mainnet', 1798588800), true);
+        assert.strictEqual(isAttestRequestBytesActive('testnet', 1798372799), false);
+        assert.strictEqual(isAttestRequestBytesActive('testnet', 1798372800), true);
         assert.strictEqual(isAttestRequestBytesActive('unknown', 0), false);
     });
 
@@ -132,7 +135,7 @@ describe('VM value hardening activation gates', function () {
         } finally {
             await vm.shutdown();
         }
-        assert.deepStrictEqual(seen, [[2, false], [2, false], [null, true]]);
+        assert.deepStrictEqual(seen, [[null, true], [null, true], [null, true]]);
     });
 });
 

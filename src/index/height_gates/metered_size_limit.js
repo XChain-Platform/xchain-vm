@@ -22,12 +22,8 @@ const { resolveRegtestGenesisHeightGate } = require('./regtest_genesis.js');
 // settles as a lost worker. Arm it no later than a chain's first contract block.
 // MUST equal the indexer metered_size_limit_heights registry row.
 const METERED_SIZE_LIMIT_ACTIVATION = Object.freeze({
-    'BTC:mainnet':  null,
-    'LTC:mainnet':  null,
-    'DOGE:mainnet': null,
-    'BTC:testnet':  null,
-    'LTC:testnet':  null,
-    'DOGE:testnet': null,
+    'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
+    'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
 });
 
 function isMeteredSizeLimitActive(network, coin, blockHeight) {
