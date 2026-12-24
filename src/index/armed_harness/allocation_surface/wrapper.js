@@ -30,6 +30,7 @@
 
 const { PRICE_TABLE, TYPED } = require('./price_table.js');
 const { WORK_UNITS } = require('./work_meter.js');
+const { NUMBER_ARGUMENTS, NUMBER_STEPS } = require('./number_arguments.js');
 const { ALLOCATION_SLOT_GAS: SLOT, CONSTRUCT_GAS } = require('../../../metering/allocation_costs.js');
 
 // A key a freeze or seal turns into a dictionary entry, and the pair an iterator step returns.
@@ -95,12 +96,13 @@ function denyLines() {
 function installLines() {
     const lines = [];
     for (const [path, entry] of PRICE_TABLE) {
-        if (entry.by || entry.ctor || entry.source || entry.gas === undefined) continue;
+        const numbers = NUMBER_ARGUMENTS.get(path) || 0;
+        if (entry.by || entry.ctor || entry.source || (entry.gas === undefined && numbers === 0)) continue;
         const real = path === 'arguments[Symbol.iterator]' ? 'globalThis.Array.prototype.values' : path;
         const at = splitPath(real);
-        const args = [holderExpression(at.holder), at.key, at.mode, entry.gas, entry.k || 0,
+        const args = [holderExpression(at.holder), at.key, at.mode, entry.gas || 0, entry.k || 0,
             entry.unit ? '__amMeasure.' + entry.unit : 'null', entry.post ? '__amPosts.' + entry.post : 'null', !!entry.held,
-            '[' + (ALIASES[real] || []).map((a) => splitPath('x' + a).key).join(', ') + ']'];
+            '[' + (ALIASES[real] || []).map((a) => splitPath('x' + a).key).join(', ') + ']', numbers];
         lines.push('    __amPriceAt(' + args.join(', ') + ');');
     }
     return lines.join('\n');
@@ -256,7 +258,7 @@ ${WORK_UNITS}        // These read no argument, so the native gets none.
     function __amShape(w, native) {
         __defProp(w, 'length', __getOwnDesc(native, 'length'));
         __defProp(w, 'name', __getOwnDesc(native, 'name'));
-        __amCall(__amRawWeakSet || __amOriginalSet, __amOriginals, w, native);
+        __amCall(__amRawWeakSet || __amOriginalSet, __amOriginals, w, __amOriginalOf(native));
         return w;
     }
     var __amOriginalSet = WeakMap.prototype.set;
@@ -269,7 +271,7 @@ ${WORK_UNITS}        // These read no argument, so the native gets none.
     }
     // held keeps the argument hold of the native stack rule for a native that calls
     // contract code back.
-    function __amPriced(native, gas, k, unit, post, held) {
+    function __amPriced(native, gas, k, unit, post, held, numbers) {
         return __amShape({ priced() {
             'use strict';
             var self = this, args = arguments, n = gas;
@@ -278,6 +280,7 @@ ${WORK_UNITS}        // These read no argument, so the native gets none.
                 if (__amSelf !== __amNone) { self = __amSelf; __amSelf = __amNone; }
             }
             if (n > 0) __gas(n);
+            if (numbers > 0) { ${NUMBER_STEPS} }
             var r = args.length === 0 ? __amCall(native, self) : (held ? __amApply : __amRawApply)(native, self, args);
             return post === null ? r : post(r, self);
         } }.priced, native);
@@ -290,14 +293,14 @@ ${WORK_UNITS}        // These read no argument, so the native gets none.
             if (d && d.writable === false && d.configurable) __defProp(f, names[i], { configurable: false });
         }
     }
-    function __amPriceAt(holder, key, mode, gas, k, unit, post, held, aliases) {
+    function __amPriceAt(holder, key, mode, gas, k, unit, post, held, aliases, numbers) {
         if (!__amIsObj(holder)) return;
         var d = __getOwnDesc(holder, key);
         if (!d) return;
         var native = mode === 0 ? d.value : (mode === 1 ? d.get : d.set);
         if (typeof native !== 'function') return;
         if (!(d.configurable || d.writable)) throw new __amTypeError('allocation price not installed: ' + __String(key));
-        var w = __amPriced(native, gas, k, unit, post, held);
+        var w = __amPriced(native, gas, k, unit, post, held, numbers);
         if (mode === 0) d.value = w; else if (mode === 1) d.get = w; else d.set = w;
         __defProp(holder, key, d);
         for (var i = 0; i < aliases.length; i++) {
@@ -307,13 +310,14 @@ ${WORK_UNITS}        // These read no argument, so the native gets none.
     }
     // Object, String and Symbol, called or constructed. The original stays the owner of
     // the prototype and every static is copied by descriptor.
-    function __amPriceCtor(name, gas, unit) {
+    function __amPriceCtor(name, gas, unit, numbers) {
         var native = globalThis[name], proto = native.prototype;
         var w = function(value) {
             'use strict';
-            __gas(gas + (unit === null ? 0 : unit(undefined, arguments)));
+            if (gas > 0) __gas(gas + (unit === null ? 0 : unit(undefined, arguments)));
+            __amNumbers(arguments, numbers);
             if (new.target === undefined) return __amRawApply(native, undefined, arguments);
-            var own = new.target === w, r = arguments.length === 0 || (!own && native === __amObject) ? new native() : new native(value);
+            var own = new.target === w, r = arguments.length === 0 || (!own && native === __amObject) ? new native() : __amConstruct(native, arguments);
             if (!own && __amIsObj(new.target.prototype)) __setProto(r, new.target.prototype);
             return r;
         };
@@ -339,7 +343,10 @@ ${WORK_UNITS}        // These read no argument, so the native gets none.
         'use strict';
         throw new __amTypeError('Array.fromAsync is not available');
     } }.priced, __amArrayNative.fromAsync), writable: true, configurable: true, enumerable: false });
+    __amLikeFirst();
 ${installLines()}
+    // Number.parseInt is the global one.
+    __defProp(globalThis.Number, 'parseInt', { value: globalThis.parseInt });
     // Refused rows are replaced before the locks, which would make them permanent. Each
     // row gets its own thrower with the name and length of the function it replaces.
     function __amDeny(holder, key) {
@@ -362,9 +369,11 @@ ${denyLines()}
     if (__getOwnDesc(__amFnProto, 'bind').writable === false) __defProp(__amFnProto, 'bind', { configurable: false });
     var __amGlobalNames = __ownNames(globalThis);
     for (__ami = 0; __ami < __amGlobalNames.length; __ami++) __amLockStatics(globalThis[__amGlobalNames[__ami]]);
-    __amPriceCtor('Symbol', ${PRICE_TABLE.get('globalThis.Symbol').gas}, null);
-    __amPriceCtor('String', ${PRICE_TABLE.get('globalThis.String').gas}, __amMeasure.text);
-    __amPriceCtor('Object', ${PRICE_TABLE.get('globalThis.Object').gas}, null);
+    __amPriceCtor('Symbol', ${PRICE_TABLE.get('globalThis.Symbol').gas}, null, 0);
+    __amPriceCtor('String', ${PRICE_TABLE.get('globalThis.String').gas}, __amMeasure.text, 0);
+    __amPriceCtor('Object', ${PRICE_TABLE.get('globalThis.Object').gas}, null, 0);
+    // A view of a buffer: where it starts and how long it is.
+    __amPriceCtor('DataView', 0, null, 6);
     // The iterator nexts and the set keys other harness code compares against.
     for (__ami = 0; __ami < __amIterProtos.length; __ami++)
         __amPricedNexts[__ami] = __getOwnDesc(__amIterProtos[__ami], 'next').value;

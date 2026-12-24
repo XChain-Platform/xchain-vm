@@ -71,7 +71,7 @@ const FLAT_HELPERS = `    // ----- allocation meter: flattened and joined output
     }
     function __amToDepth(d) {
         if (d === undefined) return 1;
-        var n = +d;
+        var n = __amNum(d);
         if (!(n > 0)) return 0;
         return n === Infinity ? n : n - n % 1;
     }

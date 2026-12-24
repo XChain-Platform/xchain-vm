@@ -30,7 +30,7 @@ const COPY_METHODS = `    // ----- allocation meter: array methods -----
     var __amRawSort;
     // A relative index argument within a length.
     function __amRel(v, len) {
-        var n = +v;
+        var n = __amNum(v);
         if (n !== n) return 0;
         if (n === Infinity || n === -Infinity) return n > 0 ? len : 0;
         n -= n % 1;
@@ -106,7 +106,7 @@ const COPY_METHODS = `    // ----- allocation meter: array methods -----
             return r;
         }
         if (name === 'with') {
-            var given = +a[0], at = given;
+            var given = __amNum(a[0]), at = given;
             at = at !== at ? 0 : at - (at % 1 || 0);
             if (at < 0) at += len;
             if (!(at >= 0 && at < len)) return __amCall(native, [], given);
@@ -118,7 +118,7 @@ const COPY_METHODS = `    // ----- allocation meter: array methods -----
 `;
 
 const CHANGE_METHODS = `    // One store into a contract's object, its gap paid first.
-    function __amSetAt(o, k, v) { __amIndexGrow(o, k); o[k] = v; }
+    function __amSetAt(o, k, v) { __amIndexGrow(o, k); o[k] = __amElement(o, k, v); }
     // Moves n elements of o from one index to another, last one first when back is set.
     function __amMove(o, from, to, n, back) {
         for (var i = 0; i < n; i++) {
@@ -145,7 +145,7 @@ const CHANGE_METHODS = `    // One store into a contract's object, its gap paid 
         o.length = len - cut + ins;
         return r;
     }
-    function __amNotBelowZero(v) { var n = +v; return n > 0 ? n : 0; }
+    function __amNotBelowZero(v) { var n = __amNum(v); return n > 0 ? n : 0; }
     // A method that changes its receiver, on an object that is not an array.
     function __amChanged(name, o, a) {
         var len = __amLen(o), n = a.length, i, v, to, end;
@@ -155,6 +155,11 @@ const CHANGE_METHODS = `    // One store into a contract's object, its gap paid 
             if (n > 0) { __amMove(o, 0, n, len, true); for (i = 0; i < n; i++) __amSetAt(o, i, a[i]); }
             o.length = len + n;
             return len + n;
+        }
+        if (name === 'pop') {
+            if (len === 0) { o.length = 0; return undefined; }
+            v = o[len - 1]; delete o[len - 1]; o.length = len - 1;
+            return v;
         }
         if (name === 'shift') {
             if (len === 0) { o.length = 0; return undefined; }
@@ -211,6 +216,7 @@ const CHANGE_METHODS = `    // One store into a contract's object, its gap paid 
                 __amInPlaceSlots(name, this, arguments);
                 if (name === 'sort' && __amOrder(this, arguments[0]) !== arguments[0]) return __amCall(native, this, __amTextOrder);
                 if (__amIndexCode(name, arguments)) return __amChanged(name, this, arguments);
+                if (name === 'fill' || name === 'copyWithin') __amNumbers(arguments, name === 'fill' ? 6 : 7);
                 return native.apply(this, arguments);
             };
         if (name === 'slice') return function() { return __amSliced(__amThis(native, this), arguments); };
@@ -233,9 +239,9 @@ const CHANGE_METHODS = `    // One store into a contract's object, its gap paid 
             'use strict';
             if (this === null || this === undefined) return __amCall(native, this);
             var s = __amText(this), a = arguments[0], b = arguments[1];
-            if (__amIsObj(a)) a = +a;
+            if (__amIsObj(a) || typeof a === 'string') a = __amNum(a);
             if (pad && !(a > s.length)) return s;
-            if (__amIsObj(b)) b = pad ? __amText(b) : +b;
+            if (__amIsObj(b) || (!pad && typeof b === 'string')) b = pad ? __amText(b) : __amNum(b);
             return __amCall(native, s, a, b);
         } }.text;
         __defProp(d.value, 'length', __getOwnDesc(native, 'length'));

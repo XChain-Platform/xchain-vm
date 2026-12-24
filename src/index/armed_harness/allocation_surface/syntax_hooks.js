@@ -265,13 +265,14 @@ const SYNTAX_HELPERS = `    // ----- allocation meter: syntax prices -----
     // maximum when it is made; the option is read once.
     function __amBufferArgs(name, args) {
         // Any source but a buffer or another view is read once into a plain list of numbers.
-        if (name !== 'ArrayBuffer' && __amReady && __amIsObj(args[0]) && !__amIsView(args[0]) && !__amIsBuffer(args[0])) args[0] = __amPlainList(args[0], ${SLOT}, true);
-        if (args.length && typeof args[0] !== 'number' && (name === 'ArrayBuffer' || !__amIsObj(args[0]))) args[0] = +args[0];
+        if (name !== 'ArrayBuffer' && __amReady && __amIsObj(args[0]) && !__amIsView(args[0]) && !__amIsBuffer(args[0])) args[0] = __amItems(__amPlainList(args[0], ${SLOT}, true));
+        if (args.length && typeof args[0] !== 'number' && (name === 'ArrayBuffer' || !__amIsObj(args[0]))) args[0] = __amNum(args[0]);
+        if (name !== 'ArrayBuffer' && args.length > 1 && __amIsBuffer(args[0])) { args[1] = __amWorded(args[1]); if (args.length > 2) args[2] = __amWorded(args[2]); }
         var o = args[1];
         if (name !== 'ArrayBuffer' || !__amIsObj(o)) return;
         var m = o.maxByteLength;
         if (m === undefined) { args[1] = undefined; return; }
-        m = +m;
+        m = __amNum(m);
         __gas(m);
         args[1] = { maxByteLength: m };
     }

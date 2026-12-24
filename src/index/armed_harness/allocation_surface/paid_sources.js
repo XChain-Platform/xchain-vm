@@ -72,12 +72,11 @@ const SOURCE_HELPERS = `    // ----- allocation meter: contract-supplied sources
         var d = __amFind(o, 'length');
         if (!d) return 0;
         if (!__amCall(__hasOwn, d, 'value') || __amIsObj(d.value)) return -1;
-        return typeof d.value === 'symbol' || typeof d.value === 'bigint' ? 0 : __amToLength(d.value);
+        return typeof d.value === 'symbol' || typeof d.value === 'bigint' ? 0 : __amPaidLength(d.value);
     }
     // A length contract code answered, its text paid for before it is converted.
     function __amPaidLength(v) {
-        if (typeof v === 'string') __gas(v.length);
-        return __amToLength(v);
+        return __amToLength(typeof v === 'string' || __amIsObj(v) ? __amNum(v) : v);
     }
     // Items a native draws from x through iteration no contract has touched, else -1.
     function __amPlainCount(x) {
@@ -108,8 +107,10 @@ const SOURCE_HELPERS = `    // ----- allocation meter: contract-supplied sources
     // TypedArray.from: the source as a plain list, and a paid map callback.
     function __amTypedFrom(args) {
         if (args.length === 0 || args[0] === undefined || args[0] === null) return 0;
-        if (args.length > 1) args[1] = __amStepped(args[1], -1);
+        var mapped = args.length > 1 && args[1] !== undefined;
+        if (mapped) args[1] = __amAnswer(__amStepped(args[1], -1));
         args[0] = __amPlainList(args[0], ${SLOT}, false);
+        if (!mapped) __amItems(args[0]);
         return 0;
     }
     // Index keys that listing o creates: a string's characters, a view's elements.

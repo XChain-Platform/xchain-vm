@@ -202,7 +202,7 @@ const HELPERS = `    // ----- allocation meter (armed harness only) -----
         if (this === null || this === undefined) return __amCall(__amSplitNative, this);
         var hook = separator === undefined || separator === null ? undefined : separator[__amSplitSym];
         if (hook !== undefined && hook !== null) return __amHooked(hook, separator, this, limit);
-        var s = __amText(this), cut = limit === undefined ? undefined : limit >>> 0, sep = separator === undefined ? undefined : __amText(separator);
+        var s = __amText(this), cut = limit === undefined ? undefined : __amNum(limit) >>> 0, sep = separator === undefined ? undefined : __amText(separator);
         __allocGas(s.length);
         __amSplit(s, [sep, cut]);
         return __amCall(__amSplitNative, s, sep, cut);

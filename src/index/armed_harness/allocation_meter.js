@@ -58,6 +58,7 @@ const { WRAPPER_HELPERS } = require('./allocation_surface/wrapper.js');
 const { PLAIN_HELPERS } = require('./allocation_surface/plain_makers.js');
 const { ARRAY_HELPERS } = require('./allocation_surface/array_makers.js');
 const { WORK_HELPERS, MATH_EDITS } = require('./allocation_surface/work_meter.js');
+const { NUMBER_HELPERS } = require('./allocation_surface/number_arguments.js');
 const { ALLOCATION_SLOT_GAS: SLOT, BUCKET_WORK } = require('../../metering/allocation_costs.js');
 
 const EDITS = [
@@ -75,6 +76,7 @@ const EDITS = [
     ["    __msort('toSorted');", "    __amSlotFirst(Array.prototype, 'toSorted'); __msort('toSorted');"],
     ["             'fill', 'toReversed', 'with'].forEach(function(m) { __meterLen(__TAProto, m); });",
      "             'fill', 'toReversed', 'with'].forEach(function(m) { __amSlotFirst(__TAProto, m); __meterLen(__TAProto, m); }); ['sort', 'toSorted', 'filter'].forEach(function(m) { __amSlotFirst(__TAProto, m); });"],
+    ['            var __taset = __TAProto.set;', '            var __taset = __amViewSetter(__TAProto.set);'],
     // The Object statics are built in the harness, under their legacy wrapper.
     ['        var orig = Object[name];', '        var orig = __amObjectMaker(name, Object[name]);'],
     ['            try { __allocGas(toLen(r)); } catch (e) {}', '            __amResultGas(toLen, r);'],
@@ -118,7 +120,7 @@ const EDITS = [
 ];
 
 // The price table wrappers go in last, outside every other rule's wrapper.
-const HELPERS = COPY_HELPERS + CORE_HELPERS + SINK_HELPERS + SOURCE_HELPERS + PLAIN_HELPERS + ARRAY_HELPERS + OUTPUT_HELPERS + SYNTAX_HELPERS + WORK_HELPERS + WRAPPER_HELPERS;
+const HELPERS = COPY_HELPERS + CORE_HELPERS + SINK_HELPERS + SOURCE_HELPERS + PLAIN_HELPERS + ARRAY_HELPERS + OUTPUT_HELPERS + SYNTAX_HELPERS + WORK_HELPERS + NUMBER_HELPERS + WRAPPER_HELPERS;
 
 const LABEL = 'allocation meter';
 

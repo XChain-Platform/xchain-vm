@@ -120,7 +120,7 @@ const INTAKE_HELPERS = `    // ----- allocation meter: contract values read once
             __amWalk(x, make, per, function(v, i) { out[i] = v; });
             return out;
         }
-        for (var i = 0, n = __amLen(x); i < n; i++) { __amDue(per + 1); out[i] = convert ? +x[i] : x[i]; }
+        for (var i = 0, n = __amLen(x); i < n; i++) { __amDue(per + 1); out[i] = convert ? __amNum(x[i]) : x[i]; }
         __amPay();
         return out;
     }
@@ -239,7 +239,7 @@ const OBJECT_MAKERS = `    // ----- allocation meter: results built from contrac
     // Array.from and Array.of: the result is a harness array, or what a constructor the
     // contract names returns, whose own gaps are paid as each item is stored.
     function __amAdd(r, k, v, guest) {
-        if (guest) __amIndexGrow(r, k);
+        if (guest) { __amIndexGrow(r, k); v = __amElement(r, k, v); }
         __amDefine(r, k, v);
     }
     function __amEnd(r, n, guest) {
@@ -308,7 +308,7 @@ const REVIVE_HELPERS = `    // The reviver walk of JSON.parse. A reviver can gra
             stack[top] = undefined;
             if (--top < 0) return r;
             p = stack[top].val;
-            try { if (r === undefined) delete p[f.key]; else { __amIndexGrow(p, f.key); __amDefine(p, f.key, r); } }
+            try { if (r === undefined) delete p[f.key]; else { __amIndexGrow(p, f.key); __amDefine(p, f.key, __amElement(p, f.key, r)); } }
             catch (e) { if (__stackPoison) throw e; __gas(1); }
         }
     }

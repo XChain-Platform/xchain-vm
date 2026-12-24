@@ -50,12 +50,14 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
         return names.length ? names[0] : __ownSyms(lit)[0];
     }
     // The value an array length store will hold, coerced as ArraySetLength does
-    // (ToUint32, then ToNumber) so the engine stores a number and coerces nothing.
+    // (ToUint32, then ToNumber) so the engine stores a number and coerces nothing. Text
+    // converts to the same number both times, so it is converted once.
     function __amCharge(o, p, x) {
         if (p === 'length' && __isArray(o)) {
             var n = x;
-            if (__amIsObj(n)) {
-                var u = n >>> 0, d = +n;
+            if (__amIsObj(n) || typeof n === 'string') {
+                var d = __amNum(n), u = d >>> 0;
+                if (__amIsObj(n)) d = __amNum(n);
                 if (u !== d) throw new __amRangeError('Invalid array length');
                 n = u;
             }
@@ -64,7 +66,7 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
         }
         if (p === 'prototype' && typeof o === 'function') __amLinkTo(x);
         __amIndexGrow(o, p);
-        return x;
+        return __amElement(o, p, x);
     }
     // The sink of sloppy contract code: a store the object refuses is dropped.
     function __amSinkLoose(o, k) {
@@ -78,8 +80,9 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
         var sink = __amIsObj(o) && (k === 'length' ? __isArray(o) : (k === 'prototype' ? typeof o === 'function' : __amIsObj(k)));
         // The key is taken back at once, so only a call made by hand leaves one behind.
         if (__amKTop > 64) __amKTop = 0;
-        if (!sink) { __amIndexGrow(o, k); __amKeys[__amKTop++] = k; return o; }
-        __gas(${BASE});
+        // An element of a typed array is a number: its store converts what it is given.
+        if (!sink && !(__amIsNumberKey(k) && __amIsTyped(o))) { __amIndexGrow(o, k); __amKeys[__amKTop++] = k; return o; }
+        if (sink) __gas(${BASE});
         __amKeys[__amKTop++] = 'v';
         return strict ? __amSinkStrict(o, k) : __amSinkLoose(o, k);
     }
