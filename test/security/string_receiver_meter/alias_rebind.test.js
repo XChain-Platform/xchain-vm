@@ -17,6 +17,7 @@
 
 const assert = require('assert');
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
+const { sourceGas } = require('../../../src/metering/source_price.js');
 
 const LENGTH = 120000;
 const WALL_MS = 30000;
@@ -63,7 +64,8 @@ const wrap = (body) => `module.exports=function(){${BUILD}${body};return 1;};`;
             const canonicalResult = await run(canonical);
             assert.strictEqual(aliasResult.success, true, aliasResult.error);
             assert.strictEqual(canonicalResult.success, true, canonicalResult.error);
-            assert.strictEqual(aliasResult.gasUsed, canonicalResult.gasUsed,
+            // Their sources differ in length, so each is read without the price of its own.
+            assert.strictEqual(aliasResult.gasUsed - sourceGas(wrap(alias)), canonicalResult.gasUsed - sourceGas(wrap(canonical)),
                 `${alias}: ${aliasResult.gasUsed} vs ${canonical}: ${canonicalResult.gasUsed}`);
         });
     }

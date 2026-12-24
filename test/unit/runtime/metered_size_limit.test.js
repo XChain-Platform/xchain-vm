@@ -21,6 +21,7 @@
 
 const assert = require('assert');
 const G = require('../../helpers/metered_growth.js');
+const { sourceGas } = require('../../../src/metering/source_price.js');
 const { loadVm } = require('../../helpers/size_limit_vm.js');
 
 const GAS_SCHEDULE = {
@@ -93,8 +94,9 @@ describe('metered size limit', function () {
         assert.match((await run(at)).error, /^out_of_gas/, 'the engine compiles it and gas ends it');
         const refused = await run(over);
         assert.strictEqual(refused.error, REFUSED);
-        assert.ok(refused.gasUsed > 0 && refused.gasUsed < 1000, 'gas ' + refused.gasUsed);
-        assert.deepStrictEqual(await manifest(over), { success: false, manifest: null, error: REFUSED });
+        const price = sourceGas(over), rest = refused.gasUsed - price;
+        assert.ok(rest > 0 && rest < 1000, 'gas ' + refused.gasUsed);
+        assert.deepStrictEqual(await manifest(over), { success: false, manifest: null, error: REFUSED, sourceGas: price });
         // A text no longer than a call can pay for, but long once its control characters are written out.
         const [paid, long] = G.edge(size, ALLOCATION_METERED_CHARS, G.CONTROLS, 20);
         const ran = await run(paid);

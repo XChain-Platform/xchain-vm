@@ -20,6 +20,21 @@
  ********************************************************************/
 // @ts-nocheck
 
+const crypto = require('crypto');
+const { sourceCharge } = require('../runtime/metering_step/source_charge.js');
+const { pkg3CoinFromAddress } = require('../runtime/activations.js');
+
+// The price of the source at the deploy's block, reported only where the rule is on: a deploy
+// that runs no constructor has no run of its own to pay it.
+function sourcePrice(vm, code, opts) {
+    const text = code || '';
+    if (Buffer.byteLength(text, 'utf8') > vm.limits.maxCodeSize) return {};
+    const gas = sourceCharge(vm, text, crypto.createHash('sha256').update(text).digest('hex'), {
+        network: opts.network, coin: pkg3CoinFromAddress(opts.contractAddress),
+        height: opts.blockContext && Number(opts.blockContext.height) });
+    return gas > 0 ? { sourceGas: gas } : {};
+}
+
 module.exports = {
     /**
      * Read a contract's declared permissions manifest (Phase E) at deploy time.
@@ -35,7 +50,8 @@ module.exports = {
      * behavior for a contract that only fails on its first execute).
      *
      * @param {string} code
-     * @returns {Promise<{ success: boolean, manifest: object|null, error: string|null }>}
+     * @returns {Promise<{ success: boolean, manifest: object|null, error: string|null, sourceGas?: number }>}
+     *          sourceGas: what a run pays for this source, where the allocation meter is on
      */
     // The manifest read must resolve activation gates at the DEPLOY'S OWN block,
     // because its outcome is hashed into deploy status.
@@ -60,12 +76,13 @@ module.exports = {
             blockContext:    opts.blockContext,
             contractAddress: opts.contractAddress
         });
+        const price = sourcePrice(this, code, opts);
         if (!result.success)
-            return { success: false, manifest: null, error: result.error };
+            return { success: false, manifest: null, error: result.error, ...price };
         if (result.returnOversize === true)
-            return { success: false, manifest: null, error: 'return payload too large', returnOversize: true };
+            return { success: false, manifest: null, error: 'return payload too large', returnOversize: true, ...price };
         let manifest = null;
         try { manifest = JSON.parse(result.returnValue); } catch (e) { manifest = null; }
-        return { success: true, manifest, error: null };
+        return { success: true, manifest, error: null, ...price };
     },
 };

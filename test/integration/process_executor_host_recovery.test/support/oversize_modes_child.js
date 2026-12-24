@@ -16,6 +16,7 @@
 // @ts-nocheck
 const { makeVM, BASE } = require('../../process_executor.test/support/executor_setup.js');
 const G = require('../../../helpers/metered_growth.js');
+const { sourceGas } = require('../../../../src/metering/source_price.js');
 const { ContractSimulator } = require('../../../../src/toolkit/simulator.js');
 
 const NETWORK = process.env.XVM_TEST_NETWORK || 'mainnet';
@@ -29,6 +30,7 @@ if (NAMES.includes('AT_LIMIT') || NAMES.includes('OVER_LIMIT')) {
         meterToNumber: true, nativeStackTerminal: true, meterAllocations: true, nativeDepth: true }).length;
     [G.AT_LIMIT, G.OVER_LIMIT] = G.edge(size, ALLOCATION_METERED_CHARS);
 }
+const PRICES = Object.fromEntries(NAMES.map((name) => [name, sourceGas(G[name])]));
 const settle = (run) => run.then((r) => r, (e) => ({ halt: e.code, message: e.message }));
 
 async function direct(execution) {
@@ -60,6 +62,7 @@ async function simulated(execution) {
         seen[execution] = await direct(execution);
         seen['simulator ' + execution] = await simulated(execution);
     }
+    for (const out of Object.values(seen)) out.prices = PRICES;
     console.log('@@' + JSON.stringify(seen));
     process.exit(0);
 })();

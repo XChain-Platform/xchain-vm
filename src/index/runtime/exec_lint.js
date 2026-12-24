@@ -15,11 +15,13 @@
  *
  * Re-lints the stored contract source against the bans active at the
  * executing block and bills the lint charge before the verdict cache.
+ * The price of the source under the allocation meter comes ahead of both.
  ********************************************************************/
 // @ts-nocheck
 
 const { GasExhaustedError } = require('../../errors.js');
 const { anyEngineRuleOn } = require('../caches/rule_scope.js');
+const { chargeSource } = require('./metering_step/source_charge.js');
 const { isLintOptionalChainActive } = require('../lint_optional_chain_heights.js');
 const { isLintBannedWithActive } = require('../lint_banned_with_heights.js');
 const { isLintDestructureActive } = require('../lint_destructure_heights.js');
@@ -34,6 +36,8 @@ const {
 
 // Resolve execute-time lint flags with the VM's canonical activation predicates.
 function checkExecLint(vm, opts, gasTracker, emissionCollector, codeStr, codeBytes, codeHash, coin, height) {
+    const unpaid = chargeSource(vm, gasTracker, emissionCollector, codeStr, codeHash, { network: opts.network, coin, height });
+    if (unpaid) return unpaid;
     // Re-run the consensus source lint over the STORED code against the bans active at
     // THIS block, so a contract accepted before a ban activates stops executing banned
     // syntax once that ban is live. Deploy-time validation alone cannot do this: it ran

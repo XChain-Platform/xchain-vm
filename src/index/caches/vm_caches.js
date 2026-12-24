@@ -74,6 +74,8 @@ function initCaches(vm) {
     // get a sixteenth of the text's share: an error can quote a long name from the source.
     vm._boundedText = new SizedCache(vm.limits.maxCacheBytes);
     vm._boundedVerdicts = new SizedCache(vm.limits.maxCacheBytes / 16);
+    // The price of a source by its hash (runtime/metering_step/source_charge.js).
+    vm._sourceUnits = new Map();
 
     initHarnessCache(vm);
 }

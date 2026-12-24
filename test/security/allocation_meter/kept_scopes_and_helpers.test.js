@@ -23,6 +23,7 @@ const acorn = require('acorn');
 const walk = require('acorn-walk');
 const { meterCode } = require('../../../src/metering.js');
 const { ALLOCATION_SLOT_GAS } = require('../../../src/metering/allocation_costs.js');
+const { sourceGas } = require('../../../src/metering/source_price.js');
 const { RESERVED_IDENTIFIERS, ALLOC_HELPERS } = require('../../../src/metering/reserved_identifiers.js');
 const { measure } = require('../../determinism/allocation_meter/helpers/growth_hooks.js');
 
@@ -31,10 +32,11 @@ const run = (body) => measure({ name: 'kept', code: contract(body) });
 const HALF_THE_HEAP = 56 * 1048576;
 const names = (n) => Array.from({ length: n }, (_, j) => 'a' + j.toString(36)).join();
 
+// Without the price of the source, which differs between the bodies compared here.
 async function gasOf(body) {
     const r = await run(body);
     assert.strictEqual(r.error, null, body.slice(0, 200) + ' => ' + r.error);
-    return r.gas;
+    return r.gas - sourceGas(contract(body));
 }
 
 describe('the scope an arguments object keeps', function () {

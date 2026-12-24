@@ -23,10 +23,13 @@
 const crypto = require('crypto');
 
 const { meterCode }     = require('../../metering.js');
-const { assertMeteredSize } = require('../../metering/size_limit.js');
+const { assertMeteredSize, MeteredSizeError } = require('../../metering/size_limit.js');
 const { keepNewest, textBytes } = require('../caches/sized_cache.js');
 const { verdictBytes } = require('../caches/vm_caches.js');
 const { validateSyntax, checkFloatWarnings } = require('../../syntax.js');
+
+// What a remembered refusal counts for: its key.
+const REFUSAL_BYTES = 256;
 
 module.exports = {
     /**
@@ -62,8 +65,8 @@ module.exports = {
      * @param {boolean} [meterToNumber] - ToNumber size-meter activation
      * @param {boolean} [meterAllocations] - allocation-meter activation
      * @param {boolean} [nativeDepth] - native depth activation
-     * @param {number} [maxChars] - throw MeteredSizeError for a longer metered source, which is
-     *        never cached
+     * @param {number} [maxChars] - throw MeteredSizeError for a longer metered source, whose text
+     *        is never cached: under an engine rule the refusal is, by the limit it met
      * @param {boolean} [bounded] - an engine rule is on (caches/rule_scope.js)
      * @returns {string} metered source
      */
@@ -73,7 +76,8 @@ module.exports = {
         const meterAllocations = arguments[7] === true;
         const nativeDepth = arguments[8] === true;
         const maxChars = arguments[9];
-        const cache = arguments[10] === true ? this._boundedText : this._meteredCache;
+        const bounded = arguments[10] === true;
+        const cache = bounded ? this._boundedText : this._meteredCache;
         const key = (codeHash || crypto.createHash('sha256').update(code).digest('hex')) +
             ':' + (specEvalOrder ? '1' : '0') + (meterCallSpread ? '1' : '0') +
             (meterRestPattern ? '1' : '0') + (nativeStackTerminal ? '1' : '0') +
@@ -83,7 +87,9 @@ module.exports = {
             assertMeteredSize(hit.length, maxChars);
             return hit;
         }
-        const metered = meterCode(code, {
+        const refusal = key + ':over' + maxChars;
+        if (cache.has(refusal)) throw new MeteredSizeError();
+        const meter = () => meterCode(code, {
             specEvalOrder: specEvalOrder,
             meterCallSpread: meterCallSpread,
             meterRestPattern: meterRestPattern,
@@ -93,7 +99,14 @@ module.exports = {
             nativeDepth,
             maxChars
         });
-        assertMeteredSize(metered.length, maxChars);
+        let metered;
+        try {
+            metered = meter();
+            assertMeteredSize(metered.length, maxChars);
+        } catch (e) {
+            if (bounded && e instanceof MeteredSizeError) keepNewest(cache, refusal, '', () => REFUSAL_BYTES, this.limits.maxMeteredCacheSize);
+            throw e;
+        }
         // This cache never feeds consensus, so the eviction policy is a pure
         // memory/hit-rate tradeoff, not a determinism concern.
         keepNewest(cache, key, metered, textBytes, this.limits.maxMeteredCacheSize);

@@ -209,18 +209,19 @@ const OBJECT_MAKERS = `    // ----- allocation meter: results built from contrac
         return to;
     }
     // Object.groupBy and Map.groupBy: a slot in a group for each item, and for each new
-    // group its array, its entry and the element gap its key opens.
+    // group its array, its entry and the element gap its key opens. A Map pays a lookup for
+    // each item and one more to store a new group, as get and set do.
     function __amGrouped(native, isMap, items, callback) {
         if (items === undefined || items === null || typeof callback !== 'function') return native(items === undefined || items === null ? items : [], callback);
         var r = isMap ? new __amMap() : { __proto__: null }, hi = 0, held = 0;
         __amEach(items, ${2 * SLOT}, function(value, index) {
             var key = callback(value, index), group;
-            if (!isMap) key = __amKeyOf(key);
+            if (isMap) __amLookup(r, key, __amMapSize); else key = __amKeyOf(key);
             group = isMap ? __amCall(__amMapGet, r, key) : r[key];
             if (group === undefined) {
                 __gas(${BASE + SLOT + PROPERTY});
                 group = [];
-                if (isMap) __amCall(__amRawMapSet, r, key === 0 ? 0 : key, group);
+                if (isMap) { __amLookup(r, key, __amMapSize); __amCall(__amRawMapSet, r, key === 0 ? 0 : key, group); }
                 else { hi = __amGapTo(key, hi, held++); r[key] = group; }
             }
             __amDefine(group, group.length, value);

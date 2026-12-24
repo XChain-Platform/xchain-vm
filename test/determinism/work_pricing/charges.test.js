@@ -19,6 +19,7 @@
 const assert = require('assert');
 const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const C = require('../../../src/metering/allocation_costs.js');
+const { sourceGas } = require('../../../src/metering/source_price.js');
 const { call, timed } = require('./helpers/slow_programs.js');
 
 const TIMES = 200;
@@ -42,6 +43,8 @@ const EXACT = {
     'Set has': [table('Set', 'add(i)'), 'm.has(1)', (n) => C.BUCKET_WORK * n],
     'Set add': [table('Set', 'add(i)'), 'm.add(1)', (n) => C.BUCKET_WORK * n],
     'Set delete': [table('Set', 'add(i)'), 'm.delete(-1)', (n) => C.BUCKET_WORK * n],
+    'Map.groupBy a long key: a lookup and a store': [same, 'Map.groupBy([1],()=>s)', (n) => 2 * 2 * n],
+    'Map.groupBy a long key it holds: one lookup more': [same, 'Map.groupBy([1,2],()=>s)', (n) => 3 * 2 * n],
 };
 const LEAST = {
     'indexOf': [same, 's.indexOf("bbbbbbbbbb")', (n) => (10 + C.SEARCH_STOP_WORK) * 2 * n],
@@ -57,10 +60,11 @@ const LEAST = {
     'Set forEach with a native callback': [table('Set', 'add(i)'), 'm.forEach(isNaN)', (n) => C.WORK_PER_GAS * n],
 };
 
+// What a program pays to run, without the price of its text.
 const gas = async (body) => {
     const r = await timed(call(body), 20000000);
     assert.strictEqual(r.error, null, body.slice(0, 80) + ': ' + r.error);
-    return r.gasUsed;
+    return r.gasUsed - sourceGas(call(body));
 };
 // Gas TIMES steps add for size n.
 async function added(setup, step, n) {
@@ -82,6 +86,23 @@ describe('work pricing, by the size of the input', function () {
         const paid = await added(setup, step, large) - await added(setup, step, small);
         const due = TIMES * (work(large) - work(small)) / C.WORK_PER_GAS;
         assert.ok(due >= 100 && paid >= due - 2, 'paid ' + paid + ' for ' + due);
+    });
+});
+
+describe('work pricing of Map.groupBy', function () {
+    this.timeout(60000);
+
+    it('charges each item for the groups there are, as a Map filled by hand does', async function () {
+        const list = (n) => 'var a=[];for(var i=0;i<' + n + ';i++)a[i]=i;';
+        const grouped = async (n, by) => await gas(list(n) + 'Map.groupBy(a,' + by + ')') - await gas(list(n));
+        // Every item its own group: the entries it walks past are 0, 1, 2 and so on, twice each.
+        const past = (n) => 2 * C.BUCKET_WORK * n * (n - 1) / 2 / C.WORK_PER_GAS;
+        const [short, long] = [await grouped(1000, '(x)=>x'), await grouped(4000, '(x)=>x')];
+        const due = past(4000) - 4 * past(1000);
+        assert.ok(Math.abs(long - 4 * short - due) < 0.02 * due, 'paid ' + (long - 4 * short) + ' for ' + due);
+        // One group: the same few steps for each item, however many came before it.
+        const more = async (n) => await grouped(2 * n, '()=>1') - await grouped(n, '()=>1');
+        assert.ok(Math.abs(await more(4000) - 4 * await more(1000)) <= 5);
     });
 });
 

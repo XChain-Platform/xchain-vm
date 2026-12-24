@@ -67,7 +67,7 @@ function runModes(names, { armed, modes, network = 'mainnet' }) {
                 const r = out[name], label = mode + ' ' + name + ' ' + JSON.stringify(r);
                 assert.strictEqual(r.halt, undefined, label);
                 if (end instanceof RegExp) assert.match(r.error, end, label); else assert.strictEqual(r.error, end, label);
-                assert.strictEqual(r.gasUsed < 1000, end === REFUSED, label);
+                assert.strictEqual(r.gasUsed < out.prices[name] + 1000, end === REFUSED, label);
                 assert.deepStrictEqual(r, seen[0][1][name], label);
             }
             assert.strictEqual(out.next, '1', mode + ': the next contract must run');

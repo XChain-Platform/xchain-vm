@@ -24,6 +24,7 @@ const {
     OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION,
 } = require('../../../src/index/height_gates/observable_native_input_meter.js');
 
+const { sourceGas } = require('../../../src/metering/source_price.js');
 const { SEARCH_STOP_WORK, WORK_PER_GAS } = require('../../../src/metering/allocation_costs.js');
 
 const K = 4000;
@@ -132,9 +133,10 @@ describe('string receiver meter: activation', function () {
             `${mainnet.gasUsed} vs ${testnet.gasUsed}`);
         // Regtest also arms the allocation meter, which prices building the receiver;
         // the call is compared as its cost over the same body without it. That meter also
-        // prices the characters the search can compare.
+        // prices the characters the search can compare, and the source of each run.
         const base = `${RECEIVER}return '';`;
-        assert.strictEqual(armed.gasUsed - (await run(base, 'regtest')).gasUsed,
+        const sources = sourceGas(wrap(body)) - sourceGas(wrap(base));
+        assert.strictEqual(armed.gasUsed - (await run(base, 'regtest')).gasUsed - sources,
             mainnet.gasUsed - (await run(base, 'mainnet')).gasUsed + Math.floor((K + SEARCH_STOP_WORK * K) / WORK_PER_GAS));
     });
 

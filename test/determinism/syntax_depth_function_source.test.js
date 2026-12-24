@@ -60,11 +60,11 @@ const NATIVE_STACK_ARMED = [
 // The regtest reading, where the allocation meter is armed as well: its charges sit in the
 // metered source a contract reads, independently of the syntax-depth activation, and it
 // charges the text of the returned value before that text is written, and each
-// concatenation by the length of the text it makes.
+// concatenation by the length of the text it makes. The run also pays for its source.
 const ALLOCATION_ARMED = [
     true,
     null,
-    4443,
+    4448,
     "\"function add(a, b) {\\n      const __gasd = __depth_enter(1);\\n      try {\\n        __gas(1);\\n        var c = __concat(a, b);\\n        if (c > 1) {\\n          __gas(1);\\n          return c;\\n        }\\n        return (__gas(1), !!c) ? 1 : 0;\\n      } catch (__gasx) {\\n        __depth_exit(__gasx);\\n        throw __gasx;\\n      } finally {\\n        __depth_exit(__gasd, 0);\\n      }\\n    }|x => {\\n        const __gasd = __depth_enter(1);\\n        try {\\n          return (__gas(1), x * 2);\\n        } catch (__gasx) {\\n          __depth_exit(__gasx);\\n          throw __gasx;\\n        } finally {\\n          __depth_exit(__gasd, 0);\\n        }\\n      }|function (xchain) {\\n  const __gasd = __depth_enter(1);\\n  try {\\n    __gas(1);\\n    __gas(13);\\n    __gas(8);\\n    function add(a, b) {\\n      const __gasd = __depth_enter(1);\\n      try {\\n        __gas(1);\\n        var c = __concat(a, b);\\n        if (c > 1) {\\n          __gas(1);\\n          return c;\\n        }\\n        return (__gas(1), !!c) ? 1 : 0;\\n      } catch (__gasx) {\\n        __depth_exit(__gasx);\\n        throw __gasx;\\n      } finally {\\n        __depth_exit(__gasd, 0);\\n      }\\n    }\\n    var twice = (__gas(17), ({\\n      twice: x => {\\n        const __gasd = __depth_enter(1);\\n        try {\\n          return (__gas(1), x * 2);\\n        } catch (__gasx) {\\n          __depth_exit(__gasx);\\n          throw __gasx;\\n        } finally {\\n          __depth_exit(__gasd, 0);\\n        }\\n      }\\n    }).twice);\\n    return __concat(__concat(__concat(__concat((__gas(1), String(add)), '|'), (__gas(1), String(twice))), '|'), (__gas(1), String(module.exports)));\\n  } catch (__gasx) {\\n    __depth_exit(__gasx);\\n    throw __gasx;\\n  } finally {\\n    __depth_exit(__gasd, 0);\\n  }\\n}\""
 ];
 

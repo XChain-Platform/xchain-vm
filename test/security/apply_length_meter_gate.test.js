@@ -18,6 +18,7 @@
 const assert = require('assert');
 const { describe } = require('../helpers/deep_stack/suite.js')(__filename);
 const runtime = require('../../src/index.js');
+const { sourceGas } = require('../../src/metering/source_price.js');
 const { createVM, execute, XChainVM } = require('../fuzz/helpers/harness.js');
 
 const K = 100000;
@@ -43,10 +44,12 @@ function registerGateIsolationTest(run) {
             const applyBody = `${APPLY_ARR}Math.max.apply(null,a);return 1;`;
             const sparseBody = `var a=new Array(${K});var cb=function(){return false;};a.some(cb);return 1;`;
             const iterBody = `${ARR}a.values().toArray();return 1;`;
-            // Regtest also arms the allocation meter, which prices building the array;
-            // the call itself is compared, as its cost over the same body without it.
+            // Regtest also arms the allocation meter, which prices building the array and the
+            // source; the call itself is compared, as its cost over the same body without it.
+            const paid = async (body, network, extra) =>
+                (await run(body, network, extra)).gasUsed - (network === 'regtest' ? sourceGas(wrap(body)) : 0);
             const callGas = async (body, base, network, extra) =>
-                (await run(body, network, extra)).gasUsed - (await run(base, network, extra)).gasUsed;
+                await paid(body, network, extra) - await paid(base, network, extra);
             const applyBase = `${APPLY_ARR}return 1;`;
             const sparseBase = `var a=new Array(${K});var cb=function(){return false;};return 1;`;
             const applyRegtest = await callGas(applyBody, applyBase, 'regtest', { gasCeiling: undefined });

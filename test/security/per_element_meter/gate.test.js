@@ -20,6 +20,7 @@ const assert = require('assert');
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
 const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const { ALLOCATION_SLOT_GAS, BUCKET_WORK, WORK_PER_GAS } = require('../../../src/metering/allocation_costs.js');
+const { sourceGas } = require('../../../src/metering/source_price.js');
 const { PER_ELEMENT_METER_ACTIVATION, isPerElementMeterActive } = require('../../../src/index/per_element_meter.js');
 
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
@@ -57,7 +58,7 @@ const FAMILIES = {
 // be the legacy path, not merely equal to itself. The regtest column carries every other
 // regtest-first gate, the allocation meter's slot charges and surface prices among them
 // (a slot for each step of a native iterator), and its charge for the text
-// JSON.stringify writes for each returned value.
+// JSON.stringify writes for each returned value. The price of the source is left out.
 const LEGACY_GAS = {
     'iterator map + some (native callbacks)': { testnet: 108, regtest: 517 },
     'iterator filter (native callback)': { testnet: 107, regtest: 517 },
@@ -123,7 +124,7 @@ async function checkFamily(name, build, perElement, looksUp) {
     if (LEGACY_GAS[name]) {
         const off = await runOff(build(100));
         const legacy = await runLegacy(build(100));
-        assert.deepStrictEqual({ testnet: legacy.gasUsed, regtest: off.gasUsed }, LEGACY_GAS[name]);
+        assert.deepStrictEqual({ testnet: legacy.gasUsed, regtest: off.gasUsed - sourceGas(wrap(build(100))) }, LEGACY_GAS[name]);
     }
 }
 

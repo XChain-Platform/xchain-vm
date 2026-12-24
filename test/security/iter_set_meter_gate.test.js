@@ -23,6 +23,7 @@
 
 const assert = require('assert');
 const { createVM, execute, XChainVM } = require('../fuzz/helpers/harness.js');
+const { sourceGas } = require('../../src/metering/source_price.js');
 const { ALLOCATION_BASE_GAS, ALLOCATION_SLOT_GAS } = require('../../src/metering/allocation_costs.js');
 
 const K = 100000;
@@ -152,9 +153,11 @@ function registerSwallowedExhaustionTest() {
         const armedTestnet = await execute(vm, wrap(body), { method: 'default', network: 'testnet', blockContext: LATE });
         const testnetBase = await execute(vm, wrap(base), { method: 'default', network: 'testnet', blockContext: LATE });
         // The drain costs the same on both, plus, on regtest, the allocation meter's
-        // iterator object, and one slot for each step of it and each item toArray keeps.
+        // iterator object, one slot for each step of it and each item toArray keeps, and
+        // the price of the longer source.
+        const sources = sourceGas(wrap(body)) - sourceGas(wrap(base));
         assert.strictEqual(armedTestnet.gasUsed - testnetBase.gasUsed + ALLOCATION_BASE_GAS + (K + 2) * ALLOCATION_SLOT_GAS,
-            armed.gasUsed - armedBase.gasUsed, 'testnet past its armed instant meters like regtest');
+            armed.gasUsed - armedBase.gasUsed - sources, 'testnet past its armed instant meters like regtest');
     });
 
     it('ArrayBuffer resize, transfer and transferToFixedLength are charged by byte length', async function () {

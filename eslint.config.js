@@ -49,7 +49,7 @@ const allowedUnderscored = [
     '_executionLog', '_executor', '_gasCeiling', '_harnessCachedData', '_harnessSource', '_inBlock',
     '_lastBrokenRetryAt', '_lastSpawnError', '_lintVerdictCache', '_liveBlockTime', '_load',
     '_meteredCache', '_nextId', '_nextIndex', '_paramsReshapedWarned', '_pending',
-    '_preGateWarned', '_preHeightGateWarned', '_processDestroy', '_processIssue', '_processMint',
+    '_preGateWarned', '_sourceUnits', '_preHeightGateWarned', '_processDestroy', '_processIssue', '_processMint',
     '_processSend', '_queue', '_readyTimer', '_releaseSlot', '_resolveFilename', '_rules',
     '_sawReady', '_shuttingDown', '_snapshots', '_stakeScopeWarned', '_stakeShapeWarned', '_v8',
     '_warnedImplicitInProcess', '_watchdogMs', '_workerPath',
