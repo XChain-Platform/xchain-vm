@@ -27,6 +27,7 @@
 'use strict';
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const { createVM, execute } = require('../../fuzz/helpers/harness.js');
 
 let XChainVM = null;

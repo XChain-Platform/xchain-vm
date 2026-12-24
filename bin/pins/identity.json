@@ -13,8 +13,8 @@
       "sdkPathAtOrigin": "xchain-sdk/src/contract/lint_core.js"
     },
     "src/metering.js": {
-      "canonical": "4200f11e745af117d356d99d5436a68e8e9a49345437767ec4107cd2b126bed3",
-      "vendoredInSdk": "4200f11e745af117d356d99d5436a68e8e9a49345437767ec4107cd2b126bed3",
+      "canonical": "4324da301ddb8b11f79e59ed5a109bbf2b7c84e502d21b74355e858f1e03af90",
+      "vendoredInSdk": "4324da301ddb8b11f79e59ed5a109bbf2b7c84e502d21b74355e858f1e03af90",
       "sdkPath": "xchain-sdk/src/contract/metering.js",
       "sdkPathAtOrigin": "xchain-sdk/src/contract/metering.js"
     },

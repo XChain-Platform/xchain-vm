@@ -91,9 +91,11 @@ const HEIGHT_GATES = Object.freeze([
     { label: 'stringify re-entry',     map: 'JSON_STRINGIFY_REENTRY_ACTIVATION', isActive: 'isJsonStringifyReentryActive' },
     { label: 'native stack terminal',  map: 'NATIVE_STACK_TERMINAL_ACTIVATION', isActive: 'isNativeStackTerminalActive' },
     { label: 'static allocation meter', map: 'ALLOCATION_METER_ACTIVATION', isActive: 'isAllocationMeterActive' },
+    { label: 'native depth', map: 'NATIVE_DEPTH_ACTIVATION', isActive: 'isNativeDepthActive' },
     { label: 'exact bounded math',       map: 'MATH_EXACT_ARITH_ACTIVATION', isActive: 'isMathExactArithActive' },
     { label: 'VM payable address',       map: 'VM_PAYABLE_ADDRESS_ACTIVATION', isActive: 'isVmPayableAddressActive' },
-    { label: 'return oversize',          map: 'RETURN_OVERSIZE_ACTIVATION', isActive: 'isReturnOversizeActive' }
+    { label: 'return oversize',          map: 'RETURN_OVERSIZE_ACTIVATION', isActive: 'isReturnOversizeActive' },
+    { label: 'metered size limit',       map: 'METERED_SIZE_LIMIT_ACTIVATION', isActive: 'isMeteredSizeLimitActive' }
 ]);
 
 // Gas ceiling a controller guard runs under. The indexer reads it from

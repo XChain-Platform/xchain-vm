@@ -16,9 +16,9 @@ const assert = require('assert');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const { ALLOCATION_HEAP_LIMIT_MB } = require('../../../src/metering/allocation_costs.js');
 
 const helper = path.join(__dirname, '..', 'helpers', 'probe_allocation_meter_heap.js');
+const runScript = path.join(__dirname, '..', '..', 'helpers', 'deep_stack', 'run_script.js');
 const shapes = [
     'object8', 'emptyObject', 'emptyArray', 'oneArray', 'nestedArrays', 'holeyArray',
     'wideObject', 'constructorFields', 'classInstance', 'propertyWrites',
@@ -71,7 +71,7 @@ function outcome(shape, network) {
 
 function probe(shape, network) {
     return new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, [helper, shape, network || 'regtest'], {
+        const child = spawn(process.execPath, [runScript, helper, shape, network || 'regtest'], {
             env: { ...process.env, FC_SEED: process.env.FC_SEED || '1' },
         });
         let stdout = '';
@@ -112,11 +112,13 @@ async function mapLimit(values, limit, fn) {
     return results;
 }
 
+// Half the 112 MB heap these shapes were first held to, far under the limit in force.
+const HELD_MAX = 56 * 1048576;
 function assertHeadroom(row) {
     assert.strictEqual(row.status, 'out_of_gas', JSON.stringify(row));
     assert.strictEqual(row.gasUsed, 1000000);
     assert.ok(row.usedHeapBytes > 0, JSON.stringify(row));
-    assert.ok(row.usedHeapBytes < Math.min(row.heapLimitBytes, ALLOCATION_HEAP_LIMIT_MB * 1048576) / 2, JSON.stringify(row));
+    assert.ok(row.usedHeapBytes < HELD_MAX, JSON.stringify(row));
 }
 
 describe('allocation meter fresh-process determinism', function () {

@@ -105,6 +105,16 @@ function stringResultRules(source) {
     return [{ label: 'string result meter', edits, helpers: '' }];
 }
 
+// The edits must match, and only MATCHED_TEXTS decides which combinations are read, so an
+// edit that looks for a text missing from it would go unproven in the others.
+function proveStringResultRules(source, rules = stringResultRules(source)) {
+    for (const { label, edits } of rules)
+        for (const [from] of edits)
+            if (!MATCHED_TEXTS.some(({ text }) => text === from))
+                throw new Error('xchain-vm: an edit of the ' + label + ' looks for a text its load proof does not list');
+    locateRules(source, rules);
+}
+
 function buildStringResultMeterHarness(source) {
     return deriveHarness(source, stringResultRules(source));
 }
@@ -118,7 +128,9 @@ function installStringResultMeterCompiler(selector) {
     const sourceFor = (mask) => {
         let source = sources.get(mask);
         if (source === undefined) {
-            source = buildStringResultMeterHarness(selector.harnessSourceFor(mask));
+            // The native depth rule rewrites the text these edits leave.
+            source = selector.finishHarness(mask, buildStringResultMeterHarness(
+                selector.harnessSourceFor(selector.withoutNativeDepth(mask))));
             sources.set(mask, source);
         }
         return source;
@@ -128,8 +140,7 @@ function installStringResultMeterCompiler(selector) {
     // for each case the edits can match in (armed_harness/combination_cases.js). The
     // proof keeps no source; an execution derives and keeps the ones it uses.
     for (const mask of combinationsToProve(selector, selector.harnessSourceFor(0), MATCHED_TEXTS)) {
-        const source = selector.deriveRules(mask);
-        locateRules(source, stringResultRules(source));
+        proveStringResultRules(selector.deriveRules(mask));
     }
     const compileHarness = function(vm, isolate, mask) {
         const cache = mask === 0 ? vm._harnessCachedData :
@@ -155,6 +166,7 @@ module.exports = {
     MATCHED_TEXTS,
     STRING_RESULT_METER_ACTIVATION,
     stringResultRules,
+    proveStringResultRules,
     isStringResultMeterActive,
     buildStringResultMeterHarness,
     installStringResultMeterCompiler,

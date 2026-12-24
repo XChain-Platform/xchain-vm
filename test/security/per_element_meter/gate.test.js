@@ -18,7 +18,8 @@
 
 const assert = require('assert');
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
-const { ALLOCATION_SLOT_GAS } = require('../../../src/metering/allocation_costs.js');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
+const { ALLOCATION_SLOT_GAS, BUCKET_WORK, WORK_PER_GAS } = require('../../../src/metering/allocation_costs.js');
 const { PER_ELEMENT_METER_ACTIVATION, isPerElementMeterActive } = require('../../../src/index/per_element_meter.js');
 
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
@@ -45,7 +46,7 @@ const FAMILIES = {
     'Set symmetricDifference, set-like argument': [(n) => SETLIKE(n) + 'return a.symmetricDifference(o).size;', 1],
     'Set isDisjointFrom, set-like argument': [(n) => SETLIKE(n) + 'return a.isDisjointFrom(o) ? 1 : 0;', 1],
     'Set isSupersetOf, set-like argument': [(n) => SEQ(n) +
-        'var a=new Set(big); var o={size:0, has:function(){return true;}, keys:function(){return big.values();}}; return a.isSupersetOf(o) ? 1 : 0;', 1],
+        'var a=new Set(big); var o={size:0, has:function(){return true;}, keys:function(){return big.values();}}; return a.isSupersetOf(o) ? 1 : 0;', 1, true],
     'String.raw empty segments': [(n) => `var e=new Array(${n}).fill(""); return String.raw({raw:e}).length;`, 1],
     'object rest below 256 keys': [(n) => OBJ(n / 4) + 'var {k0, ...r} = o; return 1;', 0.25],
     'object spread below 256 keys': [(n) => OBJ(n / 4) + 'var r = {...o}; return 1;', 0.25],
@@ -58,22 +59,22 @@ const FAMILIES = {
 // (a slot for each step of a native iterator), and its charge for the text
 // JSON.stringify writes for each returned value.
 const LEGACY_GAS = {
-    'iterator map + some (native callbacks)': { testnet: 108, regtest: 2904 },
-    'iterator filter (native callback)': { testnet: 107, regtest: 2911 },
-    'iterator take + some': { testnet: 108, regtest: 2904 },
-    'iterator drop + some': { testnet: 108, regtest: 2904 },
-    'iterator reduce (native callback)': { testnet: 108, regtest: 2841 },
-    'iterator every / find / forEach': { testnet: 112, regtest: 4732 },
-    'iterator flatMap + some': { testnet: 112, regtest: 5652 },
-    'Set union, set-like argument': { testnet: 311, regtest: 23751 },
-    'Set intersection, set-like argument': { testnet: 308, regtest: 23746 },
-    'Set difference, set-like argument': { testnet: 308, regtest: 23746 },
-    'Set symmetricDifference, set-like argument': { testnet: 311, regtest: 23751 },
-    'Set isDisjointFrom, set-like argument': { testnet: 309, regtest: 23699 },
-    'Set isSupersetOf, set-like argument': { testnet: 508, regtest: 28776 },
-    'String.raw empty segments': { testnet: 105, regtest: 2045 },
-    'object rest below 256 keys': { testnet: 53, regtest: 7562 },
-    'object spread below 256 keys': { testnet: 53, regtest: 7666 },
+    'iterator map + some (native callbacks)': { testnet: 108, regtest: 517 },
+    'iterator filter (native callback)': { testnet: 107, regtest: 517 },
+    'iterator take + some': { testnet: 108, regtest: 517 },
+    'iterator drop + some': { testnet: 108, regtest: 517 },
+    'iterator reduce (native callback)': { testnet: 108, regtest: 510 },
+    'iterator every / find / forEach': { testnet: 112, regtest: 733 },
+    'iterator flatMap + some': { testnet: 112, regtest: 872 },
+    'Set union, set-like argument': { testnet: 311, regtest: 1760 },
+    'Set intersection, set-like argument': { testnet: 308, regtest: 1755 },
+    'Set difference, set-like argument': { testnet: 308, regtest: 1755 },
+    'Set symmetricDifference, set-like argument': { testnet: 311, regtest: 1760 },
+    'Set isDisjointFrom, set-like argument': { testnet: 309, regtest: 1750 },
+    'Set isSupersetOf, set-like argument': { testnet: 508, regtest: 2761 },
+    'String.raw empty segments': { testnet: 105, regtest: 407 },
+    'object rest below 256 keys': { testnet: 53, regtest: 412 },
+    'object spread below 256 keys': { testnet: 53, regtest: 425 },
 };
 
 async function run(body, network, blockContext = LATE) {
@@ -105,18 +106,20 @@ async function pair(body) {
 
 // One family: armed gas grows exactly linearly with N; unarmed gas matches the legacy result
 // and, where pinned, the legacy tree's gas.
-async function checkFamily(name, build, perElement) {
+async function checkFamily(name, build, perElement, looksUp) {
     const deltas = [];
     for (const n of SIZES) {
         const { on, off, delta } = await pair(build(n));
         const legacy = await runLegacy(build(n));
         assert.strictEqual(legacy.success, true, legacy.error);
         assert.strictEqual(legacy.returnValue, off.returnValue);
-        deltas.push(delta);
+        // A lookup pays for the longest bucket there can be, which grows with the set.
+        deltas.push(looksUp ? delta - BUCKET_WORK * n * n / WORK_PER_GAS : delta);
         assert.ok(delta >= perElement * n, `N=${n}: armed ${on.gasUsed}, unarmed ${off.gasUsed}`);
     }
     // Exactly linear: doubling N doubles the added gas.
-    assert.strictEqual(deltas[2] - deltas[1], 2 * (deltas[1] - deltas[0]), `deltas ${deltas}`);
+    const bent = Math.abs(deltas[2] - deltas[1] - 2 * (deltas[1] - deltas[0]));
+    assert.ok(looksUp ? bent < 3 : bent === 0, `deltas ${deltas}`);
     if (LEGACY_GAS[name]) {
         const off = await runOff(build(100));
         const legacy = await runLegacy(build(100));
@@ -146,9 +149,9 @@ async function checkFamily(name, build, perElement) {
 
 (XChainVM ? describe : describe.skip)('per-element metering gate: linear charge per family', function () {
     this.timeout(120000);
-    for (const [name, [build, perElement]] of Object.entries(FAMILIES)) {
+    for (const [name, [build, perElement, looksUp]] of Object.entries(FAMILIES)) {
         it(`${name}: armed gas grows linearly with N, unarmed gas is unchanged`, async function () {
-            await checkFamily(name, build, perElement);
+            await checkFamily(name, build, perElement, looksUp);
         });
     }
 });
@@ -156,11 +159,11 @@ async function checkFamily(name, build, perElement) {
 (XChainVM ? describe : describe.skip)('per-element metering gate: charge boundaries', function () {
     this.timeout(120000);
 
-    it('keeps the plain-Set charge for a real Set argument', async function () {
+    it('adds only the lookups to the plain-Set charge for a real Set argument', async function () {
         const body = 'var a=new Set(), b=new Set(); for (var i=0;i<300;i++){a.add(i); b.add(i+1);} ' +
             'return a.union(b).size + a.intersection(b).size + (a.isSubsetOf(b) ? 1 : 0);';
         const { delta } = await pair(body);
-        assert.strictEqual(delta, 0);
+        assert.strictEqual(delta, Math.floor(3 * BUCKET_WORK * 300 * 300 / WORK_PER_GAS));
     });
 
     it('never charges a set-like less than its claimed size, and charges keys walked beyond it', async function () {
@@ -191,8 +194,8 @@ async function checkFamily(name, build, perElement) {
     it('charges a for-of walk over an iterator helper per value yielded', async function () {
         const body = (n) => FILL(n) + 'var c=0; for (var v of big.values().take(1e9)) c+=v; return c;';
         const a = (await pair(body(100))).delta, b = (await pair(body(200))).delta;
-        // One per value, plus the allocation meter's slot for the step.
-        assert.strictEqual(b - a, 100 * (1 + ALLOCATION_SLOT_GAS));
+        // One per value, plus the eight the allocation meter adds for the step's result object.
+        assert.strictEqual(b - a, 100 * (1 + 8));
     });
 });
 

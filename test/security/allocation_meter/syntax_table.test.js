@@ -27,7 +27,7 @@ const { validateSyntax } = require('../../../src/syntax.js');
 const {
     ALLOCATION_SYNTAX_ROWS, ALLOCATION_SYNTAX_REFUSAL, AllocationSyntaxError, findUnsupported,
 } = require('../../../src/metering/allocation_syntax.js');
-const { ALLOCATION_SYNTAX_REFUSAL_GAS } = require('../../../src/metering/allocation_costs.js');
+const { ALLOCATION_SLOT_GAS, ALLOCATION_SYNTAX_REFUSAL_GAS } = require('../../../src/metering/allocation_costs.js');
 const { ALLOWED_BUILTINS } = require('../../../src/index/armed_harness/allocation_surface/wrapper.js');
 const { PRICE_TABLE } = require('../../../src/index/armed_harness/allocation_surface/price_table.js');
 const {
@@ -231,27 +231,27 @@ describe('allocation meter: native data properties', function () {
         vm.beginBlock();
         try {
             const reads = new Array(40).fill('f.name').join(',');
-            const src = 'var a=globalThis.k=[],f=function(){};for(var j=0;j<300;j++)f=f.bind();' +
-                'if(f.name.length!==1801)return 0;for(;;)a.push([' + reads + '])';
+            const src = 'var a=globalThis.k=[],f=function(){};for(var j=0;j<60;j++)f=f.bind();' +
+                'if(f.name.length!==361)return 0;for(;;)a.push([' + reads + '])';
             const r = await execute(vm, wrap(src), { network: 'regtest', blockContext: BLOCK });
             assert.match(String(r.error), /^out_of_gas/);
         } finally { vm.endBlock(); }
     });
 });
 
-describe('allocation meter: closures and slots the rewrites make', function () {
+describe('allocation meter: stores and slots the rewrites charge', function () {
     const gasOf = (code, opts) => {
         const out = meterCode(wrap(code), opts);
         return ((typeof out === 'string' ? out : out.code).match(/__gas\((\d+)\)/g) || [])
             .reduce((n, g) => n + Number(/\d+/.exec(g)[0]), 0);
     };
 
-    it('charges every thunk the ToNumber rewrite makes, on every evaluation, only under the gate', function () {
+    it('charges what an operator stores, and nothing for the operation, only under the gate', function () {
         // The code lines only: the preserved source text the ToString rule records is skipped.
         const text = (code, opts) => { const out = meterCode(wrap(code), opts);
             return (typeof out === 'string' ? out : out.code).split('\n').filter((l) => !l.includes('__objspreadmeter([[')).join('\n'); };
-        // The charge right before each helper call: 64 a thunk, plus 72 for a store to a member.
-        const rows = [['z=x-y', [64]], ['z=x-y-y', [64, 64]], ['z*=y', [192]], ['z++', [128]], ['o.a-=1', [136]], ['o.b++', [72]]];
+        // The charge right before each helper call: a store to a member.
+        const rows = [['z=x-y', []], ['z=x-y-y', []], ['z*=y', []], ['z++', []], ['y=z++', []], ['o.a-=1', [9]], ['o.b++', [9]]];
         for (const [form, charges] of rows) {
             const code = 'var x=1.5,y=2.5,z=0,o={};' + form;
             const armed = [...text(code, ARMED).matchAll(/__gas\((\d+)\), __setconcatL\(/g)].map((m) => Number(m[1]));
@@ -262,9 +262,9 @@ describe('allocation meter: closures and slots the rewrites make', function () {
 
     it('charges an index key in a literal for the elements up to it', function () {
         const plain = gasOf('return {0:1,a:1}', ARMED);
-        assert.strictEqual(gasOf('return {0:1,300:1}', ARMED) - plain, 8 * 300);
-        assert.strictEqual(gasOf('return {0:1,"300":1}', ARMED) - plain, 8 * 300);
-        assert.strictEqual(gasOf('return {0:1,1e9:1}', ARMED) - plain, 8 * (1025 * 2 - 1));
+        assert.strictEqual(gasOf('return {0:1,300:1}', ARMED) - plain, ALLOCATION_SLOT_GAS * 300);
+        assert.strictEqual(gasOf('return {0:1,"300":1}', ARMED) - plain, ALLOCATION_SLOT_GAS * 300);
+        assert.strictEqual(gasOf('return {0:1,1e9:1}', ARMED) - plain, ALLOCATION_SLOT_GAS * (1025 * 2 - 1));
         assert.strictEqual(gasOf('return {0:1,300:1}', UNARMED), gasOf('return {0:1,a:1}', UNARMED));
     });
 });

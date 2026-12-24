@@ -176,7 +176,10 @@ const GOLDEN_THROW_TEXTS = {
         'Error: emit.execute: params must be an array of strings',
         'Error: emit.vote: version must be 0 (create) or 1 (ballot)'
     ],
+    'index/armed_harness/native_depth/host_depth.js': [],
+    'index/armed_harness/native_depth/limits.js': [],
     'index/bigint_surface_strip_heights.js': [],
+    'index/constants.js': [],
     'index/gateway_injection.js': [
         'Error: \x03GAS:{e.used}:{e.ceiling}',
         'Error: \x03REVERT:{e.message}',
@@ -184,6 +187,11 @@ const GOLDEN_THROW_TEXTS = {
     ],
     'index/height_gates/allocation_meter.js': [],
     'index/height_gates/math_exact_arith.js': [],
+    'index/height_gates/metered_size_limit.js': [],
+    'index/height_gates/native_depth.js': [
+            // Thrown while the VM loads, so no contract sees it.
+            'Error: xchain-vm: the allocation meter and the native depth rule start at one height and the metered size limit at that height or earlier, but {chain} has heights {meter} and {depth} and {size}',
+        ],
     'index/height_gates/regtest_genesis.js': [],
     'index/height_gates/return_oversize.js': [],
     'index/host_error_stack_strip_heights.js': [],
@@ -228,7 +236,7 @@ const GOLDEN_THROW_TEXTS = {
         'Error: state value must be JSON-serializable'
     ]
 };
-const GOLDEN_THROW_TEXTS_SHA256 = '414283bfe61d1a7eb66407d1aed8a178fe81506b9a3991a541e5cfd8e9867515';
+const GOLDEN_THROW_TEXTS_SHA256 = '38e0e4acd5c1a99954e0114600dc7125d3fd8ad24381f336f4653faf5d5c239c';
 
 // Trigger each host error a contract can catch from state, math and emit, at the default limits.
 function hostApiMessages() {

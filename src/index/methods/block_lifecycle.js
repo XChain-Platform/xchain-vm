@@ -25,6 +25,7 @@ module.exports = {
      * cross-chain snapshot scope. Call before executing each block.
      */
     beginBlock() {
+        if (this._deep) this._deep.beginBlock();
         if (this._executor) return this._executor.beginBlock();
         this._blockCache = new Map();
     },
@@ -34,15 +35,18 @@ module.exports = {
      * Call after executing each block.
      */
     endBlock() {
+        if (this._deep) this._deep.endBlock();
         if (this._executor) return this._executor.endBlock();
         this._blockCache = null;
     },
 
     /**
-     * Tear down the subprocess executor (kills the worker child). No-op in
-     * in-process mode. Call from long-lived hosts on shutdown and from tests.
+     * Tear down the subprocess executor and its deep stack worker (kills the worker
+     * children). No-op in in-process mode, whose shared deep worker ends with the
+     * process. Call from long-lived hosts on shutdown and from tests.
      */
     async shutdown() {
+        if (this._deep) await this._deep.shutdown();
         if (this._executor) return this._executor.shutdown();
     },
 };

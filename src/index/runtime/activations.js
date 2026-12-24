@@ -297,8 +297,8 @@ const { HOST_ERROR_STACK_STRIP_ACTIVATION, isHostErrorStackStripActive }
     = require('../host_error_stack_strip_heights.js');
 const { NATIVE_STACK_TERMINAL_ACTIVATION, isNativeStackTerminalActive }
     = require('../native_stack/activation.js');
-const { ALLOCATION_METER_ACTIVATION, isAllocationMeterActive }
-    = require('../height_gates/allocation_meter.js');
+const { ALLOCATION_METER_ACTIVATION, isAllocationMeterActive } = require('../height_gates/allocation_meter.js');
+const { NATIVE_DEPTH_ACTIVATION, isNativeDepthActive } = require('../height_gates/native_depth.js');
 const { MATH_EXACT_ARITH_ACTIVATION, isMathExactArithActive }
     = require('../height_gates/math_exact_arith.js');
 const { RETURN_OVERSIZE_ACTIVATION, isReturnOversizeActive }
@@ -391,8 +391,8 @@ module.exports = {
     isHostErrorStackStripActive,
     NATIVE_STACK_TERMINAL_ACTIVATION,
     isNativeStackTerminalActive,
-    ALLOCATION_METER_ACTIVATION,
-    isAllocationMeterActive,
+    ALLOCATION_METER_ACTIVATION, isAllocationMeterActive,
+    NATIVE_DEPTH_ACTIVATION, isNativeDepthActive,
     MATH_EXACT_ARITH_ACTIVATION,
     isMathExactArithActive,
     RETURN_OVERSIZE_ACTIVATION,

@@ -96,7 +96,6 @@ function functionRows() {
         if (price.class === 'none' || price.by === 'host') continue;
         rows.push(row(path, direct, 'small', 1), row(path, direct, 'small', 4));
         if (both) rows.push(row(path, direct, 'large', 4));
-        if (price.by === 'syntax') continue;
         // A buffer bound to transfer can be transferred only once.
         const forms = /\.transfer/.test(path) ? ['call', 'apply'] : ['call', 'apply', 'bind'];
         for (const form of forms) rows.push(row(path, form, 'small', DENSE));

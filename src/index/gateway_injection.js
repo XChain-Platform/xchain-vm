@@ -22,6 +22,7 @@
 
 const ivm    = require('isolated-vm');
 const { ContractRevertError, GasExhaustedError } = require('../errors.js');
+const { readArguments, resultTooDeep, DEPTH_MARK } = require('./armed_harness/native_depth/host_depth.js');
 
 function injectAccessors(g, gateway, bridge) {
     // Context accessors (0 gas)
@@ -145,7 +146,7 @@ module.exports = {
     /**
      * Inject gateway methods into the isolate context as ivm.Reference objects.
      */
-    injectGateway(context, gateway, gatewayOwnKeyOn = false) {
+    injectGateway(context, gateway, gatewayOwnKeyOn = false, nativeDepthOn = false) {
         const g = context.global;
         // Bridge helper: wraps a host-side function so it can be called from the isolate.
         // Arguments arrive as a single JSON string; ALL non-null/undefined return values
@@ -153,10 +154,12 @@ module.exports = {
         // This prevents user-supplied strings containing \x01 from being misinterpreted
         // as protocol markers by the harness wrap() function.
         const bridge = (fn) => new ivm.Reference(function(jsonArgs) {
-            const args = jsonArgs ? JSON.parse(jsonArgs) : [];
+            const args = nativeDepthOn ? readArguments(jsonArgs) : (jsonArgs ? JSON.parse(jsonArgs) : []);
+            if (args === null) return DEPTH_MARK;
             try {
                 const result = fn.apply(undefined, args);
                 if (result === null || result === undefined) return result;
+                if (nativeDepthOn && resultTooDeep(result)) return DEPTH_MARK;
                 const json = JSON.stringify(result);
                 if (gatewayOwnKeyOn && json === undefined) return null;
                 return '\x01' + json;

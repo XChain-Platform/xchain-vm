@@ -29,6 +29,7 @@ const {
 } = require('../../../src/index/gas_ceiling_exhausted_heights.js');
 const { resolveRegtestGenesisHeightGate } = require('../../../src/index/height_gates/regtest_genesis.js');
 const { createVM, execute } = require('../../fuzz/helpers/harness.js');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 
 const CEILING = 5000;
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };

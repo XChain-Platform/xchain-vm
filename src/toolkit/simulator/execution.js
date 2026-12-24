@@ -64,8 +64,8 @@ module.exports = {
     },
 
     /**
-     * Close the current block and open the next one (clears the per-block
-     * compile cache, exactly like the indexer between blocks).
+     * Close the current block and open the next one, exactly like the indexer
+     * between blocks: compiled contracts kept for the closed block are dropped.
      * @param {object} [o]
      * @param {number} [o.byTime=600] - seconds to advance the timestamp
      * @param {string} [o.hash]       - explicit next block hash

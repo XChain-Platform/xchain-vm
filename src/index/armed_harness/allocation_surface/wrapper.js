@@ -28,7 +28,13 @@
 // @ts-nocheck
 'use strict';
 
-const { PRICE_TABLE } = require('./price_table.js');
+const { PRICE_TABLE, TYPED } = require('./price_table.js');
+const { WORK_UNITS } = require('./work_meter.js');
+const { ALLOCATION_SLOT_GAS: SLOT, CONSTRUCT_GAS } = require('../../../metering/allocation_costs.js');
+
+// A key a freeze or seal turns into a dictionary entry, and the pair an iterator step returns.
+const KEY_GAS = 4;
+const PAIR_GAS = 2;
 
 // Harness expressions for the holders no global names, by their surface path.
 const HOLDERS = {
@@ -133,9 +139,37 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
         var s = args[i] = __amText(args[i]);
         return s.length;
     }
+    // The view constructors of the engine; any other one a view static is called on makes an
+    // object of the contract's own, with whatever room it was given.
+    var __amViewCtors = __amNullArray(), __amViewNames = ${JSON.stringify(TYPED.split(' '))};
+    for (__ami = 0; __ami < __amViewNames.length; __ami++) __amViewCtors[__ami] = globalThis[__amViewNames[__ami]];
+    function __amGuestView(C) {
+        for (var i = 0; i < __amViewCtors.length; i++) if (C === __amViewCtors[i]) return 0;
+        return __amIsCtor(C) ? ${CONSTRUCT_GAS} : 0;
+    }
+    // A view or buffer method makes its result with the constructor its receiver names. That
+    // is the engine's own while nothing on the way to it is the contract's: no constructor on
+    // the receiver, an engine prototype under it, and no species put on a constructor. The
+    // name is not read here, since reading it can run contract code.
+    var __amSpeciesKey = Symbol.species, __amTypedBase = __getProto(Uint8Array), __amBufCtor = ArrayBuffer;
+    var __amTypedSpecies = __getOwnDesc(__amTypedBase, __amSpeciesKey).get, __amBufSpecies = __getOwnDesc(ArrayBuffer, __amSpeciesKey).get;
+    function __amGetterIs(o, k, get) { var d = __getOwnDesc(o, k); return d !== undefined && d.get === get; }
+    function __amNames(o, C) { var d = __getOwnDesc(o, 'constructor'); return d !== undefined && d.value === C; }
+    function __amGuestSpecies(o) {
+        if (!__amIsObj(o)) return 0;
+        if (__getOwnDesc(o, 'constructor') !== undefined) return ${CONSTRUCT_GAS};
+        var p = __getProto(o);
+        if (p === __amBufCtor.prototype) return __amNames(p, __amBufCtor) && __amGetterIs(__amBufCtor, __amSpeciesKey, __amBufSpecies) ? 0 : ${CONSTRUCT_GAS};
+        for (var i = 0; i < __amViewCtors.length; i++) {
+            var C = __amViewCtors[i];
+            if (p === C.prototype) return __amNames(p, C) && __getOwnDesc(C, __amSpeciesKey) === undefined && __getProto(C) === __amTypedBase &&
+                __amGetterIs(__amTypedBase, __amSpeciesKey, __amTypedSpecies) ? 0 : ${CONSTRUCT_GAS};
+        }
+        return ${CONSTRUCT_GAS};
+    }
     // Units: the count a linear entry multiplies by its k.
     var __amMeasure = {
-        // These read no argument, so the native gets none.
+${WORK_UNITS}        // These read no argument, so the native gets none.
         receiver: function(self, args) { args.length = 0; return __amReceiverText(self); },
         self: function(self) { if (__amIsObj(self)) __amReceiverText(self); return 0; },
         html: function(self, args) {
@@ -149,7 +183,8 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
             if (args.length > 0) args[0] = __amStepped(args[0], __amReadLength(self));
             return 0;
         },
-        items: function(self, args) { return __amTypedFrom(args); },
+        items: function(self, args) { return __amGuestView(self) + __amTypedFrom(args); },
+        guestView: function(self) { return __amGuestView(self); },
         count: function(self, args) { return args.length; },
         // String(value): the text of a symbol; any other text its conversion paid for.
         text: function(self, args) { return typeof args[0] === 'symbol' ? __amSymbolText(args[0]) : 0; },
@@ -162,17 +197,19 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
             return v % 1 === 0 && v <= 9007199254740992 && v >= -9007199254740992 ? 16 : 280;
         },
         bytes: function(self) { try { return __amCall(__amByteLen, self); } catch (e) { return 0; } },
-        buffer: function(self) { try { return __amCall(__amBufLen, self); } catch (e) { return 0; } },
+        guestBytes: function(self) { try { return __amGuestSpecies(self) + __amCall(__amByteLen, self); } catch (e) { return 0; } },
+        guestBuffer: function(self) { try { return __amGuestSpecies(self) + __amCall(__amBufLen, self); } catch (e) { return 0; } },
+        species: function(self) { return __amGuestSpecies(self); },
         bound: function(self, args) {
             return args.length > 1 ? args.length - 1 : 0;
         },
         ownKeys: function(self, args) {
             var o = args[0];
             if (!__amIsObj(o) || (__amIsView && __amIsView(o))) return 0;
-            if (__isArray(o)) return 8 * o.length;
+            if (__isArray(o)) return ${SLOT} * o.length;
             var v = __amVirtualKeys(o);
-            if (v > 0) __gas(32 * v);
-            return 32 * (__ownNames(o).length + __ownSyms(o).length - v);
+            if (v > 0) __gas(${KEY_GAS} * v);
+            return ${KEY_GAS} * (__ownNames(o).length + __ownSyms(o).length - v);
         },
         // An indexed accessor turns the receiver's elements into a dictionary.
         accessor: function(self, args) {
@@ -193,7 +230,7 @@ const WRAPPER_HELPERS = `    // ----- allocation meter: price table wrappers ---
     // it was answered. The joined text is one small node until a later read copies it.
     var __amPosts = {
         pair: function(r) {
-            if (!r.done && __isArray(r.value) && r.value.length === 2) __gas(16);
+            if (!r.done && __isArray(r.value) && r.value.length === 2) __gas(${PAIR_GAS});
             return r;
         },
         argumentsOf: function(d) { if (d) __amArgumentsPrice(d.value); return d; },

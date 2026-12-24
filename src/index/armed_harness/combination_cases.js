@@ -20,7 +20,8 @@
  * one of them stands for all.
  *
  * Each text names an anchor, a part of one of its lines. A match holds its anchor, and
- * one harness line is written by one rule at most, so deriving each rule alone finds
+ * one harness line is written by one rule at most (helper text that would share its last
+ * line with the next rule's is refused), so deriving each rule alone finds
  * every anchor any combination can hold. A rule is a deciding rule when it adds or
  * removes an anchor, or edits a source line a text around an anchor covers. Where that
  * does not settle it (a rule writes an anchor into a source line, or a text around an
@@ -48,6 +49,8 @@ function spansOf(harnessLines, { text, anchor }) {
 // Decide one rule: false when it cannot change how any text matches, true when it can,
 // null when that takes more than the rule alone.
 function decides(source, rule, texts) {
+    if (rule.helpers !== '' && !rule.helpers.endsWith('\n'))
+        throw new Error('xchain-vm: harness helper text does not end in a line break: ' + rule.label);
     const base = source.split('\n'), closing = base.length - 2;
     const alone = deriveHarness(source, [rule]).split('\n');
     const edited = new Set(locateRules(source, [rule]).flatMap((edit) => edit.lines));
@@ -70,11 +73,12 @@ function decides(source, rule, texts) {
 // are { text, anchor }.
 function combinationsToProve(selector, source, texts) {
     const verdicts = new Map();
+    let variants = 0;
     const verdictOf = (rule) => {
         if (!verdicts.has(rule.edits)) verdicts.set(rule.edits, new Map());
         const byHelpers = verdicts.get(rule.edits);
         if (!byHelpers.has(rule.helpers))
-            byHelpers.set(rule.helpers, { id: rule.label + '#' + verdicts.size + '.' + byHelpers.size, deciding: decides(source, rule, texts) });
+            byHelpers.set(rule.helpers, { id: ++variants, deciding: decides(source, rule, texts) });
         return byHelpers.get(rule.helpers);
     };
     const cases = new Map(), every = [];

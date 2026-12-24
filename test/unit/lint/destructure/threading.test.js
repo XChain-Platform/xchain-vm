@@ -14,6 +14,7 @@
 'use strict';
 
 const assert = require('assert');
+const { describe } = require('../../../helpers/deep_stack/suite.js')(__filename);
 const XChainVM = require('../../../../src/index.js');
 const gateWarnings = require('../../../../src/toolkit/simulator/gate_warnings.js');
 

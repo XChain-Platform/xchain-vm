@@ -31,6 +31,7 @@
 // on the Linux validator fleet, not on macOS.
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const XChainVM = require('../../../src/index.js');
 const { isExecLintActive, EXEC_LINT_GAS_BYTES_PER_UNIT } = require('../../../src/index.js');
 
@@ -230,9 +231,9 @@ describe('execute-time consensus source-lint enforcement @regression @tier1', fu
         it('bills identically on a cold and a warm cache (the cache cannot move gasUsed)', async function () {
             const vm = newVm();
             const cold = await vm.execute(runOpts({ code: CLEAN, network: 'regtest' }));
-            assert.strictEqual(vm._lintVerdictCache.size, 1, 'first execute must populate the cache');
+            assert.strictEqual(vm._boundedVerdicts.size, 1, 'first execute must populate the cache');
             const warm = await vm.execute(runOpts({ code: CLEAN, network: 'regtest' }));
-            assert.strictEqual(vm._lintVerdictCache.size, 1, 'second execute must hit, not grow, the cache');
+            assert.strictEqual(vm._boundedVerdicts.size, 1, 'second execute must hit, not grow, the cache');
             assert.strictEqual(warm.gasUsed, cold.gasUsed);
         });
     });

@@ -39,6 +39,7 @@
 'use strict';
 
 const { ALLOCATION_SLOT_GAS: SLOT } = require('../../metering/allocation_costs.js');
+const { ARRAY_GAS } = require('./allocation_surface/plain_makers.js');
 const { STRING_HELPERS, STRING_CONCAT_EDIT, ONIM_STRING_CONCAT } = require('./allocation_meter_replace.js');
 
 // Each edit captures the native the legacy wrapper delegates to, so the legacy
@@ -106,7 +107,7 @@ const FLAT_HELPERS = `    // ----- allocation meter: flattened and joined output
     // made here for every receiver, so nothing is measured in one walk and built in another.
     function __amFlatSlots(native) {
         return function() {
-            __gas(40);
+            __gas(${ARRAY_GAS});
             var o = __amThis(native, this), len = __amLen(o);
             return __amFlatCopy(o, len, __amToDepth(arguments[0]));
         };

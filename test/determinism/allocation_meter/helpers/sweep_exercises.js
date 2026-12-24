@@ -29,15 +29,13 @@ const VARIABLES = {
     itE: 'Array.prototype.entries.call(long)', itS: '""[Symbol.iterator]()', itM: 'm.keys()', itT: 'st.values()',
     itH: 'itA.map(f1)', itW: 'Iterator.from({next:function(){return {done:false,value:1}}})',
     itN: 'function(){return Array.prototype.values.call(arr)}', pa: '[[1,2]]', ag: 'function(){return arguments}',
-    segs: '[["e",1]]', tgts: '[["p",["q",1]]]',
     big: '"\\u0800".repeat(20000)', low: '"\\u0390".repeat(20000)', bigA: 'Array(4000).fill(1)', bigU: 'new Uint8Array(20000)',
     bigB: 'new ArrayBuffer(20000)', bigO: 'Object.fromEntries(Array(128).fill(0).map(function(x,j){return ["k"+j,j]}))',
     pairs: 'Array(300).fill(0).map(function(x,j){return [j*0.7,j]})', bigM: 'new Map(pairs)',
     bigS: 'new Set(Array(300).fill(0).map(function(x,j){return j*0.7}))', esc: '"%u0800".repeat(4000)',
     uri: '"%E0%A0%80".repeat(2000)', js: 'JSON.stringify(Array(400).fill({}))', bigE: 'new Error(big)', bigY: 'Symbol(big)',
     half: 'Array(2000).fill(1.5)', tagged: '{[Symbol.toStringTag]:big}', big5: 'Array(5).fill("\\u0800".repeat(4000))',
-    bigF: '({[big]:function(){}})[big]', named: 'function named(a,b){return a}', segsBig: '[["s",bigA],["s",bigA]]',
-    tgtsBig: '[["s",bigO],["s",bigO]]',
+    bigF: '({[big]:function(){}})[big]', named: 'function named(a,b){return a}',
 };
 
 // The declarations a row's code needs, in order.
@@ -79,19 +77,6 @@ drive(G, 'decodeURI decodeURIComponent', ['none', '"%E0%A0%80"'], ['none', 'uri'
 drive(G, 'unescape', ['none', '"%u0800"'], ['none', 'esc']);
 drive(G, 'encodeURI encodeURIComponent escape', ['none', '"\\u0800"'], ['none', 'big']);
 drive('TypedArray', '', ['none', ''], null);
-
-// Helpers the metering transform calls, called by hand.
-drive(G, '__concat', ['none', '"\\u0800ab",#'], ['none', 'big,#']);
-drive(G, '__setconcat', ['none', 'o,"q","\\u0800"+#'], ['none', '{},"q",big']);
-drive(G, '__setconcatL', ['none', '[],1000,yes'], ['none', '{},"q",function(){return big}']);
-drive(G, '__tmpl', ['none', '["\\u0800",#]'], ['none', 'big5']);
-drive(G, '__tmpltag', ['none', 'ag,["a"],["a"],[1]'], ['none', 'ag,["a"],["a"],bigA']);
-drive(G, '__tmpltagm', ['none', '{q:ag},"q",["a"],["a"],[1]'], ['none', '{q:ag},"q",["a"],["a"],bigA']);
-drive(G, '__arrspread', ['none', 'segs'], ['none', 'segsBig']);
-drive(G, '__objspread', ['none', 'tgts'], ['none', 'tgtsBig']);
-drive(G, '__objspreadmeter', ['none', 'o'], ['none', 'bigO']);
-drive(G, '__gas', ['none', '"s",itN()'], ['none', '"s",bigA']);
-drive(G, '__depth_enter __depth_exit', ['none', '0,0'], null);
 
 drive(F, '', ['none', ''], null);
 drive(F, 'apply call', ['ag', 'null,arr'], ['ag', 'null,bigA']);

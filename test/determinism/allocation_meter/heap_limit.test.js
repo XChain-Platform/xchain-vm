@@ -20,6 +20,7 @@
 'use strict';
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const XChainVM = require('../../../src/index.js');
 const { createVM, execute, GAS_SCHEDULE, DEFAULT_LIMITS } = require('../../fuzz/helpers/harness.js');
 const { ContractSimulator } = require('../../../src/toolkit/simulator.js');
@@ -52,8 +53,8 @@ async function limitOf(maxMemory, network, coin, height) {
     return limit;
 }
 
-// The engine reports a few MiB over the limit it was given.
-const near = (limit, given) => limit >= given && limit <= given + 4;
+// The engine adds its young space to the limit it was given: 3 MiB for a small limit, 24 for a large one.
+const near = (limit, given) => limit >= given && limit <= given + (given < 128 ? 4 : 24);
 
 async function runHeavy(network, maxMemory, execution) {
     const vm = new XChainVM({ execution, gasSchedule: GAS_SCHEDULE, gasCeiling: 1000000, limits: { ...DEFAULT_LIMITS, maxMemory, maxCpuTimeMs: 30000 } });
@@ -65,10 +66,10 @@ async function runHeavy(network, maxMemory, execution) {
 describe('isolate heap limit under the allocation meter', function () {
     this.timeout(120000);
 
-    it('is 112 MB', function () { assert.strictEqual(ALLOCATION_HEAP_LIMIT_MB, 112); });
+    it('is 512 MB', function () { assert.strictEqual(ALLOCATION_HEAP_LIMIT_MB, 512); });
 
     it('replaces whatever limit the caller configured where the meter is armed', async function () {
-        for (const maxMemory of [8, 64, 512]) {
+        for (const maxMemory of [8, 64, 1024]) {
             const limit = await limitOf(maxMemory, 'regtest');
             assert.ok(near(limit, ALLOCATION_HEAP_LIMIT_MB), maxMemory + ' => ' + limit);
         }
@@ -83,7 +84,7 @@ describe('isolate heap limit under the allocation meter', function () {
 
     it('gives one result in process and in a worker, whatever the caller configured', async function () {
         const [runs, off] = await Promise.all(['regtest', 'mainnet'].map((network) => Promise.all(
-            [['in-process', 8], ['subprocess', 8], ['subprocess', 256]].map(([execution, maxMemory]) => runHeavy(network, maxMemory, execution)))));
+            [['in-process', 8], ['subprocess', 8], ['subprocess', 1024]].map(([execution, maxMemory]) => runHeavy(network, maxMemory, execution)))));
         for (const r of runs) assert.strictEqual(r.success, true, r.error);
         assert.strictEqual(new Set(runs.map((r) => JSON.stringify([r.returnValue, r.gasUsed]))).size, 1);
         for (const r of off.slice(0, 2)) assert.match(String(r.error), /^out_of_(memory|resource)/);

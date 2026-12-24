@@ -28,7 +28,8 @@
 
 const assert = require('assert');
 const { createVM, execute } = require('../../fuzz/helpers/harness.js');
-const { ALLOCATION_SLOT_GAS, PROPERTY_GAS } = require('../../../src/metering/allocation_costs.js');
+const { ALLOCATION_BASE_GAS, ALLOCATION_SLOT_GAS, CONSTRUCT_GAS, PROPERTY_GAS } = require('../../../src/metering/allocation_costs.js');
+const { ARGUMENTS_GAS } = require('../../../src/index/armed_harness/allocation_surface/syntax_hooks.js');
 
 let XChainVM = null;
 try {
@@ -139,6 +140,11 @@ function describeSpoofs(label, mode) {
     });
 }
 
+// A derived class without a constructor also pays, on regtest, the counted constructor it is given. For each of
+// 50 constructions: its entry, its one-argument arguments object and the list it passes on. Its text is kept once.
+const DEFAULT_CONSTRUCTORS_GAS = 50 * (1 + ARGUMENTS_GAS + PROPERTY_GAS + ALLOCATION_BASE_GAS + ALLOCATION_SLOT_GAS)
+    + 5 * ALLOCATION_SLOT_GAS;
+
 (XChainVM ? describe : describe.skip)('native stack activation: overflow recognition', function () {
     this.timeout(120000);
 
@@ -186,11 +192,11 @@ function describeSpoofs(label, mode) {
             const sub = wrap('class X extends Error {} var n = 0; for (var i = 0; i < 50; i++) { var e = new X("r" + i); e.message = "r" + i; n += e.message.length; } return n;');
             const subBase = wrap('class X {} var n = 0; for (var i = 0; i < 50; i++) { var e = new X("r" + i); e.message = "r" + i; n += e.message.length; } return n;');
             const delta = async (mode, a, b) => (await run(a, mode)).gasUsed - (await run(b, mode)).gasUsed;
-            // Regtest's allocation meter prices each of the 50 error objects, and the base's
-            // one-property literal two slots above a construction with one argument.
-            const errors = 50 * 64, literals = 50 * (PROPERTY_GAS - ALLOCATION_SLOT_GAS);
+            // Regtest's allocation meter prices each of the 50 error objects, and a construction
+            // with one argument above the base's one-property literal.
+            const errors = 50 * 8, literals = 50 * (ALLOCATION_BASE_GAS + PROPERTY_GAS - CONSTRUCT_GAS - ALLOCATION_SLOT_GAS);
             assert.strictEqual(await delta(ARMED, ctor, base), await delta(MAINNET, ctor, base) + errors - literals);
-            assert.strictEqual(await delta(ARMED, sub, subBase), await delta(MAINNET, sub, subBase) + errors);
+            assert.strictEqual(await delta(ARMED, sub, subBase), await delta(MAINNET, sub, subBase) + errors + DEFAULT_CONSTRUCTORS_GAS);
         });
     });
 

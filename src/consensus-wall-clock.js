@@ -70,6 +70,13 @@
 // value forks the fleet on the first execution that reaches it.
 const CONSENSUS_MAX_WALL_MS = 30000;
 
+// The wall clock of a run under the allocation meter, milliseconds. There every native pays
+// for the work it does, so gas ends a run in seconds on any supported host and this limit is
+// only for a host that has stopped working. Reaching it is a fault of the host: the run
+// throws and is tried again, and no result is stored. It is not a consensus value, and the
+// margin over the slowest known program is in test/determinism/work_pricing.
+const HOST_FAULT_WALL_MS = 120000;
+
 /**
  * The wall-clock budget one execution runs against.
  *
@@ -90,5 +97,6 @@ function resolveWallClockBudgetMs(gated, nodeLimitMs) {
 
 module.exports = {
     CONSENSUS_MAX_WALL_MS,
+    HOST_FAULT_WALL_MS,
     resolveWallClockBudgetMs
 };

@@ -18,14 +18,27 @@
 // @ts-nocheck
 
 const { CONTRACT_WRAPPER, CONTRACT_WRAPPER_HARDENED } = require('../contract_wrapper.js');
+const { RESERVED_IDENTIFIERS } = require('../../metering/reserved_identifiers.js');
+const { captureWrapper } = require('../armed_harness/native_depth/contract_wrapper.js');
 
 const MAX_RETURN_VALUE_UNITS = 65536;
 
 // A strict wrapper shows a contract function that reads .caller nothing of itself. The
 // contract body is compiled apart, so it keeps its own mode.
 const strict = (wrapper, on) => (on ? wrapper.replace(') {', ") { 'use strict';") : wrapper);
+// Under the native depth rule the wrapper takes its natives before the contract body runs.
+const CAPTURED = captureWrapper(CONTRACT_WRAPPER), CAPTURED_HARDENED = captureWrapper(CONTRACT_WRAPPER_HARDENED);
 
-function buildContractSource(opts, meteredCode, wrapperHardened, strictWrapper) {
+// Under the allocation meter the helpers move from the global object, where a computed key
+// can read them, to script-level names. Both the metered contract and the harness reach a
+// script-level name, and nothing a contract may write can: the names are reserved.
+const HIDE_HELPERS = 'const ' + RESERVED_IDENTIFIERS.map((n) => n + ' = globalThis.' + n).join(', ') + '; ' +
+    RESERVED_IDENTIFIERS.map((n) => 'delete globalThis.' + n + ';').join(' ') + ' ';
+
+function buildContractSource(opts, meteredCode, wrapperHardened, allocationMeterOn, capturedWrapper) {
+        const hidden = allocationMeterOn ? HIDE_HELPERS : '';
+        const hardened = capturedWrapper ? CAPTURED_HARDENED : CONTRACT_WRAPPER_HARDENED;
+        const legacy = capturedWrapper ? CAPTURED : CONTRACT_WRAPPER;
         // VM_LINT_HARDENING (gated): pass the control bindings as IIFE
         // PARAMETERS so they never enter the global lexical scope where the
         // Function-constructed contract body could read or shadow them
@@ -33,8 +46,8 @@ function buildContractSource(opts, meteredCode, wrapperHardened, strictWrapper) 
         // `let` form compiles byte-identical to the historical source.
         const escapedCode = JSON.stringify(meteredCode);
         const escapedMethod = JSON.stringify(opts.method || 'default');
-            return wrapperHardened
-            ? strict(CONTRACT_WRAPPER_HARDENED, strictWrapper) + '(' +
+            return hidden + (wrapperHardened
+            ? strict(hardened, allocationMeterOn) + '(' +
                   escapedCode + ', ' +
                   escapedMethod + ', ' +
                   JSON.stringify(Boolean(opts.isCrossCall)) + ', ' +
@@ -43,7 +56,7 @@ function buildContractSource(opts, meteredCode, wrapperHardened, strictWrapper) 
               'let __methodName = ' + escapedMethod + ';\n' +
               'let __isCrossCall = ' + JSON.stringify(Boolean(opts.isCrossCall)) + ';\n' +
               'let __readManifest = ' + JSON.stringify(Boolean(opts.readManifest)) + ';\n' +
-              strict(CONTRACT_WRAPPER, strictWrapper);
+              strict(legacy, allocationMeterOn));
 }
 
 function extractReturnValue(rawReturn) {

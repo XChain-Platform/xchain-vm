@@ -24,6 +24,7 @@ const select = require('../../../src/index/armed_harness/select.js');
 const { strictPass, proveStrictPass } = require('../../../src/index/armed_harness/allocation_surface/strict_pass.js');
 const { COPY_HELPERS } = require('../../../src/index/armed_harness/allocation_surface/charged_copies.js');
 const allocationRule = require('../../../src/index/armed_harness/allocation_meter.js');
+const { ALLOCATION_SLOT_GAS } = require('../../../src/metering/allocation_costs.js');
 const { growingSites } = require('./helpers/growing_sites.js');
 const { createVM, execute } = require('../../fuzz/helpers/harness.js');
 
@@ -37,7 +38,7 @@ const EXCEPTIONS = {
     'runs once, before any contract code': ['__adoptStatics | __ownNames(Orig)', '__adoptStatics | __ownSyms(Orig)', '__amLock | []',
         '__amLock | __amLocks[__amLocks.length] =', '__amLockStatics | __ownNames(f)', '__amStaticKeys | __ownNames(f)', '__amStaticKeys | __ownSyms(f)'],
     'a list or object that starts empty; each store into it is paid first': ['__amObjectMaker | []', '__amDescriptors | {}', '__amFromEntries | {}', '__amGrouped | []',
-        '__amGrouped | { __proto__: null }', '__amEach(items, 16, | []', '__amEach(items, 16, | r[key] =', '__amToList | []', '__amArrayFrom | []', '__amArrayOf | []',
+        '__amGrouped | { __proto__: null }', '__amEach(items, 2, | []', '__amEach(items, 2, | r[key] =', '__amToList | []', '__amArrayFrom | []', '__amArrayOf | []',
         '__amRevive | {}', '__amSliced | []', '__amConcatenated | []', '__amCallback | []', '__amMapped | []', '__amCopied | []', '__amSetAt | o[k] =', '__amSpliced | []', '__amFlatCopy | []'],
     'as long as an argument list the caller paid for': ['apply() | c[i] =', 'orig= | ...arguments', '__lockMethod(globalThis, nm, | ...arguments',
         'wrapped | ...args', 'wrapped | args[i] =', '__amArgText | args[i] ='],
@@ -102,8 +103,19 @@ describe('allocation meter harness copies', function () {
                 const getter = 'o.__defineGetter__("a",function(){return 1});';
                 const wide = await cost(sparse + getter + call + ';'), tight = await cost(near + getter + call.replace(/900/g, '0').replace(/10/g, '1') + ';');
                 const literal = await cost(sparse + getter) - await cost(near + getter);
-                assert.ok(wide - tight - literal >= 8 * 1000, call + ' ' + wide + ' ' + tight + ' ' + literal);
+                assert.ok(wide - tight - literal >= ALLOCATION_SLOT_GAS * 1000, call + ' ' + wide + ' ' + tight + ' ' + literal);
             }
         } finally { vm.endBlock(); }
+    });
+});
+
+describe('allocation meter harness names', function () {
+    this.timeout(120000);
+
+    it('gives every helper a name of its own', function () {
+        // The parts are joined as text, where a second function of one name replaces the first.
+        const twice = (text) => [...text.matchAll(/^    function (\w+)\(/gm)].map((m) => m[1]).filter((name, i, all) => all.indexOf(name) !== i);
+        assert.deepStrictEqual(twice(armed()), []);
+        assert.deepStrictEqual(twice(armed() + '\n    function __amWork(n) {}\n'), ['__amWork']);
     });
 });

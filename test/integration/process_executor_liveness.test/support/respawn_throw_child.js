@@ -11,7 +11,7 @@
  * contact legal@dankest.llc.
  *
  **********************************************************************/
-// Standalone script: a contract kills its worker (SIGABRT) while the respawn's
+// Standalone script: a worker dies (SIGABRT) under an execution while the respawn's
 // fork() throws synchronously (ENOMEM). The respawn runs inside the worker's
 // exit handling, so a throw that escapes reaches the host as an uncaught
 // exception. Prints one JSON line; exits 0 if the host saw none, 3 if it did.
@@ -34,7 +34,7 @@ process.on('uncaughtException', (e) => { uncaught = e; });
     console.log(JSON.stringify({
         uncaught: uncaught && (uncaught.code || uncaught.message),
         victim: victim.state,
-        victimError: victim.value && victim.value.error,
+        victimHostFault: H.isHostFault(victim.value),
         queued: queued.state,
         queuedHostFault: H.isHostFault(queued.value),
         broken: exec._broken

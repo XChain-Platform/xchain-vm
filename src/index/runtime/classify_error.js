@@ -22,6 +22,7 @@ const { ContractRevertError, GasExhaustedError, HostFaultError } = require('../.
 const { isLintHardeningActive, pkg3CoinFromAddress } = require('./activations.js');
 const { isGasCeilingExhaustedActive } = require('../gas_ceiling_exhausted_heights.js');
 const { logTimeout } = require('./timeout_log.js');
+const { clockIsHostFault } = require('./clock_host_fault.js');
 
 module.exports = {
     /**
@@ -125,7 +126,8 @@ module.exports = {
         // disposed flag is the corroboration, so a thrown message alone cannot
         // reach this. Below the activation both behave exactly as before.
         const __faultSignalOn = __corroborate && hostSignals.stackFaultGateOn === true;
-        if (__faultSignalOn && __isolateDisposed && msg.includes('memory limit')) {
+        const __clockFaults = clockIsHostFault(opts);
+        if ((__faultSignalOn || __clockFaults) && __isolateDisposed && msg.includes('memory limit')) {
             return this.errorResult(gasTracker, emissionCollector,
                 'out_of_memory: isolate memory limit exceeded', gasTracker.ceiling);
         }
@@ -141,11 +143,12 @@ module.exports = {
             // classifyError call) supplied signals without a budget.
             const __wallBudgetMs = (hostSignals && hostSignals.wallBudgetMs != null)
                 ? hostSignals.wallBudgetMs : this.wallClockBudgetMs(opts);
-            const legit = !__corroborate
+            const legit = (!__corroborate && !__clockFaults)
                 || __isolateDisposed
-                || (hostSignals.runStartNs != null &&
+                || (hostSignals && hostSignals.runStartNs != null &&
                     (process.hrtime.bigint() - hostSignals.runStartNs) >= BigInt(__wallBudgetMs) * 1000000n);
             if (legit) {
+                if (__clockFaults) throw new HostFaultError('contract run reached the wall clock of ' + __wallBudgetMs + ' ms');
                 // Wall-clock timeout (consensus risk). Log at ERROR level.
                 logTimeout('[VM TIMEOUT] Wall-clock safety net triggered. ' +
                     (opts ? 'contract=' + opts.contractAddress + ' method=' + opts.method : ''));

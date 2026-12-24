@@ -16,7 +16,7 @@
  * reads, iterates or calls it. The k-th such moment runs the row again on the same data,
  * DEPTH calls deep, and the deepest one grows (or shrinks) the data. A row that measured
  * before that moment and builds after it is paid once and builds DEPTH times, so its
- * bytes for each unit of gas rise far above the schedule's four. k moves through every
+ * bytes for each unit of gas rise far above the schedule's eight. k moves through every
  * moment the row was seen to have. Everything built is kept in a global array.
  *
  * usage: node growth_hooks.js <part> <parts> [filter]   prints one JSON line of results
@@ -27,14 +27,18 @@
 'use strict';
 
 const { execFileSync } = require('child_process');
+const RUN_SCRIPT = require.resolve('../../../helpers/deep_stack/run_script.js');
 const { createVM, execute } = require('../../../fuzz/helpers/harness.js');
 const { PRICE_TABLE } = require('../../../../src/index/armed_harness/allocation_surface/price_table.js');
 const { EXERCISES, setupFor } = require('./sweep_exercises.js');
 const { functionExpression, callIn, locate, CALL_ONLY } = require('./sweep_rows.js');
 
-const DEPTH = 30, MOMENTS = 5;
-// An empty contract holds 1.5 MiB; the rest is three bytes for each unit of the gas ceiling.
-const LIMIT = 4.5 * 1048576;
+const DEPTH = 12, MOMENTS = 5;
+// An empty contract holds 1.5 MiB; the rest is two eight-byte words for each unit of the gas ceiling.
+const LIMIT = 17.5 * 1048576;
+// The heap a row is read in. The limit in force brings a larger young space, whose
+// uncollected garbage would hide what a row keeps.
+const READING_HEAP_MB = 112;
 
 // The stand-ins. hook(v) answers for v; grown says which size it answers with.
 const PRELUDE = 'var DEPTH=' + DEPTH + ',lv=0,cnt=0,at=1,most=1,grown=false,UP=true,K=globalThis.keepAlive=[],edits=[];' +
@@ -160,6 +164,8 @@ const programs = () => [...functionPrograms(), ...syntaxPrograms()];
 async function measure(one, change) {
     const vm = createVM({ maxCpuTimeMs: 120000 });
     let bytes = null;
+    const create = vm.isolateManager.createIsolate.bind(vm.isolateManager);
+    vm.isolateManager.createIsolate = () => create(READING_HEAP_MB);
     if (change) {
         const manager = vm.isolateManager, compile = manager.compileScript.bind(manager);
         manager.compileScript = (isolate, source, cached) => (source.includes('var __amReady') ? compile(isolate, change(source)) : compile(isolate, source, cached));
@@ -179,7 +185,7 @@ async function measure(one, change) {
 module.exports = { programs, calls, measure, LIMIT };
 
 function readAgain(name) {
-    const args = ['--gc-global', __filename, '0', '1', '^' + name.replace(/[^\w ]/g, '\\$&') + '$'];
+    const args = ['--gc-global', RUN_SCRIPT, __filename, '0', '1', '^' + name.replace(/[^\w ]/g, '\\$&') + '$'];
     const text = execFileSync(process.execPath, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 24 });
     return JSON.parse(text.split('\n').filter((l) => l.startsWith('{"rows"')).pop()).rows[0];
 }

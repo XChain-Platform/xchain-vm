@@ -13,6 +13,7 @@
 'use strict';
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
 const { TOSTRING_SIZE_METER_ACTIVATION } = require('../../../src/index/tostring_size_meter.js');
 const { PARSE_ARGUMENT_METER_ACTIVATION } = require('../../../src/index/height_gates/parse_argument_meter.js');

@@ -61,7 +61,7 @@ const CASES = {
     handlerOverflowFinally: wrap('var depth = 0; ' + fat(800) + ' function g(){ try { throw 1; } catch (e) { r(0); } finally { return depth; } } return g();'),
     // Bounded fat recursion: deep enough to overflow natively at small stacks, not at large ones.
     boundedFat: wrap('var depth = 0; ' + fatTo(800, 100) + ' return r(0);'),
-    // The depth hooks are reachable through the global object: calling the exit
+    // Where the depth hooks are reachable through the global object, calling the exit
     // hook by hand, or unwinding with a token the contract pushed itself, must not
     // lower the depth below a live frame.
     unwindByHand: wrap('var G = (function(){ return this; })(); var ex = G["__depth_exit"]; var depth = 0; ' +
@@ -94,6 +94,11 @@ const CASES = {
     ordinaryCatch: wrap('try { null.x; } catch (e) { return String(e && e.name); }'),
 };
 
+// The allocation meter hides the depth hooks, so on regtest the probes that call them by hand
+// run under mainnet's rules: this rule from genesis and no allocation meter.
+const BY_HAND = ['unwindByHand', 'unwindOwnToken'];
+const networkOf = (name, network) => (network === 'regtest' && BY_HAND.includes(name) ? 'mainnet' : network);
+
 function opts(code, network) {
     return {
         code, state: {}, method: 'default', params: [], caller: 'bc1qcaller',
@@ -115,7 +120,7 @@ async function main() {
             const seen = new Set();
             let last = null;
             for (let i = 0; i < reps; i++) {
-                const r = await vm.execute(opts(CASES[name], network));
+                const r = await vm.execute(opts(CASES[name], networkOf(name, network)));
                 last = [r.success, r.error, r.gasUsed, r.returnValue, r.stateChanges];
                 seen.add(JSON.stringify(last));
             }

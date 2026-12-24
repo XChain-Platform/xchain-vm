@@ -21,14 +21,15 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');
+const RUN_SCRIPT = path.join(REPO_ROOT, 'test/helpers/deep_stack/run_script.js');
 const PROBE = String.raw`
 'use strict';
 
 const assert = require('assert');
 const path = require('path');
 
-const repoRoot = process.argv[1];
-const network = process.argv[2];
+const repoRoot = process.argv[2];
+const network = process.argv[3];
 const lintModule = require(path.join(repoRoot, 'src/index/runtime/exec_lint.js'));
 const injectedError = new Error('injected lint throw');
 lintModule.checkExecLint = () => { throw injectedError; };
@@ -95,7 +96,7 @@ describe('execute-time lint host-fault boundary', function() {
     this.timeout(30000);
 
     function runProbe(network) {
-        execFileSync(process.execPath, ['-e', PROBE, REPO_ROOT, network], {
+        execFileSync(process.execPath, [RUN_SCRIPT, '-e', PROBE, REPO_ROOT, network], {
             cwd: REPO_ROOT,
             encoding: 'utf8',
             stdio: 'pipe',

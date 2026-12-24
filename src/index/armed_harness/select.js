@@ -39,6 +39,7 @@ const payableAddress = require('./payable_address.js');
 const allocationMeter = require('./allocation_meter.js');
 const { strictPass, proveStrictPass } = require('./allocation_surface/strict_pass.js');
 const nativeStackTerminal = require('../native_stack/harness_rule.js');
+const { nativeDepthPass } = require('./native_depth/harness_pass.js');
 const { isHostErrorStackStripActive } = require('../host_error_stack_strip_heights.js');
 const { isHostCallBoundsActive } = require('../host_call_bounds.js');
 const { isJsonStringifyReentryActive } = require('../json_stringify_reentry_heights.js');
@@ -50,6 +51,7 @@ const { isParseArgumentMeterActive } = require('../height_gates/parse_argument_m
 const { isToNumberSizeMeterActive } = require('../height_gates/tonumber_size_meter.js');
 const { isVmPayableAddressActive } = require('../height_gates/payable_address.js');
 const { isAllocationMeterActive } = require('../height_gates/allocation_meter.js');
+const { isNativeDepthActive } = require('../height_gates/native_depth.js');
 
 // The rules in their fixed order; a rule's bit is 1 << its index. The native stack
 // rule is last so it can be dropped without moving any other bit.
@@ -57,6 +59,13 @@ const RULES = [resourceFaultSignal, hostErrorStackStrip, hostCallBounds, stringi
     stringReceiverMeter, toStringSizeMeter, observableNativeInputMeter, parseArgumentMeter,
     toNumberSizeMeter, transactionPayment, payableAddress, allocationMeter, nativeStackTerminal];
 const bitOf = (rule) => 1 << RULES.indexOf(rule);
+
+// The native depth rule rewrites the finished text of any combination instead of editing
+// lines, so it is a bit above the rules, not one of them. It builds on four of them,
+// which every combination that carries it carries too.
+const NATIVE_DEPTH = 1 << RULES.length;
+const NATIVE_DEPTH_RULES = NATIVE_DEPTH | bitOf(hostCallBounds) | bitOf(stringifyReentry) |
+    bitOf(allocationMeter) | bitOf(nativeStackTerminal);
 
 // Replace one exact span of a rule's helper text, refusing a text it no longer matches.
 function rewriteOnce(label, text, from, to) {
@@ -205,8 +214,15 @@ const SOURCES = new Map([[0, HARNESS_SOURCE]]);
 const deriveRules = (mask) => deriveHarness(HARNESS_SOURCE, rulesFor(mask));
 function deriveHarnessFor(mask) {
     const source = deriveRules(mask);
-    return (mask & bitOf(allocationMeter)) !== 0 ? strictPass(source) : source;
+    return finishHarness(mask, (mask & bitOf(allocationMeter)) !== 0 ? strictPass(source) : source);
 }
+
+// The native depth rule's step, last over the text an execution compiles. A combination
+// without the rule is returned as it came.
+function finishHarness(mask, source) {
+    return (mask & NATIVE_DEPTH) !== 0 ? nativeDepthPass(source) : source;
+}
+const withoutNativeDepth = (mask) => mask & ~NATIVE_DEPTH;
 
 function harnessSourceFor(mask) {
     let source = SOURCES.get(mask);
@@ -223,6 +239,9 @@ function harnessSourceFor(mask) {
 // asks for, because building all of them slows every worker's start.
 for (let mask = 1; mask < 1 << RULES.length; mask++) locateRules(HARNESS_SOURCE, rulesFor(mask));
 proveStrictPass(deriveRules((1 << RULES.length) - 1));
+// The native depth pass throws on a text it no longer matches: prove it on the smallest
+// combination and on every rule.
+for (const mask of [NATIVE_DEPTH_RULES, 2 * NATIVE_DEPTH - 1]) deriveHarnessFor(mask);
 if (deriveHarness(HARNESS_SOURCE, []) !== HARNESS_SOURCE) throw new Error('xchain-vm: the unarmed harness is not HARNESS_SOURCE');
 
 // One bit per rule, from the gates the execution resolved.
@@ -240,7 +259,8 @@ function harnessMask(gates) {
         (gates.transactionPayment ? bitOf(transactionPayment) : 0) |
         (gates.payableAddress ? bitOf(payableAddress) : 0) |
         (gates.allocationMeter ? bitOf(allocationMeter) : 0) |
-        (gates.nativeStackTerminal ? bitOf(nativeStackTerminal) : 0);
+        (gates.nativeStackTerminal ? bitOf(nativeStackTerminal) : 0) |
+        (gates.nativeDepth ? NATIVE_DEPTH_RULES : 0);
 }
 
 // The mask for one execution: the per-coin height gates at its coin and height, the
@@ -265,6 +285,7 @@ function executionHarnessMask(opts, coin, height, resourceFaultSignalOn, nativeS
         payableAddress: isVmPayableAddressActive(opts.network, coin, height),
         allocationMeter: isAllocationMeterActive(opts.network, coin, height),
         nativeStackTerminal: nativeStackTerminalOn === true,
+        nativeDepth: isNativeDepthActive(opts.network, coin, height),
     });
 }
 
@@ -289,6 +310,6 @@ function compileHarness(vm, isolate, mask) {
 }
 
 module.exports = {
-    RULES, COUPLINGS, EDIT_COUPLINGS, rulesFor, deriveRules, deriveHarnessFor, harnessSourceFor, harnessMask, executionHarnessMask,
-    compileHarness,
+    RULES, COUPLINGS, EDIT_COUPLINGS, NATIVE_DEPTH_RULES, finishHarness, withoutNativeDepth, rulesFor, deriveRules,
+    deriveHarnessFor, harnessSourceFor, harnessMask, executionHarnessMask, compileHarness,
 };

@@ -22,6 +22,7 @@
 'use strict';
 
 const assert = require('assert');
+const { ALLOCATION_SLOT_GAS: SLOT } = require('../../../src/metering/allocation_costs.js');
 const { createVM, execute } = require('../../fuzz/helpers/harness.js');
 
 const BLOCK = { height: 1000000, timestamp: 1900000000, hash: 'paid-sources' };
@@ -105,7 +106,7 @@ describe('allocation meter: sources a contract supplies', function () {
 
     it('charges n items n times whatever kind of iterator yields them', async function () {
         const iter = 'function src(n){var i=0,r={done:false,value:1};return {[Symbol.iterator]:function(){return {next:function(){r.done=i++>=n;return r}}}}}';
-        for (const [call, per] of [['Array.from(src(N))', 8], ['Object.groupBy(src(N),Math.abs)', 16], ['new AggregateError(src(N))', 8]]) {
+        for (const [call, per] of [['Array.from(src(N))', SLOT], ['Object.groupBy(src(N),Math.abs)', 2 * SLOT], ['new AggregateError(src(N))', SLOT]]) {
             const step = await price(iter, 'for(var x of src(400));') / 400;
             const one = await price(iter, call.replace('N', '100')), two = await price(iter, call.replace('N', '300'));
             assert.ok((two - one) / 200 >= per, call + ' ' + (two - one) / 200 + ' ' + step);
@@ -117,7 +118,7 @@ describe('allocation meter: sources a contract supplies', function () {
             'Array.prototype.toSorted.call(o)', 'Array.prototype.splice.call(o,0)', '[].concat(o)']) {
             const own = await price('var o={length:3000,[Symbol.isConcatSpreadable]:true};', call);
             const inherited = await price('var o=Object.create({length:3000,[Symbol.isConcatSpreadable]:true});', call);
-            assert.ok(own >= 24000, call + ' ' + own);
+            assert.ok(own >= 3000 * SLOT, call + ' ' + own);
             assert.ok(Math.abs(own - inherited) < 100, call + ' ' + own + ' ' + inherited);
         }
     });

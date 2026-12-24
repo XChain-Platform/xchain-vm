@@ -40,4 +40,30 @@ function closureAccessorField(opts) {
     return null;
 }
 
-module.exports = { closureAccessorField };
+/**
+ * Name the first opts field that is a function or holds one at any depth. The native
+ * depth rule refuses these outright, where the older guard above names only the known
+ * accessors. A field's own members may be inherited, as an accessor class's are.
+ * @returns {?string} the offending opts key, or null when every field is plain data
+ */
+function functionField(opts) {
+    for (const [field, value] of Object.entries(opts || {})) {
+        if (typeof value === 'function' || holdsFunction(value, 0)) return field;
+        if (value === null || typeof value !== 'object') continue;
+        for (const key in value) if (typeof value[key] === 'function') return field;
+    }
+    return closureAccessorField(opts);
+}
+
+// Host data nests a few levels; the bound only ends a walk over a cyclic value, which
+// the channel refuses itself.
+const MAX_WALK_DEPTH = 32;
+function holdsFunction(value, depth) {
+    if (value === null || typeof value !== 'object' || depth > MAX_WALK_DEPTH) return false;
+    for (const key of Object.keys(value)) {
+        if (typeof value[key] === 'function' || holdsFunction(value[key], depth + 1)) return true;
+    }
+    return false;
+}
+
+module.exports = { closureAccessorField, functionField };

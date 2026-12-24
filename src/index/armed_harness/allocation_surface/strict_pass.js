@@ -21,7 +21,9 @@
  *   - constructor arguments are read by index, never through the array iterator;
  *   - harness lists have no prototype, and grow only through the charged helpers
  *     (charged_copies.js);
- *   - a store into a contract object that sloppy code would drop stays silent.
+ *   - a store into a contract object that sloppy code would drop stays silent;
+ *   - the helpers the metered contract calls stay removable, so the contract script can
+ *     take them off the global object before the contract runs (../../runtime/contract_io.js).
  * An entry that matches nothing in the harness with every rule armed throws at load.
  ********************************************************************/
 // @ts-nocheck
@@ -39,6 +41,10 @@ const REWRITES = [
     ['jsonResult.charAt(0) ===', 'jsonResult[0] ==='],
     // A converted length goes on converted; strict arguments do not follow the parameter.
     ['__allocGas(len=+len);return', '__allocGas(len=+len);arguments[0]=len;return'],
+    // The helpers, taken off the global object before a contract runs.
+    ['        writable: false,\n        configurable: false,\n', '        writable: false,\n        configurable: true,\n'],
+    ['        writable: false, configurable: false, enumerable: false\n', '        writable: false, configurable: true, enumerable: false\n'],
+    ['__defProp(globalThis, name, { value: fn, writable: false, configurable: false,', '__defProp(globalThis, name, { value: fn, writable: false, configurable: true,'],
     // The depth guard's walk.
     ['var stack = [root];', 'var stack = __amScratch(root);'],
     ['var depths = [1]', 'var depths = __amScratch(1)'],

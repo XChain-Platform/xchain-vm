@@ -69,7 +69,7 @@ const HEAVIEST = [
         step: 'a.push(Array.from(t,function(){return new C()}))' },
     { name: 'constructor slack through a species', setup: 'function C(z){if(z){' + SLACK + '}}globalThis.first=new C(1);' +
         'class Q extends Array{static get [Symbol.species](){return C}}var q=Q.from([1]);', step: 'a.push(q.flat())' },
-    { name: 'template helper on single characters', setup: 'var h=globalThis["_"+"_tmpl"],p=Array(256).fill("x");', step: 'a.push(h(p))' },
+    { name: 'template of single characters', setup: 'var x="x";', step: 'a.push(`' + '${x}'.repeat(256) + '`)' },
     { name: 'object used as a prototype', setup: '', step: 'var q={};' + Array.from({ length: 40 }, (_, i) => 'q.k' + i + '=1').join(';') + ';a.push(q,Object.create(q))' },
 ];
 

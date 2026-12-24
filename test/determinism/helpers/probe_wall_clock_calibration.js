@@ -89,11 +89,13 @@ const HEIGHT_GATES = [
     { name: 'native-stack-terminal', source: 'NATIVE_STACK_TERMINAL_ACTIVATION', active: XChainVM.isNativeStackTerminalActive },
     { name: 'gas-ceiling-exhausted', source: 'GAS_CEILING_EXHAUSTED_ACTIVATION', active: XChainVM.isGasCeilingExhaustedActive },
     { name: 'return-oversize', source: 'RETURN_OVERSIZE_ACTIVATION', active: XChainVM.isReturnOversizeActive },
+    { name: 'metered-size-limit', source: 'METERED_SIZE_LIMIT_ACTIVATION', active: XChainVM.isMeteredSizeLimitActive },
     { name: 'json-stringify-reentry', source: 'JSON_STRINGIFY_REENTRY_ACTIVATION', active: XChainVM.isJsonStringifyReentryActive },
     { name: 'host-error-stack-strip', source: 'HOST_ERROR_STACK_STRIP_ACTIVATION', active: XChainVM.isHostErrorStackStripActive },
     { name: 'host-fault-halt', source: 'HOST_FAULT_HALT_ACTIVATION', active: XChainVM.isHostFaultHaltActive },
     { name: 'vm-payable-address', source: 'VM_PAYABLE_ADDRESS_ACTIVATION', active: XChainVM.isVmPayableAddressActive },
     { name: 'allocation-meter', source: 'ALLOCATION_METER_ACTIVATION', active: XChainVM.isAllocationMeterActive },
+    { name: 'native-depth', source: 'NATIVE_DEPTH_ACTIVATION', active: XChainVM.isNativeDepthActive },
     { name: 'math-exact-arith', source: 'MATH_EXACT_ARITH_ACTIVATION', active: XChainVM.isMathExactArithActive },
 ].map((g) => ({ ...g, table: XChainVM[g.source] }));
 // A per-coin height table keys on '<COIN>:<network>'; a per-network table keys on the bare network.

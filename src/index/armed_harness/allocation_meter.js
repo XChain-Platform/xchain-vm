@@ -57,13 +57,14 @@ const { KEY_LIST_EDITS, SPREAD_METER_EDIT, TONUMBER_SPREAD_METER, SOURCE_HELPERS
 const { WRAPPER_HELPERS } = require('./allocation_surface/wrapper.js');
 const { PLAIN_HELPERS } = require('./allocation_surface/plain_makers.js');
 const { ARRAY_HELPERS } = require('./allocation_surface/array_makers.js');
-const { ALLOCATION_SLOT_GAS: SLOT } = require('../../metering/allocation_costs.js');
+const { WORK_HELPERS, MATH_EDITS } = require('./allocation_surface/work_meter.js');
+const { ALLOCATION_SLOT_GAS: SLOT, BUCKET_WORK } = require('../../metering/allocation_costs.js');
 
 const EDITS = [
     // The buffer and view constructors are charged whatever the block time says, and with none.
     ["    if (typeof __blockTime === 'number' &&", "    if (true || typeof __blockTime === 'number' &&"],
     ['    var __gasFunc = function(n) {',
-     "    var __gasFunc = function(n) { __amTicks++; if (typeof n === 'string') return __amOp(n, arguments[1], arguments[2]); if (arguments.length > 1) n = 1 + __amCaughtGas(arguments[1]);"],
+     "    var __gasFunc = function(n) { __amTicks++; if (typeof n === 'string') return __amOp(n, arguments[1], arguments[2]); if (arguments.length > 1) n += __amCaughtGas(arguments[1]);"],
     // The Array and TypedArray methods the legacy length meter wraps keep that wrapper
     // and its charge; the slot charge sits under it, on the native it captures
     // (allocation_meter_helpers.js). String split gets its own armed wrapper.
@@ -89,7 +90,7 @@ const EDITS = [
     ['        var Orig = Ctor.prototype[method];\n        if (typeof Orig !== \'function\') return;\n' +
         '        __lockMethod(Ctor.prototype, method, function() {\n            __gas(1);',
      "        var Orig = Ctor.prototype[method]; if (nm === 'WeakMap') __amRawWeakSet = Orig; else if (nm === 'Map' && method === 'set') __amRawMapSet = Orig;\n        if (typeof Orig !== 'function') return;\n" +
-        "        __lockMethod(Ctor.prototype, method, function() {\n            __gas(1); __amSlots(method === 'set' ? 4 : 3);"],
+        "        __lockMethod(Ctor.prototype, method, function() {\n            __gas(1); __amSlots(method === 'set' ? 4 : 3); if (nm === 'Map' || nm === 'Set') __amLookup(this, arguments[0], nm === 'Map' ? __amMapSize : __amSetSizeGet);"],
     ['                __allocGas(__sizeOf(this) + __sizeOf(other));',
      '                __allocGas(__sizeOf(this) + __sizeOf(other)); __amSlots(3 * (__sizeOf(this) + __sizeOf(other)));'],
     ['    var __aconcat = Array.prototype.concat;', "    var __aconcat = __amMethodMaker('concat', Array.prototype.concat);"],
@@ -110,13 +111,14 @@ const EDITS = [
     // Strings, spreads, caught errors, constructors and host results
     // (allocation_surface/syntax_hooks.js).
     ...SYNTAX_EDITS,
+    ...MATH_EDITS,
     // Key lists paid before they are built (allocation_surface/paid_sources.js).
     ...KEY_LIST_EDITS,
     SPREAD_METER_EDIT,
 ];
 
 // The price table wrappers go in last, outside every other rule's wrapper.
-const HELPERS = COPY_HELPERS + CORE_HELPERS + SINK_HELPERS + SOURCE_HELPERS + PLAIN_HELPERS + ARRAY_HELPERS + OUTPUT_HELPERS + SYNTAX_HELPERS + WRAPPER_HELPERS;
+const HELPERS = COPY_HELPERS + CORE_HELPERS + SINK_HELPERS + SOURCE_HELPERS + PLAIN_HELPERS + ARRAY_HELPERS + OUTPUT_HELPERS + SYNTAX_HELPERS + WORK_HELPERS + WRAPPER_HELPERS;
 
 const LABEL = 'allocation meter';
 
@@ -125,7 +127,7 @@ const LABEL = 'allocation meter';
 // a set-like yields past its claimed size.
 const PER_ELEMENT_EDITS = [
     ['                __allocGas(thisSize + __pemCall(__pemSizeGet, other));\n',
-     '                __allocGas(thisSize + __pemCall(__pemSizeGet, other)); __amSlots(3 * (thisSize + __pemCall(__pemSizeGet, other)));\n'],
+     '                __allocGas(thisSize + __pemCall(__pemSizeGet, other)); __amSlots(3 * (thisSize + __pemCall(__pemSizeGet, other))); __amWork(' + BUCKET_WORK + ' * thisSize * __pemCall(__pemSizeGet, other));\n'],
     ['            __allocGas(thisSize + claim);\n',
      '            __allocGas(thisSize + claim); __amSlots(3 * (thisSize + (claim > 0 ? claim : 0)));\n'],
     // The receiver is copied after the set-like's getters and its keys method have run, and
@@ -141,6 +143,8 @@ const PER_ELEMENT_EDITS = [
     // String.raw builds its result one segment at a time, two string nodes each.
     ['        if (count === 0) return \'\';\n        __allocGas(count);\n',
      '        if (count === 0) return \'\';\n        __allocGas(count); __amSlots(4 * count);\n'],
+    // Each key a set-like yields is looked up in the receiver.
+    ['                next: function() {\n', '                next: function() { __amWork(' + BUCKET_WORK + ' * tally.held);\n'],
     ['tally.pending = 0; __gas(256); }', 'tally.pending = 0; __gas(256 * ' + (1 + 3 * SLOT) + '); }'],
     ['var left = tally.pending; tally.pending = 0; __gas(left); }',
      'var left = tally.pending; tally.pending = 0; __gas(left * ' + (1 + 3 * SLOT) + '); }'],

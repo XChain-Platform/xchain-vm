@@ -19,6 +19,7 @@
 // @ts-nocheck
 
 const { GasExhaustedError } = require('../../errors.js');
+const { anyEngineRuleOn } = require('../caches/rule_scope.js');
 const { isLintOptionalChainActive } = require('../lint_optional_chain_heights.js');
 const { isLintBannedWithActive } = require('../lint_banned_with_heights.js');
 const { isLintDestructureActive } = require('../lint_destructure_heights.js');
@@ -73,7 +74,8 @@ function checkExecLint(vm, opts, gasTracker, emissionCollector, codeStr, codeByt
             isLintDestructureActive(opts.network, coin, height),
             isLintSyntaxDepthActive(opts.network, coin, height),
             isLintRegexGroupDepthActive(opts.network, __lintBlockTime),
-            isLintTokenizerCompleteActive(opts.network, __lintBlockTime)
+            isLintTokenizerCompleteActive(opts.network, __lintBlockTime),
+            anyEngineRuleOn(opts.network, coin, height)
         );
         if (!__lintVerdict.valid) {
             // 'error:' is one of the frozen STATUS_ERROR_PREFIXES (consensus-runtime.js);

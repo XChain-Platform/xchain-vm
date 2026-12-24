@@ -13,11 +13,16 @@
 'use strict';
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
 
 const LENGTH = 8000;
 const REGTEST = { network: 'regtest', method: 'default',
     blockContext: { height: 1, timestamp: 4000000000, hash: 'tonumber-helper-globals' } };
+// Testnet above the native stack height. Regtest runs the allocation meter, which takes the
+// helpers off the global object.
+const TESTNET_HIGH = { network: 'testnet', coin: 'BTC', method: 'default',
+    blockContext: { height: 99999999, timestamp: 4000000000, hash: 'tonumber-helper-globals' } };
 // Testnet below the native stack height, so the legacy array spread helper is the live one.
 const TESTNET_LOW = { network: 'testnet', coin: 'BTC', method: 'default',
     blockContext: { height: 1, timestamp: 4000000000, hash: 'tonumber-helper-globals' } };
@@ -42,8 +47,8 @@ async function run(code, armed, options) {
 // armed gas minus the unarmed gas.
 async function sameResult(body, options) {
     const code = `module.exports=function(){${body}};`;
-    const legacy = await run(code, false, options || REGTEST);
-    const armed = await run(code, true, options || REGTEST);
+    const legacy = await run(code, false, options || TESTNET_HIGH);
+    const armed = await run(code, true, options || TESTNET_HIGH);
     assert.strictEqual(legacy.success, true, 'legacy: ' + legacy.error);
     assert.strictEqual(armed.success, true, 'armed: ' + armed.error);
     assert.strictEqual(armed.returnValue, legacy.returnValue);
@@ -98,7 +103,7 @@ function assertConversions(delta, count, label) {
     it('leaves transformed template and spread syntax results unchanged', async function () {
         const { value, delta } = await sameResult(`var a=[1,2],o={x:1},t='v';
             var tag=function(c,e){return c.length+':'+e;};
-            return [\`p\${t}q\`,[...a,3],{...o,y:2},tag\`m\${t}n\`];`);
+            return [\`p\${t}q\`,[...a,3],{...o,y:2},tag\`m\${t}n\`];`, REGTEST);
         assert.deepStrictEqual(value, ['pvq', [1, 2, 3], { x: 1, y: 2 }, '2:v']);
         assert.strictEqual(delta, 0);
     });

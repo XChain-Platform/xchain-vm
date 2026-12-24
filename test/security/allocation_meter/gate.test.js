@@ -82,7 +82,7 @@ describe('static allocation and closure meter gate', function () {
     it('preserves directive prologues and anonymous function names', async function () {
         const source = `'use strict';function declared(){};var foo=()=>1;foo.name;`;
         const metered = meterCode(source, { meterAllocations: true });
-        assert.ok(metered.indexOf("'use strict';") < metered.indexOf('__gas(64)'));
+        assert.ok(metered.indexOf("'use strict';") < metered.indexOf(`__gas(${costs.CLOSURE_GAS})`));
         const strictBody = `'use strict';var o=Object.freeze({});` +
             `try{o.x=1;return 'wrote';}catch(e){return 'threw';}`;
         const nameBody = `for(var foo=()=>1,i=0;i<1;i++){} ` +
@@ -97,7 +97,6 @@ describe('static allocation and closure meter gate', function () {
     it('charges member writes, allocating builtins and non-list declarations', async function () {
         const bodies = [
             `function C(i){${wideFields}}var a=[];for(var i=0;i<20;i++)a.push(new C(i));`,
-            // Twenty rounds: each n++ pays for the two thunks its ToNumber rewrite makes.
             `var a=[],n=0;for(var i=0;i<20;i++){${repeatedWrites}}`,
             `var a=[],p={};for(var i=0;i<1000;i++){a.push(Object.create(null));a.push(Object.create(p));}`,
             `function f(){}var a=[];for(var i=0;i<1000;i++){a.push(f.bind(null));a.push(a.values());}`,
@@ -114,14 +113,14 @@ describe('static allocation and closure meter gate', function () {
 
     it('makes literal and closure gas ceilings bind before the 8 MB heap', async function () {
         const cases = [
-            `var a=[];for(var i=0;i<20000;i++)a.push({p:i,q:i,r:i,s:i,t:i,u:i,v:i,w:i});`,
-            `var a=[];for(var i=0;i<30000;i++)a.push(()=>i);`,
-            `function C(i){${wideFields}}var a=[];for(var i=0;i<30000;i++)a.push(new C(i));`,
-            `var a=[],n=0;for(var i=0;i<30000;i++){${repeatedWrites}}`,
-            `var a=[],p={};for(var i=0;i<30000;i++)a.push(Object.create(p));`,
-            `function f(){}var a=[];for(var i=0;i<30000;i++)a.push(f.bind(null));`,
-            `var p=[],a=[];for(var i=0;i<30000;i++)a.push(p.values());`,
-            `var a=[];for(var i=0;i<30000;i++){if(1)function f(){return i;}a.push(f);}`,
+            `var a=[];for(var i=0;i<100000;i++)a.push({p:i,q:i,r:i,s:i,t:i,u:i,v:i,w:i});`,
+            `var a=[];for(var i=0;i<300000;i++)a.push(()=>i);`,
+            `function C(i){${wideFields}}var a=[];for(var i=0;i<300000;i++)a.push(new C(i));`,
+            `var a=[],n=0;for(var i=0;i<300000;i++){${repeatedWrites}}`,
+            `var a=[],p={};for(var i=0;i<300000;i++)a.push(Object.create(p));`,
+            `function f(){}var a=[];for(var i=0;i<300000;i++)a.push(f.bind(null));`,
+            `var p=[],a=[];for(var i=0;i<300000;i++)a.push(p.values());`,
+            `var a=[];for(var i=0;i<300000;i++){if(1)function f(){return i;}a.push(f);}`,
         ];
         for (const body of cases) {
             const result = await run(body + 'return 1;', 'regtest');
@@ -176,7 +175,7 @@ describe('static allocation and closure meter gate', function () {
     });
 
     it('partitions the compiled-code cache across the activation', async function () {
-        const body = 'var a=[];for(var i=0;i<20000;i++)a.push({p:i,q:i,r:i,s:i,t:i,u:i,v:i,w:i});return a.length;';
+        const body = 'var a=[];for(var i=0;i<30000;i++)a.push({p:i,q:i,r:i,s:i,t:i,u:i,v:i,w:i});return a.length;';
         const vm = createVM({ maxCpuTimeMs: 30000 });
         vm.beginBlock();
         try {

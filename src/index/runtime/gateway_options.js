@@ -31,6 +31,7 @@ const { isGatewayOwnKeyActive } = require('../height_gates/gateway_own_key.js');
 const { isAttestRequestBytesActive } = require('../height_gates/attest_request_bytes.js');
 const { isMathExactArithActive } = require('../height_gates/math_exact_arith.js');
 const { isVmPayableAddressActive } = require('../height_gates/payable_address.js');
+const { isNativeDepthActive } = require('../height_gates/native_depth.js');
 
 function resolveGateFlags(opts, coin, blockHeight) {
     // F-MO gate: math output metering (charge for an oversized pow()/format
@@ -137,7 +138,8 @@ function installGateway(vm, context, opts, run) {
         buildGatewayOptions(vm, opts, run.accessors, gateFlags),
         vm.gasSchedule, run.execContext);
     hostSetupStep('injectGateway', () => vm.injectGateway(
-        context, gateway, gateFlags.gatewayOwnKeyOn));
+        context, gateway, gateFlags.gatewayOwnKeyOn,
+        isNativeDepthActive(opts.network, run.coin, run.height)));
 }
 
 module.exports = { installGateway };

@@ -35,7 +35,7 @@ try {
 }
 
 const XChainVM = require('../../src/index.js');
-const { ALLOCATION_SLOT_GAS } = require('../../src/metering/allocation_costs.js');
+const { ALLOCATION_SLOT_GAS, BUCKET_WORK, WORK_PER_GAS } = require('../../src/metering/allocation_costs.js');
 
 const BIN = path.join(__dirname, '../../bin/xchain-foundry.js');
 
@@ -85,13 +85,15 @@ function resultOf(stdout) {
 }
 
 // Regtest also arms the allocation meter, unarmed on mainnet: it prices the control's
-// pushes and Set builds, plus the union's result, three slots per element of its two
-// operands and a slot for the iterator over the second and for each of its four steps.
+// pushes and Set builds, plus the union's result, six gas for the Set, three slots per element of its two
+// operands, a slot for the iterator over the second and for each of its four steps, and the
+// search for each of its three elements among the 5000 of the first.
 async function allocationGap() {
     const regtest = await runProbe({}, CONTROL);
     const mainnet = await runProbe({ network: 'mainnet' }, CONTROL);
     assert.ok(CONTROL !== PROBE && regtest.success && mainnet.success);
-    return regtest.gasUsed - mainnet.gasUsed + 48 + (3 * (5000 + 3) + 3 + 2) * ALLOCATION_SLOT_GAS;
+    return regtest.gasUsed - mainnet.gasUsed + 6 + (3 * (5000 + 3) + 3 + 2) * ALLOCATION_SLOT_GAS +
+        Math.floor(3 * BUCKET_WORK * 5000 / WORK_PER_GAS);
 }
 
 // Assert regtest meters more than mainnet while either probe meter is off, and equally,

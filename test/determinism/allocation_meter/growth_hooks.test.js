@@ -20,19 +20,21 @@
 'use strict';
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const path = require('path');
 const { spawn } = require('child_process');
 const { NATIVE_TREATMENT } = require('../../../src/index/armed_harness/allocation_surface/native_treatment.js');
 const { programs, calls, measure, LIMIT } = require('./helpers/growth_hooks.js');
 
+const runScript = path.join(__dirname, '..', '..', 'helpers', 'deep_stack', 'run_script.js');
 const PARTS = 12, WIDTH = Number(process.env.GROWTH_WIDTH) || 6;
 // Rows that end on something else: a buffer moves only once, an object has no member
-// target for a rest, and the depth counters are called by hand.
+// target for a rest, and a hooked apply calls itself down to the depth limit.
 const OTHER_END = [/^error: .*detached/, /^error: banned syntax/, /^out_of_stack/];
 
 function part(i) {
     return new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, [path.join(__dirname, 'helpers', 'growth_hooks.js'), String(i), String(PARTS)], { env: { ...process.env, FC_SEED: '1' } });
+        const child = spawn(process.execPath, [runScript, path.join(__dirname, 'helpers', 'growth_hooks.js'), String(i), String(PARTS)], { env: { ...process.env, FC_SEED: '1' } });
         let text = '', errors = '';
         child.stdout.on('data', (d) => { text += d; });
         child.stderr.on('data', (d) => { errors = (errors + d).slice(-500); });
@@ -44,7 +46,8 @@ function part(i) {
     });
 }
 
-const over = (rows) => rows.filter((r) => !(r.bytes <= LIMIT)).map((r) => r.name + ' held ' + r.bytes + ' after ' + r.error);
+// A row whose isolate died has no reading, and held more than any limit.
+const over = (rows) => rows.filter((r) => r.bytes === null || !(r.bytes <= LIMIT)).map((r) => r.name + ' held ' + r.bytes + ' after ' + r.error);
 
 describe('data that changes size while a native or a syntax form runs', function () {
     this.timeout(900000);
@@ -76,7 +79,7 @@ describe('data that changes size while a native or a syntax form runs', function
 
     // Each edit puts the measuring back before the contract code, as an earlier harness had it.
     for (const [name, row, from, to] of [
-        ['an object rest', 'syntax object rest after a getter up', "if (op === 'z') { __amKeyedSpread(a, __amAllocGas);", "if (op === 'z') {"],
+        ['an object rest', 'syntax object rest after a getter up', "{ __amKeyedSpread(op === 'Z' ? __amTakeRest() : a, __amAllocGas);", '{'],
         ['a typed array join', 'TypedArray.prototype.join argument 0 own up', 'if (m !== n)', 'if (false)'],
     ]) {
         it('would report ' + name + ' that builds what it did not measure', async function () {

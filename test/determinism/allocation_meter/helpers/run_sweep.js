@@ -25,11 +25,14 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { functionRows, syntaxRows } = require('./sweep_rows.js');
-const { ALLOCATION_HEAP_LIMIT_MB } = require('../../../../src/metering/allocation_costs.js');
+// Half the 112 MB heap these rows were first held to, far under the limit in force.
+const HELD_MAX_MB = 56;
+
+const runScript = path.join(__dirname, '..', '..', '..', 'helpers', 'deep_stack', 'run_script.js');
 
 function runRow(row, network) {
     return new Promise((resolve) => {
-        const child = spawn(process.execPath, [path.join(__dirname, 'sweep_probe.js'), JSON.stringify(row), network],
+        const child = spawn(process.execPath, [runScript, path.join(__dirname, 'sweep_probe.js'), JSON.stringify(row), network],
             { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, FC_SEED: process.env.FC_SEED || '1' } });
         let out = '', err = '';
         child.stdout.on('data', (d) => { out += d; });
@@ -51,7 +54,7 @@ function verdict(row, result) {
     // Refused before an isolate existed, so there is no heap to read.
     if (result.used === null) return 'error';
     // The engine reports a limit a little above the one it was given.
-    if (result.used + result.external >= Math.min(result.limit, ALLOCATION_HEAP_LIMIT_MB) / 2) return 'over_half';
+    if (result.used + result.external >= Math.min(result.limit / 2, HELD_MAX_MB)) return 'over_half';
     // Hand calls of the depth hook run out of call depth before they run out of gas.
     if (/^out_of_(gas|stack)/.test(result.status)) return 'pass';
     return row.refused && /is not available/.test(result.status) ? 'refused' : 'error';

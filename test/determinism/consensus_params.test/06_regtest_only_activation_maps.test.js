@@ -72,6 +72,10 @@ describe('consensus parameters are frozen (track 8 guard)', function () {
         assertCoinMapLiveNetworksUnarmed(vm.RETURN_OVERSIZE_ACTIVATION, vm.isReturnOversizeActive);
     });
 
+    it('METERED_SIZE_LIMIT_ACTIVATION is frozen, unarmed on live networks, and active on regtest', function () {
+        assertCoinMapLiveNetworksUnarmed(vm.METERED_SIZE_LIMIT_ACTIVATION, vm.isMeteredSizeLimitActive);
+    });
+
     it('GAS_CEILING_EXHAUSTED_ACTIVATION is frozen, armed on mainnet from genesis and on testnet at the v0.24.0 cut', function () {
         assertCoinMapTestnetArmed(vm.GAS_CEILING_EXHAUSTED_ACTIVATION, vm.isGasCeilingExhaustedActive);
     });

@@ -50,7 +50,8 @@ function makeVM(maxCpuTimeMs) {
     });
 }
 
-const GATED   = { network: 'regtest', blockContext: { height: 1, timestamp: 1700000000, hash: 'h' } };
+// Mainnet at the flag-day: on regtest the allocation meter is on and its own clock binds.
+const GATED   = { network: 'mainnet', blockContext: { height: 1, timestamp: FLAG_DAY, hash: 'h' } };
 const UNGATED = { network: 'mainnet', blockContext: { height: 1, timestamp: FLAG_DAY - 1, hash: 'h' } };
 
 describe('consensus wall-clock budget: the value and the resolver', function () {

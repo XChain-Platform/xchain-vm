@@ -21,6 +21,7 @@
 'use strict';
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const { verdict } = require('./helpers/run_sweep.js');
 const { measure } = require('./helpers/sweep_probe.js');
 
@@ -31,7 +32,6 @@ const MOST_MS = 10000;
 const SELF = 'var free=Iterator.prototype[Symbol.iterator];function self(){var o=Object.create(Iterator.prototype);' +
     'o.next=free;o.value=o;o[0]="k";o[1]=1;return o}function own(x){x[Symbol.iterator]=self;return x}' +
     'var made={get [Symbol.iterator](){return self}},TA=Object.getPrototypeOf(Uint8Array);';
-const HELPERS = 'function hand(n){return globalThis["_"+"_"+n]}';
 const row = (name, setup, step) => ({ name, setup, step: 'try{a.push(' + step + ')}catch(e){}' });
 const each = (label, setup, steps) => steps.map((step) => row(label + ' ' + step, setup, step));
 
@@ -49,29 +49,26 @@ const ITERATORS = each('endless iterator', SELF, [
         'Object.getPrototypeOf([].values()).next=free;Array.prototype[Symbol.iterator]=self;', ['Array.from([1])', 'new AggregateError([1])']),
     each('iterator on a primitive', SELF + 'Number.prototype[Symbol.iterator]=self;', ['Array.from(5)', 'Object.fromEntries(5)']));
 
-const LENGTHS = each('claimed length', HELPERS, [
-    'hand("tmpl")({length:50000000})', 'hand("tmpl")(Object.create({length:50000000}))', 'hand("tmpltag")(Math.abs,{length:50000000},[],[])',
-    'hand("tmpltag")(Math.abs,[],[],{length:50000000})', 'hand("tmpltagm")({m:Math.abs},"m",[],[],{length:50000000})',
+const LENGTHS = each('claimed length', '', [
     'Array.prototype.find.call({length:4000000000},Math.abs)', 'Array.prototype.findLastIndex.call(Object.create({length:4000000000}),Math.abs)',
 ]).concat(
-    each('free step', SELF + HELPERS + 'var view=new Uint8Array(400000);function C(){return view}Number.prototype[0]="s";Number.prototype[1]=[];', [
+    each('free step', SELF + 'var view=new Uint8Array(400000);function C(){return view}Number.prototype[0]="s";Number.prototype[1]=[];', [
         'view.find(free)', 'view.forEach(free)', 'view.reduce(free,0)', 'TA.from.call(C,{length:400000},free)',
-        'TA.from.call(C,{get length(){return 400000}},free)', 'hand("arrspread")(view)', 'hand("objspread")(view)']),
+        'TA.from.call(C,{get length(){return 400000}},free)', '[...view]', '({...view})']),
     each('inherited length', '', ['Array.prototype.fill.call(Object.create({length:16000}),1)', 'Array.prototype.slice.call(Object.create({length:16000}))',
         'Array.prototype.map.call(Object.create({length:16000}),Number)']),
     each('gap below a length only contract code knows', '', ['Array.prototype.push.call({get length(){return 1000},set length(v){}},1)',
         'Array.prototype.push.call({length:{valueOf(){return 1000}}},1)', 'Object.fromEntries(new Map([["1000",0]]))']));
 
-const KEYS = ['var big=new String("a".repeat(400000));', 'var big=new Uint8Array(400000);'].flatMap((setup, i) => each(i ? 'view keys' : 'string keys', setup + HELPERS, [
+const KEYS = ['var big=new String("a".repeat(400000));', 'var big=new Uint8Array(400000);'].flatMap((setup, i) => each(i ? 'view keys' : 'string keys', setup, [
     'Object.keys(big)', 'Object.values(big)', 'Object.entries(big)', 'Object.getOwnPropertyNames(big)', 'Object.getOwnPropertySymbols(big)',
     'Object.getOwnPropertyDescriptors(big)', 'Object.assign({},big)', 'Object.assign(big,{})', 'Object.freeze(big)', 'Object.seal(big)', '({...big})', '({...big,m(){}})',
     'JSON.stringify(big)', '(function(){for(var k in big)return k})()', '(function(){for(var k in Object.create(big))return k})()',
-    'Array.prototype.join.call({__proto__:big,length:0})', 'Array.prototype.flat.call({__proto__:big,length:0})',
-    'hand("objspreadmeter")(big)', 'hand("objspread")([["s",big]])']));
+    'Array.prototype.join.call({__proto__:big,length:0})', 'Array.prototype.flat.call({__proto__:big,length:0})']));
 
 // Listing 400,000 keys builds 17 MiB or more, so a list paid first leaves almost none.
 // These charge one gas a key, which the ceiling still covers for one listing.
-const LISTS_ONCE = /JSON\.stringify|objspreadmeter|Object\.assign\(big|__proto__:big/;
+const LISTS_ONCE = /JSON\.stringify|Object\.assign\(big|__proto__:big/;
 const PAID_FIRST_MIB = 4;
 
 async function assertPaid(rows, most) {

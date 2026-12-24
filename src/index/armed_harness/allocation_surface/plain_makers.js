@@ -29,7 +29,7 @@
 // @ts-nocheck
 'use strict';
 
-const { ALLOCATION_BASE_GAS: BASE, ALLOCATION_SLOT_GAS: SLOT, PROPERTY_GAS: PROPERTY } = require('../../../metering/allocation_costs.js');
+const { ALLOCATION_BASE_GAS: BASE, ALLOCATION_SLOT_GAS: SLOT, PROPERTY_GAS: PROPERTY, CONSTRUCT_GAS } = require('../../../metering/allocation_costs.js');
 
 // Gas per entry, by Object enumerator: a slot for each result element, plus a key
 // string, a pair array or a descriptor object where one is made.
@@ -39,7 +39,9 @@ const OBJECT_UNITS = {
     assign: PROPERTY, fromEntries: PROPERTY,
 };
 // A fresh array, with the store its first push makes.
-const ARRAY_GAS = 40;
+const ARRAY_GAS = 5;
+// A fresh collection, before its entries.
+const COLLECTION_GAS = 6;
 
 const INTAKE_HELPERS = `    // ----- allocation meter: contract values read once -----
     var __amSlotDesc = { __proto__: null, value: undefined, writable: true, enumerable: true, configurable: true };
@@ -248,6 +250,7 @@ const OBJECT_MAKERS = `    // ----- allocation meter: results built from contrac
         if (items === undefined || items === null || (mapFn !== undefined && typeof mapFn !== 'function'))
             return __amCall(__amFrom, __amArrayNative, items === undefined || items === null ? items : [], mapFn);
         var guest = C !== __amArrayWrapper && C !== __amArrayNative && __amIsCtor(C), make = items[__amIterSym], r, n = 0;
+        if (guest) __gas(${CONSTRUCT_GAS});
         if (make !== undefined && make !== null) {
             r = guest ? new C() : [];
             n = __amWalk(items, make, ${SLOT}, function(v, i) { __amAdd(r, i, mapFn === undefined ? v : __amCall(mapFn, thisArg, v, i), guest); });
@@ -263,14 +266,16 @@ const OBJECT_MAKERS = `    // ----- allocation meter: results built from contrac
         return __amEnd(r, len, guest);
     }
     function __amArrayOf(C, items) {
-        var guest = C !== __amArrayWrapper && C !== __amArrayNative && __amIsCtor(C), n = items.length, r = guest ? new C(n) : [];
+        var guest = C !== __amArrayWrapper && C !== __amArrayNative && __amIsCtor(C), n = items.length, r;
+        if (guest) __gas(${CONSTRUCT_GAS});
+        r = guest ? new C(n) : [];
         for (var i = 0; i < n; i++) __amAdd(r, i, items[i], guest);
         return __amEnd(r, n, guest);
     }
     // A collection filled from a contract's source through its own insert method, which
     // pays for each entry; the native constructor gets no argument.
     function __amCollect(name, Orig, source) {
-        __gas(48);
+        __gas(${COLLECTION_GAS});
         var r = new Orig(), keyed = name === 'Map' || name === 'WeakMap', add = r[keyed ? 'set' : 'add'];
         if (source === undefined || source === null) return r;
         __amEach(source, 1, function(item) {

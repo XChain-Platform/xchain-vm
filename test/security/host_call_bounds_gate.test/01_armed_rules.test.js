@@ -26,6 +26,7 @@
 // @ts-nocheck
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const runtime = require('../../../src/index.js');
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
 
@@ -51,6 +52,9 @@ const run = (body, network, extra) => execute(vm, fn(body), {
 });
 // regtest with the gate disarmed: the legacy rule on the same network.
 const runLegacy = (body) => withGate('regtest', null, () => run(body, 'regtest'));
+// testnet with the gate disarmed. The native depth rule carries this gate on regtest, so the
+// legacy depth accounting is only reachable where that rule is unarmed.
+const runUnarmed = (body) => withGate('testnet', null, () => run(body, 'testnet'));
 // testnet with the gate armed, one second before its JSON.stringify value-hook instant: the
 // plain value guard path (mainnet runs the value hook from genesis, so it no longer has one).
 const runGuardPath = (body) => withGate('testnet', 0, () => run(body, 'testnet',
@@ -168,7 +172,7 @@ function registerCycleScopeTests() {
         });
 
         it('disarmed, a cyclic argument replays the legacy out_of_stack at the ceiling', async function () {
-            const r = await runLegacy(`${SELF} try { xchain.emit.broadcast(a); } catch (e) { return 'caught'; } return 1;`);
+            const r = await runUnarmed(`${SELF} try { xchain.emit.broadcast(a); } catch (e) { return 'caught'; } return 1;`);
             assert.strictEqual(r.success, false);
             assert.match(r.error, /^out_of_stack:/);
             assert.strictEqual(r.gasUsed, CEILING);
@@ -213,7 +217,7 @@ function registerDepthTests() {
         });
 
         it('disarmed, the argument array still costs one level', async function () {
-            const r = await runLegacy(emitAt(LIMIT - 1));
+            const r = await runUnarmed(emitAt(LIMIT - 1));
             assert.strictEqual(r.success, false);
             assert.match(r.error, /^out_of_stack:/);
             assert.strictEqual(r.gasUsed, CEILING);

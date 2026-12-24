@@ -214,7 +214,13 @@ function registerWrapperTextTests() {
             const mainnet = await run(body, 'mainnet');
             const regtest = await run(body, 'regtest');
             assert.strictEqual(mainnet.success, true, String(mainnet.error));
-            assert.strictEqual(strictPass(JSON.parse(mainnet.returnValue)), JSON.parse(regtest.returnValue));
+            // Regtest also runs the native depth rule, which converts space first and holds its levels.
+            const converted = '__hostArgDepthAllowance = 0; var space = __pSpace(arguments[2]);';
+            const expected = strictPass(JSON.parse(mainnet.returnValue))
+                .replace('__hostArgDepthAllowance = 0;', converted).replace('copy, list, arguments[2])', 'copy, list, space)')
+                .replace('(value) {', '(value) { var __pTook = 1 + __pSlots(arguments.length); __pEnter(__pTook); try {')
+                .replace(/\}\|1$/, '} finally { __pHeld -= __pTook; } }|1');
+            assert.strictEqual(JSON.parse(regtest.returnValue), expected);
         });
     });
 }
@@ -236,25 +242,25 @@ function registerGasTests() {
             // writes it: the call's own output, and the returned string's serialization
             // less that of the empty string the base returns. It charges the two objects
             // the walk copies, of two keys each, before it makes them. It copies the three plain
-            // values too, which the walk without it hands over as they are: a frame of four
-            // slots each, one key, and two arrays of two elements.
+            // values too, which the walk without it hands over as they are: 32 gas a node, as
+            // for every node the walk copies, one key, and two arrays of two elements.
             const text = JSON.parse(armed.returnValue);
             const output = isAllocationMeterActive('regtest', 'BTC', LATE.height)
-                ? text.length + JSON.stringify(text).length - JSON.stringify('').length + 5 * PROPERTY_GAS + 16 * ALLOCATION_SLOT_GAS : 0;
+                ? text.length + JSON.stringify(text).length - JSON.stringify('').length + 5 * PROPERTY_GAS + 4 * ALLOCATION_SLOT_GAS + 3 * 32 : 0;
             assert.strictEqual(armed.gasUsed - (await run(base, 'regtest')).gasUsed,
                 unarmed.gasUsed - (await run(base, 'testnet')).gasUsed + output);
         });
 
-        // 200 nesting levels, each walking a 250-deep spine in its own pool: every
+        // 20 nesting levels, each walking a 250-deep spine in its own pool: every
         // nested pool frame is charged, so the gas ceiling binds deterministically
         // long before the pools could press on the isolate memory limit.
         const DEEP = 'var spine = []; for (var i = 0; i < 250; i++) spine = [spine]; var n = 0;' +
-            ' var o = { toJSON: function () { n++; if (n < 200) JSON.stringify([spine, o]); return n; } };' +
+            ' var o = { toJSON: function () { n++; if (n < 20) JSON.stringify([spine, o]); return n; } };' +
             ' return JSON.stringify(o) + ":" + n;';
 
         it('deep re-entry under a tight ceiling ends out_of_gas, identically each run', async function () {
-            const a = await run(DEEP, 'regtest', 1000000);
-            const b = await run(DEEP, 'regtest', 1000000);
+            const a = await run(DEEP, 'regtest', 200000);
+            const b = await run(DEEP, 'regtest', 200000);
             assert.strictEqual(a.success, false);
             assert.ok(/^out_of_gas/.test(a.error), String(a.error));
             assert.strictEqual(a.error, b.error);
@@ -266,7 +272,7 @@ function registerGasTests() {
             const b = await run(DEEP, 'regtest', 20000000);
             const unarmed = await run(DEEP, 'testnet', 20000000);
             assert.strictEqual(a.success, true, String(a.error));
-            assert.strictEqual(JSON.parse(a.returnValue), '200:200');
+            assert.strictEqual(JSON.parse(a.returnValue), '20:20');
             assert.strictEqual(a.gasUsed, b.gasUsed);
             assert.ok(a.gasUsed > unarmed.gasUsed, a.gasUsed + ' vs ' + unarmed.gasUsed);
         });

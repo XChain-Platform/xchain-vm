@@ -19,6 +19,7 @@
 'use strict';
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const select = require('../../../src/index/armed_harness/select.js');
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
 
@@ -45,7 +46,7 @@ describe('armed harness selection: per execution', function () {
         // Testnet below its v0.24.0 arms (BTC 156908, change instant 1792303200) still selects the unarmed harness.
         const preArm = { network: 'testnet', blockContext: { height: 156907, timestamp: 1792303199 } };
         assert.strictEqual(select.executionHarnessMask(preArm, 'BTC', 156907, false, false), 0, 'testnet');
-        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'regtest' }, far), 'BTC', 1e9, true, true), withoutPayment);
+        assert.strictEqual(select.executionHarnessMask(Object.assign({ network: 'regtest' }, far), 'BTC', 1e9, true, true), withoutPayment | select.NATIVE_DEPTH_RULES);
     });
 
     (XChainVM ? it : it.skip)('an unarmed execution compiles HARNESS_SOURCE and leaves the armed cache empty', async function () {

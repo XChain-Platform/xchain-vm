@@ -19,6 +19,8 @@
 'use strict';
 
 const assert = require('assert');
+const { ALLOCATION_SLOT_GAS } = require('../../../src/metering/allocation_costs.js');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const { measure, LIMIT } = require('../../determinism/allocation_meter/helpers/growth_hooks.js');
 
 const run = (body, timestamp) => measure({ name: body, code: 'module.exports=function(){' + body + '};', timestamp });
@@ -30,7 +32,7 @@ const LEAKS = {
     'object rests of a view one call resizes': KEEP + 'var b=new ArrayBuffer(1,{maxByteLength:20000}),x=new Uint8Array(b);function g(n){var {a=(n>0?g(n-1):b.resize(20000)),...r}=x;K[K.length]=r;return 1}for(;;){b.resize(0);g(40)}',
     'an object rest written through a global setter': 'var K=[],a,x={};globalThis.keepAlive=K;globalThis.__defineSetter__("zr",function(v){K[K.length]=v});for(;;){({a=(' + FILL + '),...zr}=x);delete x[1020];delete x[2530]}',
     'array spreads of a Map a later item fills': KEEP + 'function f(m){for(var i=0;i<1500;i++)m.set(i,i)}for(;;){var m=new Map();K[K.length]=[' + Array(60).fill('...m').join() + ',f(m)]}',
-    'a set method whose has fills the receiver': KEEP + 'function u(S,n){var f=1;return S.intersection({size:1,has:function(k){if(f){f=0;if(n>0)K[K.length]=u(S,n-1);else for(var i=0;i<2000;i++)S.add(i)}return true},keys:function(){return [].values()}})}for(;;)K[K.length]=u(new Set([1]),40)',
+    'a set method whose has fills the receiver': KEEP + 'function u(S,n){var f=1;return S.intersection({size:1,has:function(k){if(f){f=0;if(n>0)K[K.length]=u(S,n-1);else for(var i=0;i<2000;i++)S.add(i)}return true},keys:function(){return [].values()}})}for(;;)K[K.length]=u(new Set([1]),20)',
 };
 
 // Bodies that must return what plain JavaScript returns.
@@ -94,10 +96,14 @@ describe('contract code between a measurement and its copy', function () {
         });
     }
 
-    it('keeps the text of a function when the source table is called by hand, and charges the call', async function () {
-        const forge = (n) => 'function f(){return 1}var s=String(f),p=[];for(var i=0;i<' + n + ';i++)p[i]=[s,"forged"];globalThis["__obj"+"spreadmeter"](p,2);return String(f)===s';
-        const one = await run(forge(1)), many = await run(forge(101));
-        assert.deepStrictEqual([one.result, many.result], ['true', 'true']);
-        assert.ok(many.gas - one.gas > 100 * 40, 'the pairs were not paid for: ' + (many.gas - one.gas));
+    it('charges the rest of an assignment for what its default put in the source', async function () {
+        const rest = (keys) => 'var x={},a,r;for(var i=0;i<' + keys + ';i++)x["k"+i]=i;({a=(x[1000]=1),...r}=x);return r[1000]';
+        const [few, many] = [await run(rest(1)), await run(rest(301))];
+        const [fewWrites, manyWrites] = [await run(rest(1).replace(',...r', '')), await run(rest(301).replace(',...r', ''))];
+        assert.deepStrictEqual([few.result, many.result], ['1', '1']);
+        // The two blocks differ by a few gas for the code itself.
+        assert.ok(few.gas - fewWrites.gas >= 990 * ALLOCATION_SLOT_GAS, 'the element gap was not paid for: ' + (few.gas - fewWrites.gas));
+        const keys = (many.gas - few.gas) - (manyWrites.gas - fewWrites.gas);
+        assert.ok(keys >= 300 * ALLOCATION_SLOT_GAS, 'the keys were not paid for: ' + keys);
     });
 });

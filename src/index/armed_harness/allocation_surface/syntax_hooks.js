@@ -11,8 +11,8 @@
  **********************************************************************
  * XChain VM: allocation prices of syntax and of the harness's own helpers
  *
- * What a contract allocates without naming a builtin, and what the syntax
- * helpers allocate when a contract calls them by hand:
+ * What a contract allocates without naming a builtin, through the syntax helpers
+ * the metering transform calls:
  *   - strings: a concat or template result is paid by its full length when it
  *     is made, because any later read can flatten it into a fresh copy;
  *   - spreads: each source is copied element by element, paid as it is copied;
@@ -29,12 +29,19 @@
 // @ts-nocheck
 'use strict';
 
-const { ALLOCATION_SLOT_GAS: SLOT, PROPERTY_GAS: PROPERTY } = require('../../../metering/allocation_costs.js');
+const { ALLOCATION_SLOT_GAS: SLOT, PROPERTY_GAS: PROPERTY, TEXT_CHARS_PER_GAS, TEXT_PART_CHARS } = require('../../../metering/allocation_costs.js');
+const { ARRAY_GAS } = require('./plain_makers.js');
+
+// The harness expression for the gas a count of characters costs, rounded up.
+const textGas = (chars) => '((' + chars + ' + ' + (TEXT_CHARS_PER_GAS - 1) + ') / ' + TEXT_CHARS_PER_GAS + ' | 0)';
 
 // An error object, its message slot and its hidden stack holder.
-const ERROR_GAS = 64;
+const ERROR_GAS = 8;
 // An arguments object, its slot store and its replaced iterator method.
-const ARGUMENTS_GAS = 96;
+const ARGUMENTS_GAS = 12;
+// The object an object spread builds, and a buffer or view before its bytes.
+const OBJECT_GAS = 2;
+const VIEW_GAS = 8;
 // The most arguments one call can carry: 64 per depth unit, at most 256 units.
 const ARGUMENTS_MAX = 16384;
 
@@ -44,25 +51,26 @@ const LOCK_EDIT = ['        try { __defProp(obj, name, { value: fn, writable: fa
 const SYNTAX_EDITS = [
     LOCK_EDIT,
     ["    __lockGlobal('__concat', function(a, b) {\n        var r = a + b;",
-     "    __lockGlobal('__concat', function(a, b) {\n        var r = a + b; if (typeof r === 'string') { __gas(r.length); return r; }"],
+     "    __lockGlobal('__concat', function(a, b) {\n        var r = a + b; if (typeof r === 'string') { __gas(" + textGas('r.length') + "); return r; }"],
+    // With a fourth argument the old value was read already, ahead of the operand.
     ["    __lockGlobal('__setconcat', function(obj, key, b) {\n        var a = obj[key];\n        var r = a + b;",
-     "    __lockGlobal('__setconcat', function(obj, key, b) {\n        var a = obj[key];\n        var r = a + b; return __amSetText(obj, key, r);"],
+     "    __lockGlobal('__setconcat', function(obj, key, b) {\n        var a = arguments.length > 3 ? b : obj[key]; if (arguments.length > 3) b = arguments[3];\n        var r = a + b; return __amSetText(obj, key, r);"],
     ['        var b = rhsThunk();\n        var r = a + b;',
      '        var b = rhsThunk();\n        var r = a + b; return __amSetText(obj, key, r);'],
     // Each part is paid as it is joined.
     ["        var r = '', maxLen = 0;", "        var r = '', maxLen = 0, due = 0; parts = __amList(parts);"],
-    ["            var s = '' + parts[i];", "            var s = '' + parts[i]; if ((due += s.length) >= 4096) { __gas(due); due = 0; }"],
-    ['        var grew = r.length - maxLen;', '        if (due > 0 || r.length === 0) __gas(due); return r; var grew = r.length - maxLen;'],
+    ["            var s = '' + parts[i];", "            var s = '' + parts[i]; if ((due += s.length + " + TEXT_PART_CHARS + ") >= 4096) { __gas(" + textGas('due') + "); due = 0; }"],
+    ['        var grew = r.length - maxLen;', '        if (due > 0 || r.length === 0) __gas(' + textGas('due') + '); return r; var grew = r.length - maxLen;'],
     ['    var __tagInvoke = function(thisArg, fn, cooked, raw, exprs) {',
      '    var __tagInvoke = function(thisArg, fn, cooked, raw, exprs) { if (__amIsObj(cooked)) cooked = __amList(cooked); exprs = __amList(exprs);'],
-    ['        var r = [], spread = 0;', '        var r = [], spread = 0; __amUse(40); segments = __amList(segments);'],
+    ['        var r = [], spread = 0;', '        var r = [], spread = 0; __amUse(' + ARRAY_GAS + '); segments = __amList(segments);'],
     ['                var a = [...val];', '                var a = __amDrain(val);'],
     ['                r.length = r.length + 1;', '                r.length = r.length + 1; __amUse(' + SLOT + ');'],
-    ['        var r = {}, spread = 0;', '        var r = {}, spread = 0; __amUse(16); targets = __amList(targets);'],
+    ['        var r = {}, spread = 0;', '        var r = {}, spread = 0; __amUse(' + OBJECT_GAS + '); targets = __amList(targets);'],
     ['                    spread += ks.length;', '                    spread += ks.length; __amUse(' + PROPERTY + ' * ks.length + ' + SLOT + ' * __amIndexSlots(ks));'],
     ['                r[val[0]] = val[1];', '                var pk = val[0], pv = val[1]; __amUse(' + PROPERTY + ' + __amKeyGas(pk)); __amStore(r, pk, pv);'],
     ['        var Wrapped = function(a) {\n            // A number arg is a fresh allocation',
-     '        var Wrapped = function(a) { __gas(64); __amBufferArgs(nm, arguments); a = arguments[0];\n            // A number arg is a fresh allocation'],
+     '        var Wrapped = function(a) { __gas(' + VIEW_GAS + '); __amBufferArgs(nm, arguments); a = arguments[0];\n            // A number arg is a fresh allocation'],
     ['        var Wrapped = function(a) {\n            // First arg is the iterable initializer',
      '        var Wrapped = function(a) { if (__amReady) return __amCollect(nm, Orig, a);\n            // First arg is the iterable initializer'],
     ['            if (jsonResult === undefined || jsonResult === null) return jsonResult;',
@@ -76,12 +84,30 @@ const HOST_RESULT = [
     ['Array.prototype.slice.call(arguments)', '__amCall(__amListSlice, arguments)'],
 ];
 const TONUMBER_HELPERS = [
+    // The forms that take values where the thunked ones take functions (tonumber_transform.js):
+    // 'v' an operation, 'c' one on a member, 'u' a step, 'o' a step that returns the old
+    // value and keeps the next for 'n', which runs at once, and 'f' its first argument. 'e' is
+    // === or !==, and 'q' the value of a switch case, each paid by the text it compares.
+    ['    var __tnDispatch = function(target, key, rhsThunk, kind, op, setter) {\n',
+     '    var __tnNext; var __tnDispatch = function(target, key, rhsThunk, kind, op, setter) {\n' +
+        "        if (kind === 'v') return __tnCalculate(target, key, op);\n" +
+        "        if (kind === 'e') { __amSameText(target, key); return op === '===' ? target === key : target !== key; }\n" +
+        "        if (kind === 'q') { if (typeof target === 'string') __amWork(target.length); return target; }\n" +
+        "        if (kind === 'f') return target;\n" +
+        "        if (kind === 'n') { target = __tnNext; __tnNext = undefined; return target; }\n" +
+        "        if (kind === 'u') { target = __tnInput(target); return op === '++' ? ++target : --target; }\n" +
+        "        if (kind === 'o') { target = +__tnInput(target); __tnNext = target; if (op === '++') __tnNext++; else __tnNext--; return target; }\n" +
+        "        if (kind === 'c') { rhsThunk = __tnCalculate(rhsThunk, setter, op); __tnStore(target, key, 'm', null, rhsThunk); return rhsThunk; }\n"],
     // Each remembered source text is an entry of a table that lives as long as the call.
     // The first call, which the metering puts ahead of every contract statement, fills it;
     // a later one pays the same and changes nothing.
     ['    var __tnRememberSources = function(pairs) {', '    var __tnSourcesSet = false; var __tnRememberSources = function(pairs) { var sealed = __tnSourcesSet; __tnSourcesSet = true;'],
     ['            __tnCall(__tnSourceSet, __tnSourceMap, pairs[i][0], pairs[i][1]);', '            { __amSlots(5); if (!sealed) __tnCall(__tnSourceSet, __tnSourceMap, pairs[i][0], pairs[i][1]); }'],
     ['else target[key] = value;', 'else { var p = __amKeyOf(key); __amStore(target, p, __amCharge(target, p, value)); }'],
+    ["            return op === '==' ? a == b : a != b;", "            __amSameText(a, b); return op === '==' ? a == b : a != b;"],
+    ["if (!(typeof a === 'string' && typeof b === 'string')) { __tnCharge(a); __tnCharge(b); }",
+     "if (!(typeof a === 'string' && typeof b === 'string')) { __tnCharge(a); __tnCharge(b); } else __amWork(a.length < b.length ? a.length : b.length);"],
+    ["if (op === '%' || op === '%=') return a % b;", "if (op === '%' || op === '%=') { __amRemainder(a, b); return a % b; }"],
     // Fixed argument lists, so a Math call runs no array iterator.
     ['            return orig(...args);', '            return args.length === 1 ? orig(args[0]) : (args.length === 2 ? orig(args[0], args[1]) : __amRawApply(orig, undefined, args));'],
 ];
@@ -89,11 +115,12 @@ const NATIVE_STACK_TEXT = [
     // The price wrapper goes over this bind, then takes its lock (wrapper.js).
     ['"bind", { value: __nstBind, writable: false, configurable: false,', '"bind", { value: __nstBind, writable: false, configurable: true,'],
     ['if (arguments.length > 1 && __nstIsOverflow(c)) __nstFault();',
-     'if (arguments.length > 1 && __nstIsOverflow(c)) __nstFault(); if (arguments.length > 1) n = 1 + __amCaughtGas(c);'],
+     'if (arguments.length > 1 && __nstIsOverflow(c)) __nstFault(); if (arguments.length > 1) n += __amCaughtGas(c);'],
+    ['__nstUsedAdd(__nstUsed, c); if (__nstGetProto(c)', '__nstUsedAdd(__nstUsed, c); __amEngineError(c); if (__nstGetProto(c)'],
     // AggregateError copies its iterable into an errors array.
     ['function __nstWrapError(I, parent) {', 'function __nstWrapError(I, parent) { var __amAgg = I.name === "AggregateError";'],
     ['var e = new I(a, b, arguments[2]);', 'if (!__stackPoison) __gasRef.applySync(undefined, [' + ERROR_GAS + ']); if (__amAgg) a = __amErrorItems(a); var e = new I(a, b, arguments[2]);'],
-    ['var r = [], spread = 0;', 'var r = [], spread = 0; __amUse(40); segments = __amList(segments);'],
+    ['var r = [], spread = 0;', 'var r = [], spread = 0; __amUse(' + ARRAY_GAS + '); segments = __amList(segments);'],
     ['var a = [...val];', 'var a = __amDrain(val);'],
     ['r.length = r.length + 1;', 'r.length = r.length + 1; __amUse(' + SLOT + ');'],
 ];
@@ -128,7 +155,7 @@ const SYNTAX_HELPERS = `    // ----- allocation meter: syntax prices -----
         __gas(n);
     }
     function __amSetText(obj, key, r) {
-        if (typeof r === 'string') __gas(r.length);
+        if (typeof r === 'string') __gas(${textGas('r.length')});
         var p = __amKeyOf(key);
         __amStore(obj, p, __amCharge(obj, p, r));
         return r;
@@ -207,7 +234,8 @@ const SYNTAX_HELPERS = `    // ----- allocation meter: syntax prices -----
     // The key list a for-in builds before its first pass: a slot and a string for each
     // key of the object and of everything it inherits from.
     function __amForIn(o) {
-        for (var p = o; p !== null && p !== undefined; p = __getProto(p)) {
+        for (var p = o, steps = 0; p !== null && p !== undefined; p = __getProto(p)) {
+            if (++steps > 2) __gas(1);
             var n = __isArray(p) ? p.length : __amVirtualKeys(p);
             if (n > 0) __gas(${2 * SLOT} * n);
             if (typeof p === 'string' || __isArray(p) || (__amIsView && __amIsView(p))) continue;
@@ -249,7 +277,7 @@ const SYNTAX_HELPERS = `    // ----- allocation meter: syntax prices -----
     }
     // Text a host call returns; a JSON value starts with its own mark and is paid by JSON.parse.
     function __amHostText(v) {
-        if (typeof v === 'string' && __amCall(__amCharCodeAt, v, 0) !== 1) __gas(v.length);
+        if (typeof v === 'string' && __amCall(__amCharCodeAt, v, 0) !== 1) __gas(${textGas('v.length')});
     }
     function __amElementCount(o) {
         return __isArray(o) ? o.length : (__amCall(__amHighGet, __amHigh, o) || 0);

@@ -14,8 +14,8 @@
  * Sparse callback Array method metering gate.
  ********************************************************************/
 // @ts-nocheck
-
 const assert = require('assert');
+const { describe } = require('../helpers/deep_stack/suite.js')(__filename);
 const nodeVM = require('vm');
 const runtime = require('../../src/index.js');
 const { createVM, execute, XChainVM } = require('../fuzz/helpers/harness.js');
@@ -328,7 +328,6 @@ function registerActivationCase(run) {
             const armed = await run(body, 'regtest');
             const unarmed = await run(body, 'testnet', preArm());
             assert.strictEqual(unarmed.success, true, `${method}: ${unarmed.error}`);
-            if (method === 'map') { assert.match(armed.error, /^out_of_gas/); continue; } // K result slots cost more
             assert.strictEqual(armed.success, true, `${method}: ${armed.error}`);
             assert.deepStrictEqual([JSON.parse(armed.returnValue), armed.returnValue], [[1, 1], unarmed.returnValue], method);
             assert.ok(armed.gasUsed >= unarmed.gasUsed + K - 10,

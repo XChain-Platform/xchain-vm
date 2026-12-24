@@ -23,7 +23,8 @@
 // @ts-nocheck
 'use strict';
 
-const { ALLOCATION_SLOT_GAS: SLOT } = require('../../../metering/allocation_costs.js');
+const { ALLOCATION_SLOT_GAS: SLOT, CONSTRUCT_GAS } = require('../../../metering/allocation_costs.js');
+const { ARRAY_GAS } = require('./plain_makers.js');
 
 const COPY_METHODS = `    // ----- allocation meter: array methods -----
     var __amRawSort;
@@ -43,6 +44,7 @@ const COPY_METHODS = `    // ----- allocation meter: array methods -----
         if (__amIsObj(c)) { c = c[__amSpecies]; if (c === null) c = undefined; }
         if (c === undefined || c === __amArrayNative || c === __amArrayWrapper) return null;
         if (!__amIsCtor(c)) throw new __amTypeError('object.constructor[Symbol.species] is not a constructor');
+        __gas(${CONSTRUCT_GAS});
         return new c(n);
     }
     // Copies the elements present in [from, to) of o to r, starting at index at.
@@ -111,7 +113,7 @@ const COPY_METHODS = `    // ----- allocation meter: array methods -----
         }
         __amSlots(len);
         for (k = 0; k < len; k++) __amDefine(r, k, name === 'toReversed' ? o[len - 1 - k] : (name === 'with' && k === at ? a[1] : o[k]));
-        return name === 'toSorted' ? __amCall(__amRawSort, r, a[0]) : r;
+        return name === 'toSorted' ? __amCall(__amRawSort, r, __amOrder(r, a[0])) : r;
     }
 `;
 
@@ -183,7 +185,7 @@ const CHANGE_METHODS = `    // One store into a contract's object, its gap paid 
         var list = __amNullArray(), i;
         for (i = 0; i < len; i++) { __amDue(1); if (i in o) { __amDue(${SLOT}); list[list.length] = o[i]; } }
         __amPay();
-        __amCall(__amRawSort, list, compare);
+        __amCall(__amRawSort, list, __amOrder(list, compare));
         for (i = 0; i < list.length; i++) __amSetAt(o, i, list[i]);
         for (; i < len; i++) { __amDue(1); if (i in o) delete o[i]; }
     }
@@ -207,6 +209,7 @@ const CHANGE_METHODS = `    // One store into a contract's object, its gap paid 
                     return __amChanged(name, __amThis(native, this), arguments);
                 }
                 __amInPlaceSlots(name, this, arguments);
+                if (name === 'sort' && __amOrder(this, arguments[0]) !== arguments[0]) return __amCall(native, this, __amTextOrder);
                 if (__amIndexCode(name, arguments)) return __amChanged(name, this, arguments);
                 return native.apply(this, arguments);
             };
@@ -214,7 +217,7 @@ const CHANGE_METHODS = `    // One store into a contract's object, its gap paid 
         if (name === 'splice') return function() { return __amSpliced(__amThis(native, this), arguments); };
         if (name === 'concat') return function() { return __amConcatenated(__amThis(native, this), arguments); };
         if (name === 'map' || name === 'filter' || name === 'flatMap')
-            return function() { __gas(40); return __amMapped(native, name, __amThis(native, this), arguments); };
+            return function() { __gas(${ARRAY_GAS}); return __amMapped(native, name, __amThis(native, this), arguments); };
         if (name === 'toReversed' || name === 'toSorted' || name === 'toSpliced' || name === 'with')
             return function() { return __amCopied(native, name, __amThis(native, this), arguments); };
         return null;

@@ -27,7 +27,7 @@ Deterministic smart contract execution engine for the XChain Platform. Runs Java
 - **Deterministic math**: `xchain.math.*` wraps mathjs bignumber with string I/O; no floating-point; native `Math.sqrt/pow/log/log2/log10` rejected at deploy time
 - **Contract state management**: key-value state with dirty tracking, key count limits, and value size limits
 - **Deploy-time validation**: syntax checking via V8 + acorn, reserved identifier detection, banned Math/literal/async/generator/WebAssembly/rest-pattern/`with` checks, plus nesting-depth, unsupported-syntax and invalid-type rejects (the deploy-blocking set is `CONSENSUS_RULES` in `src/lint-core/constants.js`), float usage warnings
-- **Per-block compilation cache**: V8 cached compilation data eliminates redundant parsing for hot contracts
+- **Contract caches**: metered text is reused between calls, and V8 compiled data within a block. Under the allocation meter, native depth or metered size rule the text is kept within `limits.maxCacheBytes` (96 MB) and contracts are compiled from source on every call
 - **Resource limits**: configurable memory (MB), gas ceiling, emission cap, state key cap, value size cap
 - **Consensus wall-clock bound**: one execution's wall-clock budget is a protocol constant (`CONSENSUS_MAX_WALL_MS`), not a per-node setting; see below
 - **Multi-method contracts**: contracts export a function (single entry) or an object with named methods
@@ -97,7 +97,7 @@ const vm = new XChainVM({
     gasCeiling: 1000000,
     limits: {
         maxCpuTimeMs: 30000,
-        maxMemory: 8, // MB; replaced by a fixed 112 where the allocation meter is active
+        maxMemory: 8, // MB; replaced by a fixed 512 where the allocation meter is active
         maxEmissions: 50,
         maxStateKeys: 10000,
         maxStateValueSize: 65536,
@@ -164,6 +164,11 @@ the flag-day (so historical blocks replay byte-identically) and non-consensus
 callers such as benches, fuzzing and the toolkit simulator. Tightening the
 constant is a consensus tightening: it needs its own future flag-day,
 re-goldened determinism baselines, and an atomic fleet deploy.
+
+Where the allocation meter is active, natives pay for the work they do, so gas
+ends every known program in under 3 seconds of x86-64 time. The clock there is
+120 seconds (`HOST_FAULT_WALL_MS`) and only a host that has stopped working
+reaches it: `execute()` rejects with a `HostFaultError`, and no result is stored.
 
 ### Per-element charges for native built-ins (`PER_ELEMENT_METER_ACTIVATION`)
 

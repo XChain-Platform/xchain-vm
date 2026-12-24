@@ -17,13 +17,18 @@
  ********************************************************************/
 // @ts-nocheck
 
-const { HARNESS_SOURCE } = require('./harness_source.js');
+const { HARNESS_SOURCE } = require('../runtime/harness_source.js');
+const { SizedCache, textBytes } = require('./sized_cache.js');
+
+const VERDICT_EXTRA_BYTES = 256;
+const verdictBytes = (verdict) => textBytes(verdict.error || '') + VERDICT_EXTRA_BYTES;
 
 function initCaches(vm) {
     // Per-block compilation cache: Map<contractIndex:sha256(fullSource), cachedData>.
     // Keyed on the FULL compiled source (metered body + method + flags), not just
     // the contract code, so a same-code/same-index execute under a different method
-    // is a cache MISS rather than a byte-length-collision hit (see execute()).
+    // is a cache MISS rather than a byte-length-collision hit (see compile_contract.js).
+    // Used only where no engine rule is on (rule_scope.js).
     vm._blockCache = null;
 
     // Metered-source cache:
@@ -62,6 +67,18 @@ function initCaches(vm) {
     // correctness holds when it is empty.
     vm._lintVerdictCache = new Map();
 
+    // The same two caches for executions under an engine rule (rule_scope.js), bounded by the
+    // bytes they hold as well as by maxMeteredCacheSize entries. They are apart because an
+    // entry dropped for its size is metered or linted again, and with no rule on a host
+    // stack overflow while doing so could end as a result instead of a host fault. Verdicts
+    // get a sixteenth of the text's share: an error can quote a long name from the source.
+    vm._boundedText = new SizedCache(vm.limits.maxCacheBytes);
+    vm._boundedVerdicts = new SizedCache(vm.limits.maxCacheBytes / 16);
+
+    initHarnessCache(vm);
+}
+
+function initHarnessCache(vm) {
     // Pre-compile the harness script source (it's the same every time)
     vm._harnessSource = HARNESS_SOURCE;
     // Lazily-populated V8 cached data for the harness. The harness source
@@ -74,4 +91,4 @@ function initCaches(vm) {
     vm._harnessCachedData = null;
 }
 
-module.exports = { initCaches };
+module.exports = { initCaches, verdictBytes };

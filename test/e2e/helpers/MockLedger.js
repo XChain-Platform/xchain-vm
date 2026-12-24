@@ -27,11 +27,13 @@
 const { create, all } = require('mathjs');
 const math = create(all, { number: 'BigNumber', precision: 64 });
 
-// The PRODUCTION oracle accessor builder. The mock feeds it a snapshot in the
-// host's shape rather than hand-rolling the read semantics, so a contract under
-// test meets the accessor the indexer's preload actually produces - including its
-// answer for a round that has scrolled out of the preloaded window.
-const { buildOracleAccessor } = require('../../../src/readonly-accessors.js');
+// The build*Data methods return plain snapshots in the shape the indexer sends, so a
+// contract under test meets the accessors the VM builds from them, their answer for a
+// round that has scrolled out of the loaded window included.
+const { buildAttestationAccessor } = require('../../../src/readonly-accessors.js');
+
+// An entry seeded with an empty value reads as absent.
+const present = (map) => Object.fromEntries(Object.entries(map).filter(([, value]) => value));
 
 class MockLedger {
     /**
@@ -215,29 +217,15 @@ class MockLedger {
         this.oracleRoundFloor = Number(roundFloor) || 0;
     }
 
-    buildOracleAccessor() {
-        const self = this;
-        const snap = { prices: {}, rounds: {}, roundFloor: self.oracleRoundFloor || 0 };
-        for (const pair in self.oraclePrices) {
-            snap.prices[pair] = self.oraclePrices[pair].current;
-            snap.rounds[pair] = self.oraclePrices[pair].rounds || {};
+    buildOracleData() {
+        const snap = { prices: {}, rounds: {}, roundFloor: this.oracleRoundFloor || 0, snapshotAge: 0 };
+        for (const pair in this.oraclePrices) {
+            snap.prices[pair] = this.oraclePrices[pair].current;
+            snap.rounds[pair] = this.oraclePrices[pair].rounds || {};
+            // Simplified: max snapshot age across all pairs, not per-pair.
+            snap.snapshotAge = Math.max(snap.snapshotAge, this.oraclePrices[pair].snapshotAge);
         }
-        const real = buildOracleAccessor(snap);
-        return {
-            getPrice: real.getPrice,
-            getPriceAtRound: real.getPriceAtRound,
-            // Kept local: the mock reports the max age across pairs, where the host
-            // ships a single per-snapshot age.
-            getSnapshotAge: () => {
-                // Simplified: max snapshot age across all pairs, not per-pair.
-                let maxAge = 0;
-                for (const pair in self.oraclePrices) {
-                    if (self.oraclePrices[pair].snapshotAge > maxAge)
-                        maxAge = self.oraclePrices[pair].snapshotAge;
-                }
-                return maxAge;
-            }
-        };
+        return snap;
     }
 
     // --- Cross-chain helpers ---
@@ -246,15 +234,10 @@ class MockLedger {
         this.crossChain[chain + ':' + actionIndex] = attestation;
     }
 
-    buildCrossChainAccessor() {
-        const self = this;
-        return {
-            getAttestation: (chain, actionIndex) => self.crossChain[chain + ':' + actionIndex] || null,
-            isSettled: (chain, actionIndex) => {
-                const att = self.crossChain[chain + ':' + actionIndex];
-                return att ? att.settled === true : false;
-            }
-        };
+    buildCrossChainData() {
+        const attestations = present(this.crossChain), settled = {};
+        for (const key in attestations) if (attestations[key].settled === true) settled[key] = true;
+        return { attestations, settled };
     }
 
     // --- Attestation helpers (ATTEST / xchain.attestation.getResponse) ---
@@ -266,11 +249,13 @@ class MockLedger {
         this.attestations[requestId] = response;
     }
 
+    buildAttestationData() {
+        return { responses: present(this.attestations) };
+    }
+
+    // For tests that ask what a contract would read.
     buildAttestationAccessor() {
-        const self = this;
-        return {
-            getResponse: (requestId) => self.attestations[requestId] || null
-        };
+        return buildAttestationAccessor(this.buildAttestationData(), true);
     }
 
     // --- Poll helpers (VOTE governance) ---
@@ -283,11 +268,8 @@ class MockLedger {
         this.pollResults[String(pollIndex)] = result;
     }
 
-    buildPollAccessor() {
-        const self = this;
-        return {
-            getPollResult: (pollIndex) => self.pollResults[String(pollIndex)] || null
-        };
+    buildPollData() {
+        return { polls: present(this.pollResults) };
     }
 
     // --- Block simulation ---

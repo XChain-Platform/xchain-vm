@@ -36,7 +36,7 @@ const {
     isStateKeyStorableActive,
     pkg3CoinFromAddress, isPkg3SandboxActive, isBigIntSurfaceStripActive,
     isResourceFaultSignalActive, isNativeStackTerminalActive,
-    isAllocationMeterActive, isReturnOversizeActive,
+    isAllocationMeterActive, isReturnOversizeActive, isNativeDepthActive,
 } = require('./activations.js');
 const { checkExecLint } = require('./exec_lint.js');
 const { isGasCeilingExhaustedActive } = require('../gas_ceiling_exhausted_heights.js');
@@ -44,12 +44,16 @@ const { isLintSyntaxDepthActive } = require('../lint_syntax_depth_heights.js');
 const { isToNumberSizeMeterActive } = require('../height_gates/tonumber_size_meter.js');
 const { isHostStackOverflow } = require('../../lint-core.js');
 const { executionHarnessMask, compileHarness } = require('../armed_harness/select.js');
+const { onDeepStack } = require('../../deep_stack/limits.js');
+const { stateTooDeep, DEPTH_FAULT } = require('../armed_harness/native_depth/host_depth.js');
 const { installGateway } = require('./gateway_options.js');
 const { makeGasReference } = require('./gas_reference.js');
 const { injectExecutionGlobals } = require('./isolate_globals.js');
 const { buildContractSource, extractReturnValue } = require('./contract_io.js');
 const { hostSetupStep } = require('./host_setup/host_setup_step.js');
 const { meterContract } = require('./metering_step/meter_contract.js');
+const { anyEngineRuleOn } = require('../caches/rule_scope.js');
+const { compileContract } = require('../caches/compile_contract.js');
 
 module.exports = {
     /**
@@ -66,7 +70,7 @@ module.exports = {
      * @param {object} [opts.tokenInfo]      - Token info for getTokenInfo()
      * @param {object} [opts.oracleData]     - Oracle accessor
      * @param {object} [opts.crossChainData] - Cross-chain accessor
-     * @param {number} [opts.contractIndex]  - For compilation cache key
+     * @param {number} [opts.contractIndex]  - Part of the key a block's compiled contracts are kept under
      * @param {object} [opts.providerDeadlines] - { [providerId]: maxDeadlineBlocks } map; enforces
      *                                            the per-provider deadline window inside attestation.request()
      * @param {object} [opts.providerRequestBytes] - { [providerId]: maxRequestBytes } map; enforces
@@ -90,7 +94,13 @@ module.exports = {
     async execute(opts) {
         // Subprocess mode: hand the (fully serializable) opts to the forked
         // worker. Read-only data MUST be plain snapshots here, not closures.
-        if (this._executor) return this._executor.execute(opts);
+        const depthRule = isNativeDepthActive(opts.network, pkg3CoinFromAddress(opts.contractAddress),
+            opts.blockContext && Number(opts.blockContext.height));
+        const stateFault = depthRule && stateTooDeep(opts.state);
+        // Under the native depth rule every contract, whatever the VM's mode, runs on the
+        // stack deep_stack gives, so its opts must be plain data here too.
+        if (depthRule && !stateFault && !onDeepStack()) return require('../../deep_stack/dispatch.js').executeDeep(this, opts);
+        if (this._executor && !stateFault) return this._executor.execute(opts);
 
         // Per-call ceiling: a cross-contract callee runs against its caller-funded
         // reservation. Every consensus-visible gasUsed clamp below derives from
@@ -146,6 +156,7 @@ module.exports = {
         };
 
         let isolate = null;
+        if (stateFault) return this.errorResult(gasTracker, emissionCollector, DEPTH_FAULT, gasTracker.ceiling);
         // Enforce max code size before any expensive work
         const __codeStr   = opts.code || '';
         const __codeBytes = Buffer.byteLength(__codeStr, 'utf8');
@@ -234,7 +245,10 @@ module.exports = {
             hostSetupStep('setGas', () => context.global.setSync('__gas', makeGasReference(gasTracker, opts)));
             // Native stack activation (per-coin height), resolved once so the harness
             // hooks and the metering transform can never disagree within one execution.
-            const __nativeStackTerminal = isNativeStackTerminalActive(opts.network, __pkg3Coin, __pkg3Height);
+            // The native depth rule builds on it, so that activation switches it on too.
+            const nativeDepthOn = isNativeDepthActive(opts.network, __pkg3Coin, __pkg3Height);
+            const __nativeStackTerminal = nativeDepthOn ||
+                isNativeStackTerminalActive(opts.network, __pkg3Coin, __pkg3Height);
             const __moBlockTime = opts.blockContext && Number(opts.blockContext.timestamp);
             const meterToNumberOn = isToNumberSizeMeterActive(opts.network, __moBlockTime);
             const __iterSetMeterOn = hostSetupStep('injectExecutionGlobals', () => injectExecutionGlobals(
@@ -247,9 +261,10 @@ module.exports = {
                 opts, __pkg3Coin, __pkg3Height, hostSignals.stackFaultGateOn,
                 __nativeStackTerminal, meterToNumberOn)));
             hostSetupStep('runHarness', () => harnessScript.runSync(context));
+            const engineRuleOn = anyEngineRuleOn(opts.network, __pkg3Coin, __pkg3Height);
             const { meteredCode, refusal } = meterContract(this, opts, {
-                code: __codeStr, codeHash: __codeHash, moBlockTime: __moBlockTime, iterSetMeterOn: __iterSetMeterOn,
-                nativeStackTerminal: __nativeStackTerminal, meterToNumberOn, allocationMeterOn,
+                code: __codeStr, codeHash: __codeHash, coin: __pkg3Coin, height: __pkg3Height, moBlockTime: __moBlockTime, iterSetMeterOn: __iterSetMeterOn,
+                nativeStackTerminal: __nativeStackTerminal, meterToNumberOn, allocationMeterOn, nativeDepthOn, engineRuleOn,
                 overflowIsHostFault: __overflowIsHostFault, gasTracker, emissionCollector });
             if (refusal) return refusal;
 
@@ -261,26 +276,11 @@ module.exports = {
             // (see CONTRACT_WRAPPER_HARDENED). Pre-gate the legacy script-level
             // `let` form compiles byte-identical to the historical source.
             const __wrapperHardened = isLintHardeningActive(opts.network, __moBlockTime);
-            const fullSource = buildContractSource(opts, meteredCode, __wrapperHardened, allocationMeterOn);
+            const fullSource = buildContractSource(opts, meteredCode, __wrapperHardened, allocationMeterOn, nativeDepthOn);
 
-            // Per-block compilation cache. The key MUST cover every byte that varies
-            // in the compiled source, not just opts.code. fullSource also bakes in
-            // __methodName and the __isCrossCall/__readManifest flags (and the metered
-            // body, which the L-3 eval-order gate can rewrite), so keying on opts.code
-            // alone collided two executes of the same contract at the same index that
-            // differ only by method: e.g. "increment"/"decrement" (same length) yield
-            // same-length fullSource, and V8 accepted one method's cachedData for the
-            // other, running the wrong method's bytecode. This was inert while the
-            // cache was dead (M-15); keying on sha256(fullSource) makes every cache
-            // hit byte-exact.
-            const fullHash = crypto.createHash('sha256').update(fullSource).digest('hex');
-            const cacheKey = (opts.contractIndex != null ? opts.contractIndex : '0') + ':' + fullHash;
-            let cachedData = null;
-            if (this._blockCache && this._blockCache.has(cacheKey))
-                cachedData = this._blockCache.get(cacheKey);
             let script;
             try {
-                script = this.isolateManager.compileScript(isolate, fullSource, cachedData);
+                script = compileContract(this, isolate, opts.contractIndex, fullSource, engineRuleOn);
             } catch (e) {
                 if (__overflowIsHostFault && isHostStackOverflow(e))
                     throw new HostFaultError('compilation stack overflow: ' + e.message);
@@ -288,17 +288,6 @@ module.exports = {
                     throw new HostFaultError('wrapper compilation failed: ' + e.message);
                 return this.errorResult(gasTracker, emissionCollector, 'error: compilation failed: ' + e.message);
             }
-            // Store in compilation cache
-            if (this._blockCache && !this._blockCache.has(cacheKey) &&
-                this._blockCache.size < (this.limits.maxBlockCacheSize || 1000)) {
-                try {
-                    const newCachedData = this.isolateManager.getCachedData(script);
-                    this._blockCache.set(cacheKey, newCachedData);
-                } catch (e) {
-                    // Cache extraction failure is non-fatal
-                }
-            }
-
             // Execute. Suppress HOST-side stack capture for the duration of the
             // synchronous contract run. When contract recursion overflows the OS
             // stack, V8 cannot run the isolate's prepareStackTrace hook and falls

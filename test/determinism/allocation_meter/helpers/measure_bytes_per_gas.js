@@ -33,6 +33,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
+const runScript = path.join(__dirname, '..', '..', '..', 'helpers', 'deep_stack', 'run_script.js');
 const { MEASURED_SOURCES, BOOT_ROW, syntaxMeasureRows, builtinMeasureRows, builtinOf } = require('./bytes_per_gas_rows.js');
 
 const MIB = 1048576;
@@ -43,6 +44,9 @@ const PASSES = [{ suffix: '', flags: [] }, { suffix: ' [no-opt]', flags: ['--no-
 const TRACE = /^\[\d+:(0x[0-9a-f]+)\].*?\bgc=(\w+).*?\btotal_size_before=(\d+).*?\btotal_size_after=(\d+).*?\ballocated=(\d+)/;
 
 // Child: run rows [from, to) of a row file, with markers that split the GC trace by row.
+// The engine writes the trace straight to the file, so the markers must go there too: a
+// thread's own process.stdout hands them over later, among another row's trace lines.
+const mark = (text) => fs.writeSync(1, '\n' + text + '\n');
 async function child(file, from, to) {
     const { measure } = require('./sweep_probe.js');
     const rows = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -50,12 +54,12 @@ async function child(file, from, to) {
     let junk = [];
     for (let i = 0; i < 400000; i++) junk.push('h' + i + 'x'.repeat(i % 50));
     junk = null;
-    process.stdout.write('\nHOSTMARK\n');
+    mark('HOSTMARK');
     for (let k = from; k < Math.min(rows.length, to); k++) {
-        process.stdout.write('\nROW ' + k + '\n');
+        mark('ROW ' + k);
         let r;
         try { r = await measure(rows[k], 'regtest'); } catch (e) { r = { name: rows[k].name, status: 'probe_error ' + String(e.message).slice(0, 80) }; }
-        process.stdout.write('\nRESULT ' + JSON.stringify(r) + '\n');
+        mark('RESULT ' + JSON.stringify(r));
     }
 }
 
@@ -72,9 +76,10 @@ function runBatch(rows, ks, work, out, pass) {
         const list = ks.map((k) => rows[k]);
         const file = path.join(work, 'batch' + ks[0] + '_' + PASSES.indexOf(pass) + '.json');
         fs.writeFileSync(file, JSON.stringify(list));
-        const proc = spawn(process.execPath, ['--trace-gc-nvp', '--max-old-space-size=448', ...pass.flags, __filename, '--child', file, '0', String(list.length)],
+        const proc = spawn(process.execPath, ['--trace-gc-nvp', '--max-old-space-size=448', ...pass.flags, runScript, __filename, '--child', file, '0', String(list.length)],
             { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, FC_SEED: '1' } });
-        let buf = '', host = new Set(), marked = false, cur = -1, per = new Map(), got = 0;
+        const host = new Set();
+        let buf = '', marked = false, cur = -1, per = new Map(), got = 0;
         const line = (l) => {
             if (l === 'HOSTMARK') { marked = true; return; }
             if (l.startsWith('ROW ')) { cur = Number(l.slice(4)); per = new Map(); return; }
@@ -115,7 +120,7 @@ async function measureAll(work, width) {
         for (let k = 0; k < todo.length; k += 80) batches.push([pass, todo.slice(k, k + 80)]);
     }
     await Promise.all(Array.from({ length: width }, async () => {
-        while (batches.length) { let [pass, ks] = batches.shift(); while (ks.length) ks = await runBatch(rows, ks, work, out, pass); }
+        while (batches.length) { const [pass, first] = batches.shift(); let ks = first; while (ks.length) ks = await runBatch(rows, ks, work, out, pass); }
     }));
     return fs.readFileSync(out, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
 }

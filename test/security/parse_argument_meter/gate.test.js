@@ -14,6 +14,7 @@
 // @ts-nocheck
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
 const {
     PARSE_ARGUMENT_METER_ACTIVATION,

@@ -11,6 +11,7 @@
 'use strict';
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const XChainVM = require('../../../src/index.js');
 const {
     build, baseReadOnly, mkGas, mkState, mkCollector, SCHEDULE, buildGateway,

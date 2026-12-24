@@ -20,18 +20,20 @@
 const assert = require('assert');
 const path = require('path');
 const { spawn } = require('child_process');
-const { ALLOCATION_HEAP_LIMIT_MB } = require('../../../src/metering/allocation_costs.js');
 const { RELATIVES } = require('./helpers/relative_programs.js');
 
 const helper = path.join(__dirname, 'helpers', 'relative_programs.js');
+const runScript = path.join(__dirname, '..', '..', 'helpers', 'deep_stack', 'run_script.js');
 const RUNS = Number(process.env.COPY_RUNS) || 1;
 const WIDTH = Number(process.env.COPY_WIDTH) || 4;
 const PARTS = 16;
-const HALF_HEAP = ALLOCATION_HEAP_LIMIT_MB * 1048576 / 2;
+// Half the 112 MB heap these programs were first held to. The limit is far above it now;
+// this line shows when a price stops covering what it pays for.
+const HALF_HEAP = 56 * 1048576;
 
 function outcomes(part) {
     return new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, [helper, String(part), String(PARTS)], { env: { ...process.env, FC_SEED: '1' } });
+        const child = spawn(process.execPath, [runScript, helper, String(part), String(PARTS)], { env: { ...process.env, FC_SEED: '1' } });
         let text = '';
         child.stdout.on('data', (d) => { text += d; });
         child.stderr.resume();

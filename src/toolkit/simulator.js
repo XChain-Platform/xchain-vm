@@ -24,8 +24,9 @@
  *   - state commit: after a successful execute, stateChanges are applied and
  *     stateDeletes removed from the contract's own k/v store (the indexer
  *     commits VM output to the contract's state rows).
- *   - block lifecycle: beginBlock / endBlock bracket execution; the compile
- *     cache is per-block and cleared on advance.
+ *   - block lifecycle: beginBlock / endBlock bracket execution. Compiled
+ *     contracts are reused within a block and dropped on advance, except under
+ *     an engine rule, where every call compiles from source.
  *   - read-only snapshots: balances, tokenInfo, the oracle, cross-chain,
  *     attestation, poll and contract-stake data use the same plain-snapshot
  *     shapes the indexer threads into execute(). Stake and attestation seeds

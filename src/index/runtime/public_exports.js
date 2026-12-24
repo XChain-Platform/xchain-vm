@@ -43,6 +43,7 @@ const {
     isLintGlobalAliasActive, EXEC_LINT_GAS_BYTES_PER_UNIT, isExecLintActive,
     RETURN_OVERSIZE_ACTIVATION, isReturnOversizeActive,
 } = require('./activations.js');
+const { METERED_SIZE_LIMIT_ACTIVATION, isMeteredSizeLimitActive } = require('../height_gates/metered_size_limit.js');
 const consensusRuntime = require('../../consensus-runtime.js');
 const { HostFaultError } = require('../../errors.js');
 const sandbox = require('../../sandbox.js');
@@ -52,6 +53,7 @@ const { HOST_CALL_BOUNDS_ACTIVATION, isHostCallBoundsActive } = require('../host
 const { GATEWAY_OWN_KEY_ACTIVATION, isGatewayOwnKeyActive } = require('../height_gates/gateway_own_key.js');
 const { ATTEST_REQUEST_BYTES_ACTIVATION, isAttestRequestBytesActive } = require('../height_gates/attest_request_bytes.js');
 const { ALLOCATION_METER_ACTIVATION, isAllocationMeterActive } = require('../height_gates/allocation_meter.js');
+const { NATIVE_DEPTH_ACTIVATION, isNativeDepthActive } = require('../height_gates/native_depth.js');
 const { MATH_EXACT_ARITH_ACTIVATION, isMathExactArithActive } = require('../height_gates/math_exact_arith.js');
 const { VM_PAYABLE_ADDRESS_ACTIVATION, isVmPayableAddressActive } = require('../height_gates/payable_address.js');
 const { PER_ELEMENT_METER_ACTIVATION, isPerElementMeterActive } = require('../per_element_meter.js');
@@ -112,6 +114,10 @@ function attachHeightGates(target) {
     // `return_oversize_heights.RETURN_OVERSIZE_ACTIVATION`.
     target.RETURN_OVERSIZE_ACTIVATION = RETURN_OVERSIZE_ACTIVATION;
     target.isReturnOversizeActive = isReturnOversizeActive;
+    // Metered size refusal, twinned with the indexer registry row
+    // `metered_size_limit_heights.METERED_SIZE_LIMIT_ACTIVATION`.
+    target.METERED_SIZE_LIMIT_ACTIVATION = METERED_SIZE_LIMIT_ACTIVATION;
+    target.isMeteredSizeLimitActive = isMeteredSizeLimitActive;
 }
 
 function attachTimeGates(target) {
@@ -265,6 +271,7 @@ function attachStatics(target) {
         GATEWAY_OWN_KEY_ACTIVATION: { value: GATEWAY_OWN_KEY_ACTIVATION }, isGatewayOwnKeyActive: { value: isGatewayOwnKeyActive },
         ATTEST_REQUEST_BYTES_ACTIVATION: { value: ATTEST_REQUEST_BYTES_ACTIVATION }, isAttestRequestBytesActive: { value: isAttestRequestBytesActive },
         ALLOCATION_METER_ACTIVATION: { value: ALLOCATION_METER_ACTIVATION }, isAllocationMeterActive: { value: isAllocationMeterActive },
+        NATIVE_DEPTH_ACTIVATION: { value: NATIVE_DEPTH_ACTIVATION }, isNativeDepthActive: { value: isNativeDepthActive },
         MATH_EXACT_ARITH_ACTIVATION: { value: MATH_EXACT_ARITH_ACTIVATION }, isMathExactArithActive: { value: isMathExactArithActive },
         VM_PAYABLE_ADDRESS_ACTIVATION: { value: VM_PAYABLE_ADDRESS_ACTIVATION }, isVmPayableAddressActive: { value: isVmPayableAddressActive },
         PER_ELEMENT_METER_ACTIVATION: { value: PER_ELEMENT_METER_ACTIVATION }, isPerElementMeterActive: { value: isPerElementMeterActive },

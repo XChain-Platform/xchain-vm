@@ -129,6 +129,24 @@ const NODE_ROWS = [
     N('AssignmentPattern', 'default params', 'function g(x={},y=[]){return [x,y]}', 'a.push(g())'),
     N('RestElement', 'rest params', 'function g(...r){return r}', 'a.push(g(' + many('i', 50) + '))'),
     N('RestElement', 'array rest of a big array', GROW, 'var [x,...r]=tpl;a.push(r)'),
+    // Forms the native depth rule rewrites: constructors a derived class leaves out, parameter
+    // lists that run code, instanceof over bound functions and calls through a run-time key.
+    N('ClassDeclaration', 'derived class without a constructor', 'class K{}', 'class Q extends K{}a.push(Q)'),
+    N('ClassExpression', 'derived classes without a constructor', 'class K{}', 'a.push([' + many('class extends K{}', 30) + '])'),
+    N('NewExpression', 'default constructor', 'class K{}class L extends K{}', 'a.push([' + many('new L') + '])'),
+    N('NewExpression', 'chain of default constructors', 'class K{}for(var c=0;c<20;c++)K=class extends K{};', 'a.push(new K(i,i,i))'),
+    N('NewExpression', 'default constructors passing many arguments', 'class K{}for(var c=0;c<4;c++)K=class extends K{};var sp=Array(1000).fill(1);', 'a.push(new K(...sp))'),
+    N('NewExpression', 'default constructor of a native', 'class L extends Array{}var sp=Array(500).fill(1);', 'a.push(new L(...sp))'),
+    N('AssignmentPattern', 'default parameters that run code', 'function d(){return {}}function g(x=d(),y=d()){return x}', 'a.push([' + many('g()', 20) + '])'),
+    N('ObjectPattern', 'object pattern parameter', 'function g({x,y}){return x}var v={x:{},y:1};', 'a.push([' + many('g(v)', 20) + '])'),
+    N('ArrayPattern', 'array pattern parameter', 'function g([x,y]){return x}var v=[{},1];', 'a.push([' + many('g(v)', 20) + '])'),
+    N('FunctionExpression', 'closures with a pattern parameter', '', 'a.push([' + many('function({x}){return x}', 30) + '])'),
+    N('ArrowFunctionExpression', 'arrows with a default that runs code', '', 'a.push([' + many('(x=[])=>x', 30) + '])'),
+    N('ArrowFunctionExpression', 'arrow kept by a default parameter', 'var g=(x=()=>x)=>x;', 'a.push([' + many('g()', 20) + '])'),
+    N('MethodDefinition', 'method with a pattern parameter', 'class K{}', 'a.push(class extends K{m({x}){return x}})'),
+    N('MethodDefinition', 'constructor with a default that runs code', 'class K{constructor(x={}){this.x=x}}class L extends K{}', 'a.push([' + many('new L', 20) + '])'),
+    N('BinaryExpression', 'instanceof over bound functions', 'var B=function(){};for(var c=0;c<40;c++)B=B.bind();var o={};', 'a.push([' + many('o instanceof B', 20) + '])'),
+    N('CallExpression', 'call through a run-time key', 'var ob={m(){return {}}},mk="m";', 'a.push([' + many('ob[mk]()') + '])'),
 ];
 // Existing allocation-form rows and the node types they exercise.
 const SYN_NODE = (name) => {

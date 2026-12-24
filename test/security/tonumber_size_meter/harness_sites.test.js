@@ -14,6 +14,7 @@
 
 const assert = require('assert');
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 
 const LENGTH = 8000;
 const REGTEST = { network: 'regtest', method: 'default',

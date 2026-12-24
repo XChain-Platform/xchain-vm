@@ -26,6 +26,7 @@
 'use strict';
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -38,7 +39,9 @@ const { measure } = require('./helpers/sweep_probe.js');
 
 const TABLE = require('./bytes_per_gas.json');
 const ROOT = path.join(__dirname, '..', '..', '..');
-const HALF_HEAP = ALLOCATION_HEAP_LIMIT_MB * 1048576 / 2;
+// Half the 112 MB heap these programs were first held to. The limit is far above it now;
+// this line shows when a price stops covering what it pays for.
+const HALF_HEAP = 56 * 1048576;
 
 // The smallest heap an isolate can be given, in MB.
 const SMALL_HEAP_MB = 8;

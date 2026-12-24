@@ -20,6 +20,8 @@
 
 const { ALLOCATION_SYNTAX_REFUSAL_GAS } = require('../../../metering/allocation_costs.js');
 const { AllocationSyntaxError } = require('../../../metering/allocation_syntax.js');
+const { MeteredSizeError, maxMeteredChars } = require('../../../metering/size_limit.js');
+const { isMeteredSizeLimitActive } = require('../../height_gates/metered_size_limit.js');
 const { HostFaultError } = require('../../../errors.js');
 const { isMeteringEvalOrderActive, isCallSpreadMeterActive, isRestPatternMeterActive } = require('../activations.js');
 const { isHostStackOverflow } = require('../../../lint-core.js');
@@ -52,15 +54,21 @@ function meterContract(vm, opts, step) {
     // a pre-gate block replays byte-identically; at/after it the rest SOURCE is
     // routed through __arrspread/__objspreadmeter and the O(n) copy is billed.
     const meterRestPattern = isRestPatternMeterActive(opts.network, moBlockTime);
+    // Bound the text this run would compile, so a source some host cannot compile ends the
+    // same way on every host. The bound follows the heap limit the run gets.
+    const maxChars = isMeteredSizeLimitActive(opts.network, step.coin, step.height)
+        ? maxMeteredChars(vm.limits.maxMemory, step.allocationMeterOn) : undefined;
     try {
         return { meteredCode: vm.getMeteredCode(
             step.code, specEvalOrder, meterCallSpread, meterRestPattern, step.codeHash,
-            step.nativeStackTerminal, step.meterToNumberOn, step.allocationMeterOn) };
+            step.nativeStackTerminal, step.meterToNumberOn, step.allocationMeterOn, step.nativeDepthOn, maxChars, step.engineRuleOn) };
     } catch (e) {
         if (step.overflowIsHostFault && isHostStackOverflow(e))
             throw new HostFaultError('metering stack overflow: ' + e.message);
         if (e instanceof AllocationSyntaxError)
             return { refusal: refuseAllocationSyntax(vm, gasTracker, emissionCollector, e) };
+        if (e instanceof MeteredSizeError)
+            return { refusal: vm.errorResult(gasTracker, emissionCollector, 'error: ' + e.message) };
         return { refusal: vm.errorResult(gasTracker, emissionCollector, 'error: metering failed: ' + e.message) };
     }
 }

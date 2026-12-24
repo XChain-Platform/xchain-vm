@@ -35,7 +35,7 @@
 'use strict';
 
 const allowedUnderscored = [
-    '__asyncBlockTime', '__blockTime', '__clsBlockTime', '__codeBytes', '__codeHash', '__codeStr',
+    '__asyncBlockTime', '__blockTime', '__clockFaults', '__clsBlockTime', '__codeBytes', '__codeHash', '__codeStr',
     '__corroborate', '__effectiveDepthLimit', '__execLintCoin', '__execLintHeight', '__faultSignalOn',
     '__gasBlockTime', '__hostPrepare', '__hostStackLimit', '__isolate', '__isolateDisposed',
     '__iterSetMeterOn', '__lintBlockTime', '__lintRefusal', '__lintUnits', '__lintVerdict',
@@ -43,8 +43,8 @@ const allowedUnderscored = [
     '__overflowIsHostFault', '__pkg3Coin', '__pkg3Height', '__pkg3SandboxOn', '__psBlockTime',
     '__skBlockTime', '__specEvalOrder', '__stringResultMeterCompiler', '__stripBigIntSurface',
     '__wallBudgetMs', '__wrapperHardened', '_armedHarnessCache', '_balanceScopeWarned',
-    '_bareCallbackWarned', '_base', '_blockCache', '_blockOpen', '_broken', '_callCount',
-    '_callCounts', '_child', '_config', '_consecutiveSpawnFailures', '_defaultReturn',
+    '_bareCallbackWarned', '_base', '_blockCache', '_blockOpen', '_boundedText', '_boundedVerdicts',
+    '_broken', '_callCount', '_callCounts', '_child', '_config', '_consecutiveSpawnFailures', '_deathIsHostFault', '_deep', '_defaultReturn',
     '_defaultTxHash', '_deployGateWarned', '_depth10GasCount', '_dispatch', '_everReady',
     '_executionLog', '_executor', '_gasCeiling', '_harnessCachedData', '_harnessSource', '_inBlock',
     '_lastBrokenRetryAt', '_lastSpawnError', '_lintVerdictCache', '_liveBlockTime', '_load',
@@ -52,7 +52,7 @@ const allowedUnderscored = [
     '_preGateWarned', '_preHeightGateWarned', '_processDestroy', '_processIssue', '_processMint',
     '_processSend', '_queue', '_readyTimer', '_releaseSlot', '_resolveFilename', '_rules',
     '_sawReady', '_shuttingDown', '_snapshots', '_stakeScopeWarned', '_stakeShapeWarned', '_v8',
-    '_warnedImplicitInProcess', '_watchdogMs',
+    '_warnedImplicitInProcess', '_watchdogMs', '_workerPath',
 ];
 
 const allowedSnakeCase = [
@@ -65,6 +65,7 @@ const restrictedRequireSelector = ':function CallExpression[callee.name="require
     + ':not([arguments.0.value="child_process"])'
     + ':not([arguments.0.value="../src/toolkit/index.js"])'
     + ':not([arguments.0.value="./process-executor.js"])'
+    + ':not([arguments.0.value="../../deep_stack/dispatch.js"])'
     + ':not([arguments.0.value="v8"])';
 
 const globalIgnores = {

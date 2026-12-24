@@ -22,8 +22,7 @@
  *   - Virtual keys. The index keys of a String object or a typed array exist only
  *     once they are listed, so they are paid before the listing
  *     (__amVirtualKeys), as are the inherited keys a for-in walks.
- *   - Helper lists. The list a syntax helper walks is paid by its length when a
- *     contract calls the helper by hand (__amList).
+ *   - Helper lists. The list a syntax helper walks is paid by its length (__amList).
  ********************************************************************/
 // @ts-nocheck
 'use strict';

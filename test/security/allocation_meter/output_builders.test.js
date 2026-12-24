@@ -118,15 +118,14 @@ describe('allocation meter output builders', function () {
     it('prices flat and flatMap per copied slot', async function () {
         const base = 'var b=Array(500).fill(1),n=[b,b];';
         const calls = { flat: 'n.flat();', flatMap: 'n.flatMap(function(x){return x});' };
-        for (const network of ['regtest', 'mainnet']) {
-            const none = await run(base + 'return 1', network);
-            for (const [name, call] of Object.entries(calls)) {
-                const used = await run(base + call + 'return 1', network);
-                assert.strictEqual(used.success, true, used.error);
-                const extra = used.gasUsed - none.gasUsed;
-                if (network === 'regtest') assert.ok(extra >= 1000 * SLOT, name + ' ' + extra);
-                else assert.ok(extra < 1000 * SLOT, name + ' unarmed ' + extra);
-            }
+        const extra = async (call, network) => {
+            const none = await run(base + 'return 1', network), used = await run(base + call + 'return 1', network);
+            assert.strictEqual(used.success, true, used.error);
+            return used.gasUsed - none.gasUsed;
+        };
+        for (const [name, call] of Object.entries(calls)) {
+            const on = await extra(call, 'regtest'), off = await extra(call, 'mainnet');
+            assert.ok(on - off >= 1000 * SLOT, name + ' ' + on + ' ' + off);
         }
     });
 

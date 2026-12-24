@@ -27,6 +27,9 @@ const { NATIVE_TREATMENT, READERS } = require('../../../src/index/armed_harness/
 const { createVM, execute } = require('../../fuzz/helpers/harness.js');
 const { walkSurface } = require('./helpers/surface_walk.js');
 const { spy, wrappedNatives } = require('./helpers/native_spy.js');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
+
+const runScript = path.join(__dirname, '..', '..', 'helpers', 'deep_stack', 'run_script.js');
 
 const PARTS = 6;
 const KINDS = ['list', 'build', 'refuse', 'place', 'slot', 'small', 'none'];
@@ -35,8 +38,8 @@ const ALLOWED = new Set(Object.values(READERS).flat());
 
 // Array methods that change their receiver: harness code stands in for anything but an array.
 const IN_PLACE = new Set([...NATIVE_TREATMENT].filter(([name, row]) => row.how === 'place' && name.startsWith('globalThis.Array.prototype.')).map(([name]) => name.slice(11)));
-// Rows with no native of their own: syntax helpers and host calls.
-const HARNESS_OWN = /^globalThis\.(__|xchain\.)/;
+// Rows with no native of their own: host calls.
+const HARNESS_OWN = /^globalThis\.xchain\./;
 
 const untreated = (surface, table) => surface.filter((name) => !table.has(name));
 
@@ -54,7 +57,7 @@ function directPasses(rows) {
 
 function part(i) {
     return new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, [path.join(__dirname, 'helpers', 'native_spy.js'), String(i), String(PARTS)], { env: { ...process.env, FC_SEED: '1' } });
+        const child = spawn(process.execPath, [runScript, path.join(__dirname, 'helpers', 'native_spy.js'), String(i), String(PARTS)], { env: { ...process.env, FC_SEED: '1' } });
         let text = '', errors = '';
         child.stdout.on('data', (d) => { text += d; });
         child.stderr.on('data', (d) => { errors += d; });

@@ -34,7 +34,7 @@ const assert = require('assert');
 const { createVM, execute, XChainVM, GAS_SCHEDULE } = require('../fuzz/helpers/harness.js');
 // The execute-time source lint is metered as gas, on this divisor.
 const { EXEC_LINT_GAS_BYTES_PER_UNIT } = require('../../src/index.js');
-const { ALLOCATION_SLOT_GAS } = require('../../src/metering/allocation_costs.js');
+const { ALLOCATION_SLOT_GAS, LOOKUP_WORK, BUCKET_WORK, WORK_PER_GAS } = require('../../src/metering/allocation_costs.js');
 // The metered execute-time lint charge for a source, from the exported divisor.
 const lintGasOf = (code) => GAS_SCHEDULE.VM_COMPUTATION * Math.max(1, Math.ceil(
     Buffer.byteLength(code, 'utf8') / EXEC_LINT_GAS_BYTES_PER_UNIT));
@@ -189,13 +189,15 @@ const runAt = (code, height, network, coin, ceiling) => {
         // construction site; a body with the same loop and an argument-free collection
         // carries that overhead and no ctor charge. The meter also prices each entry the
         // ctor inserts at three slots and one gas, on top of the Pkg 3 charge of one per
-        // element; it reads the array by index, so no iterator is made.
+        // element; it reads the array by index, so no iterator is made. Each insert also pays
+        // for a lookup among the entries before it.
+        const lookups = Math.floor((500 * LOOKUP_WORK + BUCKET_WORK * 500 * 499 / 2) / WORK_PER_GAS);
         const pushBaseline = `module.exports = function(xchain){ var a=[]; for(var i=0;i<500;i++){a.push(i);} var s=new Map(null); return 500; };`;
         const pushMain = await runAt(pushBaseline, 960999, 'mainnet', 'BTC');
         const pushRegtest = await runAt(pushBaseline, 0, 'regtest', 'BTC');
         assert.ok(baselineRegtest.gasUsed - baselineMain.gasUsed <= pushRegtest.gasUsed - pushMain.gasUsed);
         assert.strictEqual(regtest.gasUsed - belowMain.gasUsed -
-            (pushRegtest.gasUsed - pushMain.gasUsed), 500 + 500 * (3 * ALLOCATION_SLOT_GAS + 1),
+            (pushRegtest.gasUsed - pushMain.gasUsed), 500 + 500 * (3 * ALLOCATION_SLOT_GAS + 1) + lookups,
             'regtest must charge the Set ctor from genesis after unrelated gated overhead is removed');
     });
 });

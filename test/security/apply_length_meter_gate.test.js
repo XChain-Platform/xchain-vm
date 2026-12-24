@@ -16,6 +16,7 @@
 // @ts-nocheck
 
 const assert = require('assert');
+const { describe } = require('../helpers/deep_stack/suite.js')(__filename);
 const runtime = require('../../src/index.js');
 const { createVM, execute, XChainVM } = require('../fuzz/helpers/harness.js');
 

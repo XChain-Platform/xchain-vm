@@ -14,6 +14,7 @@
 // @ts-nocheck
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const { createVM, execute, XChainVM } = require('../../fuzz/helpers/harness.js');
 const {
     STRING_RECEIVER_METER_ACTIVATION,
@@ -22,6 +23,8 @@ const {
 const {
     OBSERVABLE_NATIVE_INPUT_METER_ACTIVATION,
 } = require('../../../src/index/height_gates/observable_native_input_meter.js');
+
+const { SEARCH_STOP_WORK, WORK_PER_GAS } = require('../../../src/metering/allocation_costs.js');
 
 const K = 4000;
 const LATE = { height: 100, timestamp: 4000000000, hash: 'abc123' };
@@ -86,7 +89,6 @@ describe('string receiver meter: activation', function () {
         ['concat', "String.prototype.concat.call(o,'').length"],
         ['replace', "String.prototype.replace.call(o,s,'').length"],
         ['replaceAll', "String.prototype.replaceAll.call(o,s,'').length"],
-        ['__meterLen', "String.prototype.indexOf.call(o,'!')"],
     ]) {
         it(`${name} charges the coerced string instead of a spoofed length`, async function () {
             const { on, off } = await pair(`${RECEIVER}return ${call};`);
@@ -95,11 +97,26 @@ describe('string receiver meter: activation', function () {
         });
     }
 
+    // The allocation meter reads the receiver of a search itself, so there the call always
+    // pays for the text. Mainnet runs the older rule alone.
+    it('__meterLen charges the coerced string whichever rule reads it', async function () {
+        for (const network of ['mainnet', 'regtest']) {
+            const base = await run(`${RECEIVER}return '';`, network);
+            const on = await run(`${RECEIVER}return String.prototype.indexOf.call(o,'!');`, network);
+            assert.strictEqual(on.success, true, on.error);
+            assert.ok(on.gasUsed >= base.gasUsed + K, network + ': ' + on.gasUsed + ' vs ' + base.gasUsed);
+        }
+    });
+
     it('does not change the shared __meterLen charge for Array methods', async function () {
         const body = `var a=new Array(${K}).fill(1);return Array.prototype.indexOf.call(a,-1);`;
         const { on, off } = await pair(body);
         assert.strictEqual(on.gasUsed, off.gasUsed);
     });
+});
+
+(XChainVM ? describe : describe.skip)('string receiver meter: by network', function () {
+    this.timeout(60000);
 
     it('mainnet is armed while testnet before its v0.25.0 instant retains the legacy undercharge', async function () {
         const body = `${RECEIVER}return String.prototype.indexOf.call(o,'!');`;
@@ -114,10 +131,11 @@ describe('string receiver meter: activation', function () {
         assert.ok(mainnet.gasUsed >= testnet.gasUsed + K,
             `${mainnet.gasUsed} vs ${testnet.gasUsed}`);
         // Regtest also arms the allocation meter, which prices building the receiver;
-        // the call is compared as its cost over the same body without it.
+        // the call is compared as its cost over the same body without it. That meter also
+        // prices the characters the search can compare.
         const base = `${RECEIVER}return '';`;
         assert.strictEqual(armed.gasUsed - (await run(base, 'regtest')).gasUsed,
-            mainnet.gasUsed - (await run(base, 'mainnet')).gasUsed);
+            mainnet.gasUsed - (await run(base, 'mainnet')).gasUsed + Math.floor((K + SEARCH_STOP_WORK * K) / WORK_PER_GAS));
     });
 
     it('testnet charges the coerced receiver from its v0.25.0 instant', async function () {

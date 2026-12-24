@@ -53,6 +53,7 @@ const HELPERS = `    // ----- allocation meter (armed harness only) -----
     // length plus one otherwise. Each piece is a slot plus a string header.
     function __amOccurrences(s, sep) {
         var count = 0, first = __amCall(__amCharCodeAt, sep, 0), m = sep.length;
+        __amScan(s.length, m);
         for (var i = 0; i + m <= s.length; i++) {
             if (__amCall(__amCharCodeAt, s, i) !== first) continue;
             var j = 1;
@@ -169,6 +170,9 @@ const HELPERS = `    // ----- allocation meter (armed harness only) -----
     function __amOp(op, a, b) {
         if (op === 't' || op === 'T') return __amSinkFor(op === 'T', a, b);
         if (op === 'tk') return __amSinkKey();
+        if (op === 'm') { __amMember = a; __amMemberKey = b; return a; }
+        if (op === 'mk') return __amMemberKey;
+        if (op === 'mv') return __amMemberValue();
         if (op === 's') return __amSpreadSource(a);
         if (op === 'r') { __amSpreadSource(a); return a; }
         // 'O' feeds the harness spread helper, which draws on what is paid here; 'o' a
@@ -177,11 +181,13 @@ const HELPERS = `    // ----- allocation meter (armed harness only) -----
         if (op === 'o') { __amKeyedSpread(a, __amAllocGas); return a; }
         // The source of an object rest, after every other part of its pattern has run. The
         // key is new each time, so no contract can have put a property under it.
-        if (op === 'z') { __amKeyedSpread(a, __amAllocGas); return __amFreshSymbol(); }
+        if (op === 'z' || op === 'Z') { __amKeyedSpread(op === 'Z' ? __amTakeRest() : a, __amAllocGas); return __amFreshSymbol(); }
+        if (op === 'w') return __amKeepRest(a);
         if (op === 'i') return __amOwnList(a);
         if (op === 'c') return __amName(a);
         if (op === 'q') return __amRead(a, b);
         if (op === 'f') return __amForIn(a);
+        if (op === 'l' || op === 'x' || op === 'e') return __amWorkOp(op, a);
         if (op === 'k') return __amReadKey(a);
         if (op === 'a') return __amArgumentsPrice(a.arguments);
         if (op === 'g') { __gas(${ARGUMENTS_GAS} + ${PROPERTY} * __amDataLength(a)); return __amArgumentsPatch(a); }

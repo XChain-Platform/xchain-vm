@@ -53,7 +53,6 @@ const BUILT = [
     ...rows('build', 'a slot per element, from one read of the length', on(A, 'concat slice splice map filter flat flatMap toReversed toSorted toSpliced with')),
     ...rows('build', 'a slot per item before it is stored', [G + '.Array.from', G + '.Array.of', I + '.toArray']),
     ...rows('build', 'filled through the insert method, which pays for each entry', on(G, 'Map Set WeakMap WeakSet')),
-    ...rows('build', 'syntax helper; each part is paid as it is copied', on(G, '__concat __setconcat __setconcatL __tmpltag __tmpltagm __tmpl __arrspread __objspread')),
     ...rows('build', 'one string node pair per part, then its length', [G + '.String.raw']),
 ];
 
@@ -114,7 +113,7 @@ const SMALL = [
 ];
 
 const NOTHING = rows('none', '', [
-    F, 'TypedArray', ...on(G, 'Number Boolean Iterator parseFloat parseInt isFinite isNaN __objspreadmeter __gas __depth_enter __depth_exit'),
+    F, 'TypedArray', ...on(G, 'Number Boolean Iterator parseFloat parseInt isFinite isNaN'),
     'get ' + F + '.arguments', F + '[Symbol.hasInstance]', 'arguments.callee', 'get error.stack', 'set error.stack',
     'get ' + I + '.constructor', 'get ' + I + '[Symbol.toStringTag]', I + '[Symbol.iterator]', ...on(I, 'reduce forEach some every find'),
     ...on(S, 'at charAt charCodeAt codePointAt endsWith includes indexOf isWellFormed lastIndexOf startsWith toString valueOf'),

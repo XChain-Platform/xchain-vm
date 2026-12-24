@@ -54,6 +54,7 @@ const STRING_HELPERS = `    // ----- allocation meter: string builders -----
     // Where replace matches, scanning as the native does, or -1.
     function __amFirstMatch(s, pattern) {
         var m = pattern.length;
+        __amScan(s.length, m);
         for (var i = 0; i + m <= s.length; i++) {
             var j = 0;
             while (j < m && __amCall(__amCharCodeAt, s, i + j) === __amCall(__amCharCodeAt, pattern, j)) j++;

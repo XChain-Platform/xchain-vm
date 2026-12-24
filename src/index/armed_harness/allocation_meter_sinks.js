@@ -62,6 +62,7 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
             __amLengthGrow(o, n);
             return n;
         }
+        if (p === 'prototype' && typeof o === 'function') __amLinkTo(x);
         __amIndexGrow(o, p);
         return x;
     }
@@ -74,7 +75,7 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
         return { get v() { return o[k]; }, set v(x) { var p = __amKeyOf(k); o[p] = __amCharge(o, p, x); } };
     }
     function __amSinkFor(strict, o, k) {
-        var sink = __amIsObj(o) && (k === 'length' ? __isArray(o) : __amIsObj(k));
+        var sink = __amIsObj(o) && (k === 'length' ? __isArray(o) : (k === 'prototype' ? typeof o === 'function' : __amIsObj(k)));
         // The key is taken back at once, so only a call made by hand leaves one behind.
         if (__amKTop > 64) __amKTop = 0;
         if (!sink) { __amIndexGrow(o, k); __amKeys[__amKTop++] = k; return o; }
@@ -86,6 +87,37 @@ const SINK_HELPERS = `    // ----- allocation meter: write sinks, native writers
         var k = __amKTop > 0 ? __amKeys[--__amKTop] : undefined;
         __amKeys[__amKTop] = undefined;
         return k;
+    }
+    // The receiver and key of a compound member write, from the code that takes both to
+    // the one that reads the old value. No contract code runs between them.
+    var __amMember, __amMemberKey;
+    function __amMemberValue() {
+        var o = __amMember, k = __amMemberKey;
+        __amMember = __amMemberKey = undefined;
+        return o[k];
+    }
+    // The sources of the destructuring assignments under way whose object rest runs late, each
+    // with the contract frames that were open when it began. A default that throws leaves its
+    // source behind; the frame that catches was entered later than any assignment still under
+    // way, so the ones above the frames now open are the ones left behind.
+    var __amRests = __amNullArray(), __amRestAt = __amNullArray(), __amRestN = 0;
+    function __amDropRests() {
+        var frames = typeof __nstActN === 'number' && __nstOn ? __nstActN : __stackDepth;
+        while (__amRestN > 0 && __amRestAt[__amRestN - 1] > frames) __amRests[--__amRestN] = undefined;
+        return frames;
+    }
+    function __amKeepRest(x) {
+        __gas(${4 * SLOT});
+        var frames = __amDropRests();
+        __amRests[__amRestN] = x; __amRestAt[__amRestN++] = frames;
+        return x;
+    }
+    function __amTakeRest() {
+        __amDropRests();
+        if (__amRestN === 0) return undefined;
+        var x = __amRests[--__amRestN];
+        __amRests[__amRestN] = undefined;
+        return x;
     }
     // An index key opens an element gap in a fresh object: up to the index plus one,
     // or the sparse limit for a key that is an object (charged without converting it).
