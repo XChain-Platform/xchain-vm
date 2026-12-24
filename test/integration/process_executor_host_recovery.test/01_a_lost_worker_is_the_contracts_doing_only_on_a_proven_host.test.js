@@ -75,7 +75,8 @@ async function withWorkers(env, fn) {
     (process.platform === 'linux' ? it : it.skip)('no address space limit turns "return 1" into a contract result', function () {
         const script = path.join(__dirname, 'support', 'limited_host_child.js');
         const seen = new Set();
-        for (const kb of [1080000, 1085000, 1090000, 1100000]) {
+        // The parent starts only sometimes up to 1100000 KB, and always from 1120000 KB.
+        for (const kb of [1080000, 1085000, 1090000, 1100000, 1120000, 1200000]) {
             const r = spawnSync('bash', ['-c', 'ulimit -c 0; ulimit -v ' + kb + '; exec "$0" "$1"', process.execPath, script],
                 { encoding: 'utf8', timeout: 30000 });
             const line = (r.stdout || '').split('\n').find((l) => l.startsWith('@@'));
