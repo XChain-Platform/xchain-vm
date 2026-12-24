@@ -79,6 +79,10 @@ describe('consensus parameters are frozen (track 8 guard)', function () {
         assertCoinMapV1013Armed(vm.RETURN_OVERSIZE_ACTIVATION, vm.isReturnOversizeActive);
     });
 
+    it('MATH_EXACT_ARITH_ACTIVATION is frozen, armed at the v1.0.13 heights, and active on regtest', function () {
+        assertCoinMapV1013Armed(vm.MATH_EXACT_ARITH_ACTIVATION, vm.isMathExactArithActive);
+    });
+
     it('METERED_SIZE_LIMIT_ACTIVATION is frozen, armed at the v1.0.13 heights, and active on regtest', function () {
         assertCoinMapV1013Armed(vm.METERED_SIZE_LIMIT_ACTIVATION, vm.isMeteredSizeLimitActive);
     });

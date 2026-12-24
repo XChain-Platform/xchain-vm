@@ -39,10 +39,7 @@ describe('static allocation and closure meter gate', function () {
             'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
         };
         assert.deepStrictEqual(XChainVM.ALLOCATION_METER_ACTIVATION, armed);
-        assert.deepStrictEqual(XChainVM.MATH_EXACT_ARITH_ACTIVATION, {
-            'BTC:mainnet': null, 'LTC:mainnet': null, 'DOGE:mainnet': null,
-            'BTC:testnet': null, 'LTC:testnet': null, 'DOGE:testnet': null,
-        });
+        assert.deepStrictEqual(XChainVM.MATH_EXACT_ARITH_ACTIVATION, armed);
         assert.strictEqual(XChainVM.isAllocationMeterActive('regtest', 'BTC', 0), true);
         assert.strictEqual(XChainVM.isAllocationMeterActive('mainnet', 'BTC', 982199), false);
         assert.strictEqual(XChainVM.isAllocationMeterActive('mainnet', 'BTC', 982200), true);

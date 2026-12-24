@@ -109,7 +109,7 @@ describe('exact bounded contract arithmetic', function () {
             /math error: exact operation exceeds exponent bound/);
     });
 
-    it('activates only on regtest through the contract gateway', async function () {
+    it('activates through the contract gateway from regtest genesis', async function () {
         const code = `module.exports=function(x){var b='${big}';return x.math.subtract(x.math.add(b,'1'),b);};`;
         const vm = createVM({ maxCpuTimeMs: 30000 });
         vm.beginBlock();
@@ -119,7 +119,25 @@ describe('exact bounded contract arithmetic', function () {
             assert.strictEqual(off.returnValue, '"-7"');
             assert.strictEqual(on.returnValue, '"1"');
             assert.ok(on.gasUsed > off.gasUsed);
-            assert.strictEqual(XChainVM.isMathExactArithActive('testnet', 'BTC', 999999), false);
+        } finally { vm.endBlock(); }
+    });
+});
+
+describe('exact bounded contract arithmetic', function () {
+    this.timeout(30000);
+
+    it('switches the contract gateway at each public chain height', async function () {
+        const code = `module.exports=function(x){var b='${big}';return x.math.subtract(x.math.add(b,'1'),b);};`;
+        const vm = createVM({ maxCpuTimeMs: 30000 });
+        vm.beginBlock();
+        try {
+            for (const [key, height] of Object.entries(XChainVM.MATH_EXACT_ARITH_ACTIVATION)) {
+                const [coin, network] = key.split(':');
+                const at = (h) => execute(vm, code, {
+                    network, contractAddress: 'C:' + coin + ':1', blockContext: { ...BLOCK, height: h } });
+                assert.strictEqual((await at(height - 1)).returnValue, '"-7"', key + ' below');
+                assert.strictEqual((await at(height)).returnValue, '"1"', key + ' at');
+            }
         } finally { vm.endBlock(); }
     });
 
