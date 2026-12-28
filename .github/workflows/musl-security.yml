@@ -32,6 +32,11 @@ jobs:
     container:
       image: node:22.23.4-alpine@sha256:ce8d97f7cfc7c5386421eb932df20a29df99b1a7f469f6157d5c9956702ffadc
     timeout-minutes: 30
+    # Three parts side by side; together they run every file of test:security and test:determinism.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [security, growth-hooks, determinism]
     steps:
       - name: Install build toolchain
         run: apk add --no-cache bash python3 make g++ git
@@ -60,7 +65,13 @@ jobs:
           NODE
 
       - name: Run security tests
+        if: matrix.part == 'security'
         run: npm run test:security
 
-      - name: Run determinism tests
-        run: npm run test:determinism
+      - name: Run the growth hook tests
+        if: matrix.part == 'growth-hooks'
+        run: npx --no-install mocha --timeout 60000 test/preflight.test.js test/determinism/allocation_meter/growth_hooks.test.js
+
+      - name: Run the other determinism tests
+        if: matrix.part == 'determinism'
+        run: npm run test:determinism -- --ignore test/determinism/allocation_meter/growth_hooks.test.js

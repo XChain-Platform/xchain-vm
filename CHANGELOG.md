@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.13] - 2026-12-28
+
+### Changed
+
+- The new contract rules start at the same heights as in the indexer.
+- Armed MATH_EXACT_ARITH_ACTIVATION on mainnet at BTC 982272, LTC 3238988 and DOGE 6520420.
+- Armed MATH_EXACT_ARITH_ACTIVATION on testnet at BTC 169121, LTC 5206175 and DOGE 68219171.
+
 ## [1.0.4] - 2026-12-15
 
 ### Changed
