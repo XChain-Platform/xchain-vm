@@ -31,7 +31,7 @@ const GAS_SCHEDULE = {
 const REFUSED = 'error: contract too large to run once metered';
 const ENGINE_REFUSED = 'error: Code generation from strings disallowed for this context';
 
-function runner(VM, network, limits, height = 982199) {
+function runner(VM, network, limits, height = 982271) {
     const vm = new VM({ execution: 'in-process', gasSchedule: GAS_SCHEDULE, gasCeiling: 1000000, limits });
     const ctx = { state: {}, method: 'default', params: [], caller: 'a', contractAddress: 'C:BTC:1', contractIndex: 1,
         network, blockContext: { height, timestamp: 1900000000, hash: 'ab' } };

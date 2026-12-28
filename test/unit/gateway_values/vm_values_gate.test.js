@@ -50,17 +50,17 @@ function makeVm(execution) {
 describe('VM value hardening activation gates', function () {
     it('arms live networks at the v1.0.13 instants and enables both rules on regtest', function () {
         for (const map of [GATEWAY_OWN_KEY_ACTIVATION, ATTEST_REQUEST_BYTES_ACTIVATION]) {
-            assert.strictEqual(map.mainnet, 1798588800);
-            assert.strictEqual(map.testnet, 1798372800);
+            assert.strictEqual(map.mainnet, 1798632000);
+            assert.strictEqual(map.testnet, 1798520400);
             assert.strictEqual(map.regtest, 0);
             assert.strictEqual(Object.isSealed(map), true);
         }
         assert.strictEqual(isGatewayOwnKeyActive('regtest', 0), true);
         assert.strictEqual(isAttestRequestBytesActive('regtest', 0), true);
-        assert.strictEqual(isGatewayOwnKeyActive('mainnet', 1798588799), false);
-        assert.strictEqual(isGatewayOwnKeyActive('mainnet', 1798588800), true);
-        assert.strictEqual(isAttestRequestBytesActive('testnet', 1798372799), false);
-        assert.strictEqual(isAttestRequestBytesActive('testnet', 1798372800), true);
+        assert.strictEqual(isGatewayOwnKeyActive('mainnet', 1798631999), false);
+        assert.strictEqual(isGatewayOwnKeyActive('mainnet', 1798632000), true);
+        assert.strictEqual(isAttestRequestBytesActive('testnet', 1798520399), false);
+        assert.strictEqual(isAttestRequestBytesActive('testnet', 1798520400), true);
         assert.strictEqual(isAttestRequestBytesActive('unknown', 0), false);
     });
 

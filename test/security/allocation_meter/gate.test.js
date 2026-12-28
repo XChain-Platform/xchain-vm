@@ -35,16 +35,16 @@ describe('static allocation and closure meter gate', function () {
 
     it('is armed at the v1.0.13 heights, active on regtest, and partitions metered source', function () {
         const armed = {
-            'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
-            'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
+            'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+            'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
         };
         assert.deepStrictEqual(XChainVM.ALLOCATION_METER_ACTIVATION, armed);
         assert.deepStrictEqual(XChainVM.MATH_EXACT_ARITH_ACTIVATION, armed);
         assert.strictEqual(XChainVM.isAllocationMeterActive('regtest', 'BTC', 0), true);
-        assert.strictEqual(XChainVM.isAllocationMeterActive('mainnet', 'BTC', 982199), false);
-        assert.strictEqual(XChainVM.isAllocationMeterActive('mainnet', 'BTC', 982200), true);
-        assert.strictEqual(XChainVM.isAllocationMeterActive('testnet', 'BTC', 168719), false);
-        assert.strictEqual(XChainVM.isAllocationMeterActive('testnet', 'BTC', 168720), true);
+        assert.strictEqual(XChainVM.isAllocationMeterActive('mainnet', 'BTC', 982271), false);
+        assert.strictEqual(XChainVM.isAllocationMeterActive('mainnet', 'BTC', 982272), true);
+        assert.strictEqual(XChainVM.isAllocationMeterActive('testnet', 'BTC', 169120), false);
+        assert.strictEqual(XChainVM.isAllocationMeterActive('testnet', 'BTC', 169121), true);
         assert.strictEqual(XChainVM.isAllocationMeterActive('unknown', 'BTC', 0), false);
         const code = 'var a={p:1}, f=()=>1;';
         assert.strictEqual(meterCode(code), meterCode(code, { meterAllocations: false }));

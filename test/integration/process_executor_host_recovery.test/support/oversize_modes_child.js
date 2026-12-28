@@ -21,7 +21,7 @@ const { ContractSimulator } = require('../../../../src/toolkit/simulator.js');
 
 const NETWORK = process.env.XVM_TEST_NETWORK || 'mainnet';
 // One block below the BTC mainnet activation of the size limit, memory and depth rules.
-const AT = { network: NETWORK, blockContext: { height: 982199, timestamp: 1900000000, hash: 'ab' } };
+const AT = { network: NETWORK, blockContext: { height: 982271, timestamp: 1900000000, hash: 'ab' } };
 const ONE = 'module.exports = function(){ return 1; };';
 const NAMES = process.argv.slice(2);
 if (NAMES.includes('AT_LIMIT') || NAMES.includes('OVER_LIMIT')) {

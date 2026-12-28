@@ -13,8 +13,12 @@ const { resolveRegtestGenesisHeightGate } = require('./regtest_genesis.js');
 const { ADDRESS_PARAMS } = require('../../protocol/payable_address.js');
 
 const VM_PAYABLE_ADDRESS_ACTIVATION = Object.freeze({
-    'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
-    'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
+    'BTC:mainnet': 982272,
+    'LTC:mainnet': 3238988,
+    'DOGE:mainnet': 6520420,
+    'BTC:testnet': 169121,
+    'LTC:testnet': 5206175,
+    'DOGE:testnet': 68219171,
 });
 
 function isVmPayableAddressActive(network, coin, blockHeight) {

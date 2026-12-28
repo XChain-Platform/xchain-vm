@@ -22,7 +22,7 @@ const REGTEST = { network: 'regtest', method: 'default',
 // Testnet above the native stack height and below the allocation meter height. The meter, on
 // from genesis on regtest, takes the helpers off the global object.
 const TESTNET_HIGH = { network: 'testnet', coin: 'BTC', method: 'default',
-    blockContext: { height: 168719, timestamp: 4000000000, hash: 'tonumber-helper-globals' } };
+    blockContext: { height: 169120, timestamp: 4000000000, hash: 'tonumber-helper-globals' } };
 // Testnet below the native stack height, so the legacy array spread helper is the live one.
 const TESTNET_LOW = { network: 'testnet', coin: 'BTC', method: 'default',
     blockContext: { height: 1, timestamp: 4000000000, hash: 'tonumber-helper-globals' } };

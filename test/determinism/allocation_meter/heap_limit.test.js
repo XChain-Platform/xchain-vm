@@ -77,7 +77,7 @@ describe('isolate heap limit under the allocation meter', function () {
 
     it('leaves the configured limit alone where the meter is not armed', async function () {
         for (const network of ['mainnet', 'testnet']) for (const maxMemory of [8, 64]) {
-            const height = network === 'mainnet' ? 982199 : 168719;
+            const height = network === 'mainnet' ? 982271 : 169120;
             const limit = await limitOf(maxMemory, network, 'BTC', height);
             assert.ok(near(limit, maxMemory), network + ' ' + maxMemory + ' => ' + limit);
         }

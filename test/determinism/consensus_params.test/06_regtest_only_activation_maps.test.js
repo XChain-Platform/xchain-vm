@@ -58,8 +58,8 @@ function assertTimeMapTestnetArmed(map, isActive) {
 
 function assertCoinMapV1013Armed(map, isActive) {
     const heights = {
-        mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
-        testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+        mainnet: { BTC: 982272, LTC: 3238988, DOGE: 6520420 },
+        testnet: { BTC: 169121, LTC: 5206175, DOGE: 68219171 },
     };
     assert.deepStrictEqual(Object.keys(map), COIN_KEYS);
     assert.ok(Object.isFrozen(map));

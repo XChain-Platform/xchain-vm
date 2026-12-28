@@ -48,7 +48,7 @@ const TESTNET_LEGACY = Number.isFinite(TESTNET_THRESHOLD)
 // The legacy testnet side also sits one second before the v0.24.0 change instant (1792303200),
 // so the host-call bounds and per-element meter armed with it leave the wrapper text and gas alone.
 // Mainnet just below the release height, where the allocation meter is still off.
-const MAINNET_UNMETERED = { ...LATE, height: 982199 };
+const MAINNET_UNMETERED = { ...LATE, height: 982271 };
 const fn = (body) => `module.exports = function(xchain) { ${body} };`;
 
 const LEGACY_STACK = (message) =>

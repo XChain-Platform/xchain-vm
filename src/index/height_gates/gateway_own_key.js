@@ -14,8 +14,8 @@
 // Contract gateway own-key reads change contract-visible values. Public networks
 // use the v1.0.13 instants, and regtest exercises the corrected rule from genesis.
 const GATEWAY_OWN_KEY_ACTIVATION = Object.seal({
-    mainnet: 1798588800,
-    testnet: 1798372800,
+    mainnet: 1798632000,
+    testnet: 1798520400,
     regtest: 0,
 });
 

@@ -41,8 +41,8 @@ function nest(depth) {
 
 function armedAtTheReleaseHeights() {
     assert.deepStrictEqual(XChainVM.NATIVE_DEPTH_ACTIVATION, {
-        'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
-        'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
+        'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+        'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
     });
     for (const coin of ['BTC', 'LTC', 'DOGE']) {
         assert.strictEqual(XChainVM.isNativeDepthActive('regtest', coin, 0), true);
@@ -83,11 +83,11 @@ describe('native depth gate', function () {
             require.cache[file].exports = { ...gate, ${name}: map };
             require(${JSON.stringify(require.resolve('../../../src/index.js'))});`], { encoding: 'utf8' });
         for (const [file, name, heights] of [
-            ['allocation_meter.js', 'ALLOCATION_METER_ACTIVATION', '168721 and 168720 and 168720'],
-            ['metered_size_limit.js', 'METERED_SIZE_LIMIT_ACTIVATION', '168720 and 168720 and 168721'],
+            ['allocation_meter.js', 'ALLOCATION_METER_ACTIVATION', '169122 and 169121 and 169121'],
+            ['metered_size_limit.js', 'METERED_SIZE_LIMIT_ACTIVATION', '169121 and 169121 and 169122'],
         ]) {
-            assert.strictEqual(load(file, name, '168720').status, 0);
-            const refused = load(file, name, '168721');
+            assert.strictEqual(load(file, name, '169121').status, 0);
+            const refused = load(file, name, '169122');
             assert.notStrictEqual(refused.status, 0);
             assert.match(refused.stderr, new RegExp('BTC:testnet has heights ' + heights));
         }
