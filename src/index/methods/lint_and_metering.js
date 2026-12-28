@@ -23,7 +23,13 @@
 const crypto = require('crypto');
 
 const { meterCode }     = require('../../metering.js');
+const { assertMeteredSize, MeteredSizeError } = require('../../metering/size_limit.js');
+const { keepNewest, textBytes } = require('../caches/sized_cache.js');
+const { verdictBytes } = require('../caches/vm_caches.js');
 const { validateSyntax, checkFloatWarnings } = require('../../syntax.js');
+
+// What a remembered refusal counts for: its key.
+const REFUSAL_BYTES = 256;
 
 module.exports = {
     /**
@@ -41,7 +47,8 @@ module.exports = {
      * across blocks (unlike _blockCache, the V8 cachedData store cleared by
      * endBlock): a contract re-executing block after block re-meters at most once
      * per (source, gate-flags) pair. Bounded by maxMeteredCacheSize with FIFO
-     * eviction; correctness holds when it is empty.
+     * eviction, and under an engine rule by the bytes held too; correctness holds
+     * when it is empty.
      *
      * A metering failure (invalid source) is propagated by throwing and is NOT
      * cached: the miss path stays simple and the cache holds only valid output.
@@ -56,32 +63,53 @@ module.exports = {
      * @param {boolean} [nativeStackTerminal] - native stack activation; a fourth key bit,
      *        so armed and unarmed executions never share a metered source
      * @param {boolean} [meterToNumber] - ToNumber size-meter activation
+     * @param {boolean} [meterAllocations] - allocation-meter activation
+     * @param {boolean} [nativeDepth] - native depth activation
+     * @param {number} [maxChars] - throw MeteredSizeError for a longer metered source, whose text
+     *        is never cached: under an engine rule the refusal is, by the limit it met
+     * @param {boolean} [bounded] - an engine rule is on (caches/rule_scope.js)
      * @returns {string} metered source
      */
     getMeteredCode(code, specEvalOrder, meterCallSpread, meterRestPattern, codeHash,
         nativeStackTerminal) {
         const meterToNumber = arguments[6] === true;
+        const meterAllocations = arguments[7] === true;
+        const nativeDepth = arguments[8] === true;
+        const maxChars = arguments[9];
+        const bounded = arguments[10] === true;
+        const cache = bounded ? this._boundedText : this._meteredCache;
         const key = (codeHash || crypto.createHash('sha256').update(code).digest('hex')) +
             ':' + (specEvalOrder ? '1' : '0') + (meterCallSpread ? '1' : '0') +
             (meterRestPattern ? '1' : '0') + (nativeStackTerminal ? '1' : '0') +
-            (meterToNumber ? '1' : '0');
-        const hit = this._meteredCache.get(key);
-        if (hit !== undefined) return hit;
-        const metered = meterCode(code, {
+            (meterToNumber ? '1' : '0') + (meterAllocations ? '1' : '0') + (nativeDepth ? '1' : '0');
+        const hit = cache.get(key);
+        if (hit !== undefined) {
+            assertMeteredSize(hit.length, maxChars);
+            return hit;
+        }
+        const refusal = key + ':over' + maxChars;
+        if (cache.has(refusal)) throw new MeteredSizeError();
+        const meter = () => meterCode(code, {
             specEvalOrder: specEvalOrder,
             meterCallSpread: meterCallSpread,
             meterRestPattern: meterRestPattern,
             nativeStackTerminal: !!nativeStackTerminal,
-            meterToNumber: !!meterToNumber
+            meterToNumber: !!meterToNumber,
+            meterAllocations: !!meterAllocations,
+            nativeDepth,
+            maxChars
         });
-        // FIFO-evict the oldest entry at capacity (Map preserves insertion order).
+        let metered;
+        try {
+            metered = meter();
+            assertMeteredSize(metered.length, maxChars);
+        } catch (e) {
+            if (bounded && e instanceof MeteredSizeError) keepNewest(cache, refusal, '', () => REFUSAL_BYTES, this.limits.maxMeteredCacheSize);
+            throw e;
+        }
         // This cache never feeds consensus, so the eviction policy is a pure
         // memory/hit-rate tradeoff, not a determinism concern.
-        if (this._meteredCache.size >= this.limits.maxMeteredCacheSize) {
-            const oldest = this._meteredCache.keys().next().value;
-            if (oldest !== undefined) this._meteredCache.delete(oldest);
-        }
-        this._meteredCache.set(key, metered);
+        keepNewest(cache, key, metered, textBytes, this.limits.maxMeteredCacheSize);
         return metered;
     },
 
@@ -98,8 +126,8 @@ module.exports = {
      * and then acorn-parses the source; paying that on every execute of a hot contract
      * would put an isolate spawn on the execution path. The CALLER charges the lint gas
      * unconditionally, before consulting this cache, so cache state can never move
-     * gasUsed. Bounded by maxMeteredCacheSize with FIFO eviction (a pure memory/hit-rate
-     * tradeoff, not a determinism concern); correctness holds when it is empty.
+     * gasUsed. Bounded like the metered-source cache (a pure memory/hit-rate tradeoff,
+     * not a determinism concern); correctness holds when it is empty.
      *
      * @param {string} code
      * @param {boolean} enforceBannedAsync
@@ -120,6 +148,8 @@ module.exports = {
      *        means off so historical execute-time verdicts stay unchanged.
      * @param {boolean} [enforceLintTokenizerComplete] - refuse a source the depth-scan
      *        tokenizer cannot read to its end (own block-time gate); omitted means off.
+     * @param {boolean} [bounded] - an engine rule is on (caches/rule_scope.js); it picks
+     *        the cache and never the verdict, so it has no key bit
      * @returns {{valid: boolean, error?: string}}
      */
     getLintVerdict(
@@ -154,7 +184,8 @@ module.exports = {
             (syntaxDepth ? '1' : '0') +
             (regexGroupDepth ? '1' : '0') +
             (tokenizerComplete ? '1' : '0');
-        const hit = this._lintVerdictCache.get(key);
+        const cache = arguments[13] === true ? this._boundedVerdicts : this._lintVerdictCache;
+        const hit = cache.get(key);
         if (hit !== undefined) return hit;
         const verdict = validateSyntax(code, {
             enforceBannedAsync:      enforceBannedAsync,
@@ -170,11 +201,7 @@ module.exports = {
             enforceLintRegexGroupDepth: regexGroupDepth,
             enforceLintTokenizerComplete: tokenizerComplete
         });
-        if (this._lintVerdictCache.size >= this.limits.maxMeteredCacheSize) {
-            const oldest = this._lintVerdictCache.keys().next().value;
-            if (oldest !== undefined) this._lintVerdictCache.delete(oldest);
-        }
-        this._lintVerdictCache.set(key, verdict);
+        keepNewest(cache, key, verdict, verdictBytes, this.limits.maxMeteredCacheSize);
         return verdict;
     },
 

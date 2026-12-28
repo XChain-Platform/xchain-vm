@@ -26,7 +26,10 @@ const DEFAULT_LIMITS = {
     maxStateKeys:      10000,
     maxStateValueSize: 65536,
     maxCodeSize:       MAX_CODE_SIZE,
-    maxBlockCacheSize: 1000
+    maxBlockCacheSize: 1000,
+    // Metered text a worker keeps under an engine rule; lint verdicts add a sixteenth.
+    // Only speed and memory depend on it.
+    maxCacheBytes:     96 * 1024 * 1024
 };
 
 function resolveLimits(limits) {
@@ -50,6 +53,7 @@ function resolveLimits(limits) {
     // Emission cap: a missing maxEmissions made EmissionCollector compare against
     // undefined, so a partial limits object allowed unlimited emissions.
     if (!Number.isInteger(out.maxEmissions))      out.maxEmissions      = DEFAULT_LIMITS.maxEmissions;
+    if (!Number.isInteger(out.maxCacheBytes))     out.maxCacheBytes     = DEFAULT_LIMITS.maxCacheBytes;
     return out;
 }
 

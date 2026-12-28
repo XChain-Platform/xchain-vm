@@ -19,6 +19,7 @@ const assert = require('assert');
 const nodeVM = require('vm');
 const runtime = require('../../src/index.js');
 const { createVM, execute, XChainVM } = require('../fuzz/helpers/harness.js');
+const { describe } = require('../helpers/deep_stack/suite.js')(__filename);
 const harnessPart5 = require('../../src/index/runtime/harness_part_5.js');
 
 const K = 100000;
@@ -143,7 +144,8 @@ function defineTestnetActivationCase(run) {
         }
         assert.strictEqual(rawArmed.returnValue, controlArmed.returnValue);
         const rawDelta = rawArmed.gasUsed - rawLegacy.gasUsed;
-        const controlDelta = controlArmed.gasUsed - controlLegacy.gasUsed;
+        // Regtest's allocation meter also prices the control's two concats by their length.
+        const controlDelta = controlArmed.gasUsed - controlLegacy.gasUsed - (K + 1) - (K + 2);
         assert.ok(rawDelta - controlDelta >= K,
             `raw delta ${rawDelta}, same-length control delta ${controlDelta}`);
     });

@@ -93,8 +93,8 @@ const path   = require('path');
         { name: 'brace-expansion', minSafe: [5, 0, 9], majorSeries: 5 },
         // Coupled to the entry above: brace-expansion 5.x dropped its CommonJS
         // default export, so minimatch must use its named `expand` import. The
-        // 11.0.9 floor also excludes the vulnerable minimatch release range.
-        { name: 'minimatch', minSafe: [11, 0, 9], majorSeries: 11 },
+        // 11.0.10 floor also excludes the vulnerable minimatch release range.
+        { name: 'minimatch', minSafe: [11, 0, 10], majorSeries: 11 },
         // glob <14.0.2 permits command injection through its CLI. The fleet
         // override keeps every tool on the patched 14.x implementation.
         { name: 'glob', minSafe: [14, 0, 6], majorSeries: 14 },

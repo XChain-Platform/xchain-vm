@@ -104,6 +104,15 @@ const MATH_PINNED = Object.freeze({
     precision: 64
 });
 
+// Limits of the exact contract arithmetic that src/math.js applies behind the
+// MATH_EXACT_ARITH gate. They are kept apart from MATH_PINNED, whose recorded epoch
+// digest covers the arithmetic every block runs.
+const MATH_EXACT_PINNED = Object.freeze({
+    precision: 528,
+    maxOutputLength: 256,
+    gasPerChar: 1
+});
+
 // AST-metering toolchain consensus pin (item 5012). meterCode() parses with acorn,
 // walks with acorn-walk, and regenerates with astring; the number and placement of
 // injected __gas() points (and therefore gasUsed, which feeds contract_hash and the
@@ -344,7 +353,7 @@ function describeDependencyMismatch(result) {
 }
 
 module.exports = {
-    PINNED, MATH_PINNED, AST_TOOLCHAIN_PINNED, RUNTIME_ADDON_PINNED, REFERENCE_NODE, CONSENSUS_VERSION,
+    PINNED, MATH_PINNED, MATH_EXACT_PINNED, AST_TOOLCHAIN_PINNED, RUNTIME_ADDON_PINNED, REFERENCE_NODE, CONSENSUS_VERSION,
     CONSENSUS_STATUS_TOKENS, STATUS_ERROR_PREFIXES,
     checkConsensusRuntime, describeMismatch, checkConsensusDependencies, describeDependencyMismatch
 };

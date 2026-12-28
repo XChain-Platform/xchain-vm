@@ -258,7 +258,7 @@ function registerMainnetDeployVerdictTest() {
         // Collect every own property, enumerable or not, so a flag hidden with
         // defineProperty cannot slip past; the cross-repo twin is simulator_deploy_lint_cross_repo.
         const EXPECTED = [
-            'enforceBannedAsync', 'enforceBannedGenerator', 'enforceBannedRest',
+            'enforceAllocationSyntax', 'enforceBannedAsync', 'enforceBannedGenerator', 'enforceBannedRest',
             'enforceBannedWasm', 'enforceBannedWith', 'enforceLintDestructure',
             'enforceLintGlobalAlias', 'enforceLintHardening', 'enforceLintNestingDepth',
             'enforceLintOptionalChain', 'enforceLintRegexGroupDepth', 'enforceLintSyntaxDepth',

@@ -22,9 +22,9 @@
 const crypto = require('crypto');
 const GasTracker        = require('../../gas.js');
 const { effectiveCeiling } = require('../../gas.js');
+const { ALLOCATION_HEAP_LIMIT_MB } = require('../../metering/allocation_costs.js');
 const StateManager      = require('../../state.js');
 const EmissionCollector = require('../../collector.js');
-const { buildGateway } = require('../../gateway.js');
 const sandbox = require('../../sandbox.js');
 const { HostFaultError } = require('../../errors.js');
 const { isHostFaultHaltActive } = require('../host_fault_halt_heights.js');
@@ -33,9 +33,10 @@ const { resolveAccessors, isAccessorOwnKeyActive } = require('../../readonly-acc
 const {
     BINARY_ALLOC_GATE_BLOCK_TIME, isAsyncSurfaceActive,
     isLintHardeningActive, isStateKeyNulRejectActive, isStateKeyTypeNormalizeActive,
-    isStateKeyStorableActive, isMeteringEvalOrderActive, isCallSpreadMeterActive, isRestPatternMeterActive,
+    isStateKeyStorableActive,
     pkg3CoinFromAddress, isPkg3SandboxActive, isBigIntSurfaceStripActive,
     isResourceFaultSignalActive, isNativeStackTerminalActive,
+    isAllocationMeterActive, isReturnOversizeActive, isNativeDepthActive,
 } = require('./activations.js');
 const { checkExecLint } = require('./exec_lint.js');
 const { isGasCeilingExhaustedActive } = require('../gas_ceiling_exhausted_heights.js');
@@ -43,11 +44,17 @@ const { isLintSyntaxDepthActive } = require('../lint_syntax_depth_heights.js');
 const { isToNumberSizeMeterActive } = require('../height_gates/tonumber_size_meter.js');
 const { isHostStackOverflow } = require('../../lint-core.js');
 const { executionHarnessMask, compileHarness } = require('../armed_harness/select.js');
-const { buildGatewayOptions } = require('./gateway_options.js');
+const { onDeepStack } = require('../../deep_stack/limits.js');
+const { stateTooDeep, DEPTH_FAULT } = require('../armed_harness/native_depth/host_depth.js');
+const { installGateway } = require('./gateway_options.js');
 const { makeGasReference } = require('./gas_reference.js');
 const { injectExecutionGlobals } = require('./isolate_globals.js');
 const { buildContractSource, extractReturnValue } = require('./contract_io.js');
 const { hostSetupStep } = require('./host_setup/host_setup_step.js');
+const { meterContract } = require('./metering_step/meter_contract.js');
+const { anyEngineRuleOn } = require('../caches/rule_scope.js');
+const { compileContract } = require('../caches/compile_contract.js');
+
 module.exports = {
     /**
      * Execute a smart contract method.
@@ -63,9 +70,11 @@ module.exports = {
      * @param {object} [opts.tokenInfo]      - Token info for getTokenInfo()
      * @param {object} [opts.oracleData]     - Oracle accessor
      * @param {object} [opts.crossChainData] - Cross-chain accessor
-     * @param {number} [opts.contractIndex]  - For compilation cache key
+     * @param {number} [opts.contractIndex]  - Part of the key a block's compiled contracts are kept under
      * @param {object} [opts.providerDeadlines] - { [providerId]: maxDeadlineBlocks } map; enforces
      *                                            the per-provider deadline window inside attestation.request()
+     * @param {object} [opts.providerRequestBytes] - { [providerId]: maxRequestBytes } map; enforces
+     *                                               the provider payload envelope under its gate
      * @param {number} [opts.gasCeiling]     - Per-call gas ceiling for a cross-contract callee
      *                                         (the caller-funded gasLimit reservation). Clamped to
      *                                         the constructor ceiling; omitted for top-level runs.
@@ -85,7 +94,13 @@ module.exports = {
     async execute(opts) {
         // Subprocess mode: hand the (fully serializable) opts to the forked
         // worker. Read-only data MUST be plain snapshots here, not closures.
-        if (this._executor) return this._executor.execute(opts);
+        const depthRule = isNativeDepthActive(opts.network, pkg3CoinFromAddress(opts.contractAddress),
+            opts.blockContext && Number(opts.blockContext.height));
+        const stateFault = depthRule && stateTooDeep(opts.state);
+        // Under the native depth rule every contract, whatever the VM's mode, runs on the
+        // stack deep_stack gives, so its opts must be plain data here too.
+        if (depthRule && !stateFault && !onDeepStack()) return require('../../deep_stack/dispatch.js').executeDeep(this, opts);
+        if (this._executor && !stateFault) return this._executor.execute(opts);
 
         // Per-call ceiling: a cross-contract callee runs against its caller-funded
         // reservation. Every consensus-visible gasUsed clamp below derives from
@@ -141,6 +156,7 @@ module.exports = {
         };
 
         let isolate = null;
+        if (stateFault) return this.errorResult(gasTracker, emissionCollector, DEPTH_FAULT, gasTracker.ceiling);
         // Enforce max code size before any expensive work
         const __codeStr   = opts.code || '';
         const __codeBytes = Buffer.byteLength(__codeStr, 'utf8');
@@ -174,10 +190,11 @@ module.exports = {
             // normally, so committing here forks. Raising the same
             // HostFaultError the subprocess executor raises for a spawn failure
             // routes it to the indexer's EXECUTOR_UNAVAILABLE halt-and-retry
-            // path, which writes no verdict at all.
+            // path, which writes no verdict at all. The allocation meter fixes one heap limit.
+            const allocationMeterOn = isAllocationMeterActive(opts.network, __execLintCoin, __execLintHeight);
             let env;
             try {
-                env = this.isolateManager.createIsolate();
+                env = this.isolateManager.createIsolate(allocationMeterOn ? ALLOCATION_HEAP_LIMIT_MB : undefined);
             } catch (e) {
                 throw new HostFaultError('execution isolate unavailable: ' + e.message);
             }
@@ -212,7 +229,7 @@ module.exports = {
                 stripPromise,
                 stripWasm: __pkg3SandboxOn,
                 stripBigIntSurface: __stripBigIntSurface,
-                stripFloatSurface,
+                stripFloatSurface, openCreate: allocationMeterOn, // its harness wraps, then locks, create
             }));
             // Resolve read-only data into synchronous accessor objects. Accepts
             // either plain serializable snapshots (the canonical form, required by
@@ -220,21 +237,18 @@ module.exports = {
             const accessors = resolveAccessors(opts, isAccessorOwnKeyActive(
                 opts.network, opts.blockContext && opts.blockContext.timestamp));
 
-            // Build gateway on host side
-            const gateway = buildGateway(
-                gasTracker, stateManager, emissionCollector,
-                buildGatewayOptions(this, opts, accessors),
-                this.gasSchedule,
-                execContext
-            );
-
-            // Inject gateway methods as ivm.Reference objects
-            hostSetupStep('injectGateway', () => this.injectGateway(context, gateway));
+            // Build the gateway on the host side and inject its methods
+            installGateway(this, context, opts, {
+                gasTracker, stateManager, emissionCollector, execContext, accessors,
+                coin: __pkg3Coin, height: __pkg3Height });
 
             hostSetupStep('setGas', () => context.global.setSync('__gas', makeGasReference(gasTracker, opts)));
             // Native stack activation (per-coin height), resolved once so the harness
             // hooks and the metering transform can never disagree within one execution.
-            const __nativeStackTerminal = isNativeStackTerminalActive(opts.network, __pkg3Coin, __pkg3Height);
+            // The native depth rule builds on it, so that activation switches it on too.
+            const nativeDepthOn = isNativeDepthActive(opts.network, __pkg3Coin, __pkg3Height);
+            const __nativeStackTerminal = nativeDepthOn ||
+                isNativeStackTerminalActive(opts.network, __pkg3Coin, __pkg3Height);
             const __moBlockTime = opts.blockContext && Number(opts.blockContext.timestamp);
             const meterToNumberOn = isToNumberSizeMeterActive(opts.network, __moBlockTime);
             const __iterSetMeterOn = hostSetupStep('injectExecutionGlobals', () => injectExecutionGlobals(
@@ -247,31 +261,12 @@ module.exports = {
                 opts, __pkg3Coin, __pkg3Height, hostSignals.stackFaultGateOn,
                 __nativeStackTerminal, meterToNumberOn)));
             hostSetupStep('runHarness', () => harnessScript.runSync(context));
-            // Meter the contract code. L-3 gate: resolve spec-correct `obj[k] += rhs`
-            // evaluation order from this execution's block time (isMeteringEvalOrderActive),
-            // the same network-aware route the H-5 state-key gate uses. A missing/garbage
-            // timestamp resolves to NaN, so an un-timestamped caller stays pre-gate on
-            // mainnet (legacy __setconcat order). Below the gate the transform output is
-            // byte-identical to the historical form.
-            const __specEvalOrder = isMeteringEvalOrderActive(opts.network, __moBlockTime);
-            // Same block-time route resolves the call/new argument-spread metering gate
-            // (isCallSpreadMeterActive); below it the spread is emitted verbatim (legacy).
-            const __meterCallSpread = isCallSpreadMeterActive(opts.network, __moBlockTime) || __iterSetMeterOn;
-            // ...and the destructuring-rest metering gate (isRestPatternMeterActive).
-            // Below it a rest destructure is emitted verbatim (legacy flat __gas(1)), so
-            // a pre-gate block replays byte-identically; at/after it the rest SOURCE is
-            // routed through __arrspread/__objspreadmeter and the O(n) copy is billed.
-            const __meterRestPattern = isRestPatternMeterActive(opts.network, __moBlockTime);
-            let meteredCode;
-            try {
-                meteredCode = this.getMeteredCode(
-                    __codeStr, __specEvalOrder, __meterCallSpread, __meterRestPattern, __codeHash,
-                    __nativeStackTerminal, meterToNumberOn);
-            } catch (e) {
-                if (__overflowIsHostFault && isHostStackOverflow(e))
-                    throw new HostFaultError('metering stack overflow: ' + e.message);
-                return this.errorResult(gasTracker, emissionCollector, 'error: metering failed: ' + e.message);
-            }
+            const engineRuleOn = anyEngineRuleOn(opts.network, __pkg3Coin, __pkg3Height);
+            const { meteredCode, refusal } = meterContract(this, opts, {
+                code: __codeStr, codeHash: __codeHash, coin: __pkg3Coin, height: __pkg3Height, moBlockTime: __moBlockTime, iterSetMeterOn: __iterSetMeterOn,
+                nativeStackTerminal: __nativeStackTerminal, meterToNumberOn, allocationMeterOn, nativeDepthOn, engineRuleOn,
+                overflowIsHostFault: __overflowIsHostFault, gasTracker, emissionCollector });
+            if (refusal) return refusal;
 
             // Compile the contract wrapper with the metered code injected as a string.
             // Wrap in IIFE so __contractCode/__methodName are local, not global.
@@ -281,26 +276,11 @@ module.exports = {
             // (see CONTRACT_WRAPPER_HARDENED). Pre-gate the legacy script-level
             // `let` form compiles byte-identical to the historical source.
             const __wrapperHardened = isLintHardeningActive(opts.network, __moBlockTime);
-            const fullSource = buildContractSource(opts, meteredCode, __wrapperHardened);
+            const fullSource = buildContractSource(opts, meteredCode, __wrapperHardened, allocationMeterOn, nativeDepthOn);
 
-            // Per-block compilation cache. The key MUST cover every byte that varies
-            // in the compiled source, not just opts.code. fullSource also bakes in
-            // __methodName and the __isCrossCall/__readManifest flags (and the metered
-            // body, which the L-3 eval-order gate can rewrite), so keying on opts.code
-            // alone collided two executes of the same contract at the same index that
-            // differ only by method: e.g. "increment"/"decrement" (same length) yield
-            // same-length fullSource, and V8 accepted one method's cachedData for the
-            // other, running the wrong method's bytecode. This was inert while the
-            // cache was dead (M-15); keying on sha256(fullSource) makes every cache
-            // hit byte-exact.
-            const fullHash = crypto.createHash('sha256').update(fullSource).digest('hex');
-            const cacheKey = (opts.contractIndex != null ? opts.contractIndex : '0') + ':' + fullHash;
-            let cachedData = null;
-            if (this._blockCache && this._blockCache.has(cacheKey))
-                cachedData = this._blockCache.get(cacheKey);
             let script;
             try {
-                script = this.isolateManager.compileScript(isolate, fullSource, cachedData);
+                script = compileContract(this, isolate, opts.contractIndex, fullSource, engineRuleOn);
             } catch (e) {
                 if (__overflowIsHostFault && isHostStackOverflow(e))
                     throw new HostFaultError('compilation stack overflow: ' + e.message);
@@ -308,17 +288,6 @@ module.exports = {
                     throw new HostFaultError('wrapper compilation failed: ' + e.message);
                 return this.errorResult(gasTracker, emissionCollector, 'error: compilation failed: ' + e.message);
             }
-            // Store in compilation cache
-            if (this._blockCache && !this._blockCache.has(cacheKey) &&
-                this._blockCache.size < (this.limits.maxBlockCacheSize || 1000)) {
-                try {
-                    const newCachedData = this.isolateManager.getCachedData(script);
-                    this._blockCache.set(cacheKey, newCachedData);
-                } catch (e) {
-                    // Cache extraction failure is non-fatal
-                }
-            }
-
             // Execute. Suppress HOST-side stack capture for the duration of the
             // synchronous contract run. When contract recursion overflows the OS
             // stack, V8 cannot run the isolate's prepareStackTrace hook and falls
@@ -333,7 +302,7 @@ module.exports = {
             // finally; execute() runs contracts strictly sequentially, so this
             // window overlaps no other host work. (The in-isolate stackTraceLimit
             // set by sandbox.js covers the normal, non-overflow path.)
-            let returnValue = null;
+            let returnValue = null, returnOversize = false;
             const __hostStackLimit = Error.stackTraceLimit;
             const __hostPrepare = Error.prepareStackTrace;
             Error.stackTraceLimit = 0;
@@ -344,7 +313,10 @@ module.exports = {
                 // resolved above, NOT the node's limits.maxCpuTimeMs (which binds
                 // ungated executions only). See consensus-wall-clock.js.
                 const rawReturn = script.runSync(context, { timeout: hostSignals.wallBudgetMs });
-                returnValue = extractReturnValue(rawReturn);
+                const extracted = extractReturnValue(rawReturn);
+                returnOversize = extracted.returnOversize &&
+                    isReturnOversizeActive(opts.network, __execLintCoin, __execLintHeight);
+                returnValue = returnOversize ? null : extracted.returnValue;
             } catch (execError) {
                 // Classify the error
                 return this.classifyError(execError, gasTracker, emissionCollector, opts, execContext, hostSignals);
@@ -353,7 +325,6 @@ module.exports = {
                 Error.stackTraceLimit = __hostStackLimit;
                 Error.prepareStackTrace = __hostPrepare;
             }
-
             // Activation for failing a run whose gas-exhaustion fault was caught inside the
             // isolate (the Object.* statics wrappers swallow it) and so reached the host as a
             // success. Post-gate such a run is out_of_gas at the ceiling; pre-gate it replays as
@@ -387,9 +358,9 @@ module.exports = {
                 stateChanges:   changes,
                 stateDeletes:   deletes,
                 emittedActions: emittedActions,
-                logs:           emissionCollector.getLogs()
+                logs:           emissionCollector.getLogs(),
+                ...(returnOversize ? { returnOversize: true } : {})
             };
-
         } catch (outerError) {
             // Catch-all for unexpected errors
             return this.classifyError(outerError, gasTracker, emissionCollector, opts, execContext, hostSignals);

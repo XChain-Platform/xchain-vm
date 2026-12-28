@@ -18,16 +18,17 @@
  * allocation that bypasses the isolate memory limit and triggers a
  * process-wide SIGABRT) kills only the child, never this (indexer) host.
  *
- * On a child crash or hang, the in-flight execution resolves to a
- * DETERMINISTIC resource-failure result with gasUsed = gasCeiling (same
- * charge as the timeout/OOM clamp in vm-core), so every validator maps the
- * poisoned contract to the identical result and the block ADVANCES instead
- * of the chain halting. The child is then respawned for subsequent work.
+ * On a child crash or hang the child is respawned and the execution repeated
+ * once, after a host check. A second loss resolves to a DETERMINISTIC
+ * resource-failure result with gasUsed = gasCeiling (same charge as the
+ * timeout/OOM clamp in vm-core), so every validator maps the poisoned
+ * contract to the identical result and the block ADVANCES. The deep stack
+ * worker (deep_stack/dispatch.js) repeats and settles nothing.
  *
  * Protocol (parent → child): {type:'init',config} | {type:'beginBlock'} |
  *   {type:'snapshot',token,crossChainData} | {type:'endBlock'} |
- *   {type:'execute',id,token,opts}
- * Protocol (child → parent): {type:'ready'} | {type:'snapshotAck',token} |
+ *   {type:'execute',id,token,opts[,proveHost]}
+ * Protocol (child → parent): {type:'ready'} | {type:'snapshotAck',token} | {type:'hostProven',id,token} |
  *   {type:'result',id,token,result} | {type:'hostfault',id,token,reason}
  * The snapshot is sent once per block; execute frames reference it and are
  * held until the worker's snapshotAck for that token arrives.
@@ -37,9 +38,9 @@
  * The two failure kinds are NOT interchangeable. An execution that never
  * reached the contract because of a LOCAL host fault (no isolate could be
  * spawned on this machine, opts that cannot cross IPC, a worker killed from
- * outside, a worker that sent a bad reply, a shutdown) REJECTS with
- * HostFaultError, so the caller halts and retries; only an execution where
- * the contract actually ran and killed the worker resolves hostTerminatedResult.
+ * outside, a host short of memory, a bad reply, a shutdown) REJECTS with
+ * HostFaultError, so the caller halts and retries. Only a worker lost on a
+ * host just proven able resolves hostTerminatedResult.
  ********************************************************************/
 // @ts-nocheck
 
@@ -49,7 +50,7 @@ const { HostFaultError } = require('./errors.js');
 const { effectiveCeiling } = require('./gas.js');
 const { CONSENSUS_MAX_WALL_MS } = require('./consensus-wall-clock.js');
 const { replyFault } = require('./process_executor/frames.js');
-const { isSelfInflicted, hostTerminatedResult } = require('./process_executor/termination.js');
+const { isSelfInflicted, settleLostRun } = require('./process_executor/termination.js');
 const { WorkerSnapshotChannel } = require('./process_executor/snapshot_channel.js');
 
 const WORKER_PATH = path.join(__dirname, 'vm-worker.js');
@@ -70,8 +71,12 @@ const MAX_CONSECUTIVE_SPAWN_FAILURES = 3;
 // fault), now that the per-request watchdog no longer covers queue wait.
 const WORKER_READY_TIMEOUT_MS = 30000;
 class ProcessExecutor {
-    constructor(config, releaseSlot = () => {}) {
+    constructor(config, releaseSlot = () => {}, { workerPath = WORKER_PATH, deathIsHostFault = false, wallMs = CONSENSUS_MAX_WALL_MS } = {}) {
         this._releaseSlot = releaseSlot;
+        this._workerPath = workerPath;
+        // True for the deep stack worker (deep_stack/dispatch.js): a worker that dies or
+        // hangs mid-run rejects as a host fault, whatever killed it, and settles nothing.
+        this._deathIsHostFault = deathIsHostFault;
         // Keep only the serializable VM config (drop execution mode etc.).
         this._config = {
             gasSchedule: config.gasSchedule,
@@ -82,12 +87,11 @@ class ProcessExecutor {
         // Watchdog: belt over the isolate's own wall-clock budget in case the child
         // hangs (stuck isolate, native deadlock), with a buffer so the isolate's
         // deterministic timeout wins normally. Started at DISPATCH (see flush).
-        // The floor is CONSENSUS_MAX_WALL_MS, not the node's maxCpuTimeMs: a node
+        // The floor is wallMs, by default CONSENSUS_MAX_WALL_MS, not the node's maxCpuTimeMs: a node
         // configured tighter than the consensus budget would kill the worker
         // mid-execution and return 'out_of_resource' where every other validator
         // returned the contract's real result, an operator-configurable fork.
-        const cpu = Math.max((config.limits && config.limits.maxCpuTimeMs) || 30000,
-            CONSENSUS_MAX_WALL_MS);
+        const cpu = Math.max((config.limits && config.limits.maxCpuTimeMs) || 30000, wallMs);
         this._watchdogMs = cpu + 5000;
 
         this._child = null;
@@ -129,7 +133,7 @@ class ProcessExecutor {
         this._snapshots.workerSpawned();
         let child;
         try {
-            child = fork(WORKER_PATH, [], {
+            child = fork(this._workerPath, [], {
                 // Inherit stdio so the worker's console.error (e.g. [VM TIMEOUT]) is visible.
                 stdio: ['ignore', 'inherit', 'inherit', 'ipc']
             });
@@ -175,8 +179,9 @@ class ProcessExecutor {
 
         // Initialize the worker's VM.
         this.send({ type: 'init', config: this._config });
-        // This restores the compilation-cache scope. Snapshot state is restored
-        // by workerSpawned() above and the next snapshot-channel flush.
+        // The new worker holds no compiled contract yet; an open block lets it reuse
+        // those it compiles from here on. Snapshot state is restored by workerSpawned()
+        // above and the next snapshot-channel flush.
         if (this._inBlock) this.send({ type: 'beginBlock' });
     }
 
@@ -206,13 +211,14 @@ class ProcessExecutor {
             this.flush();
             return;
         }
-        if (msg.type !== 'result' && msg.type !== 'hostfault') return;
+        if (msg.type !== 'result' && msg.type !== 'hostfault' && msg.type !== 'hostProven') return;
         const entry = this._pending.get(msg.id);
         // A reply for an id not in flight (already settled by the watchdog or an
         // exit, or a duplicate) is a no-op, never a second settle.
         if (!entry) return;
         const fault = replyFault(msg, entry.token);
         if (fault) { this.onBadReply(msg.id, fault); return; }
+        if (msg.type === 'hostProven') { entry.hostProven = true; return; }
         this._pending.delete(msg.id);
         if (entry.timer) clearTimeout(entry.timer);
         if (msg.type === 'result') {
@@ -257,16 +263,13 @@ class ProcessExecutor {
 
     // Dispatched but unresponsive past the in-isolate timeout + buffer: the
     // worker is stuck (hung isolate, native deadlock). Kill it (triggers
-    // onExit, then respawn) and resolve THIS request deterministically with
-    // the same resource-failure clamp the in-isolate timeout would have produced.
+    // onExit, then respawn). A frozen host looks the same, so settleLostRun repeats
+    // the run before it lets the hang count against the contract.
     onWatchdog(id) {
         const entry = this._pending.get(id);
         if (!entry) return;
         this._pending.delete(id);
-        // Per-entry ceiling: a host-terminated nested (cross-contract) call must
-        // clamp to its caller-funded reservation, exactly like the in-isolate
-        // clamps. A 1M charge against a 50k reservation would diverge the fee.
-        entry.resolve(hostTerminatedResult(entry.ceiling, 'watchdog timeout'));
+        settleLostRun(this._queue, entry, !this._deathIsHostFault, 'watchdog timeout', 'executor worker stopped answering');
         const child = this._child;
         if (child) { try { child.kill('SIGKILL'); } catch (e) {} }
         // Mark the killed worker un-dispatchable NOW, synchronously, so the
@@ -283,16 +286,13 @@ class ProcessExecutor {
         if (this._readyTimer) { clearTimeout(this._readyTimer); this._readyTimer = null; }
         const snapshotStuck = this._snapshots.workerLost();
 
-        // Settle only DISPATCHED requests. A self-inflicted death is the contract
-        // aborting the host: resolve it deterministically so the block advances.
-        // Any other death is local: reject so the caller halts. The executor's
-        // own kills empty _pending first; queued requests re-dispatch.
+        // Settle only DISPATCHED requests, per settleLostRun. The executor's own kills empty
+        // _pending first; queued requests, a repeated one included, go to the next worker.
         const kind = signal ? ('signal ' + signal) : ('exit ' + code);
-        const selfInflicted = isSelfInflicted(code, signal);
-        for (const [id, entry] of this._pending) {
+        const contractMayHave = !this._deathIsHostFault && isSelfInflicted(code, signal);
+        for (const entry of this._pending.values()) {
             if (entry.timer) clearTimeout(entry.timer);
-            if (selfInflicted) entry.resolve(hostTerminatedResult(entry.ceiling, kind));
-            else entry.reject(new HostFaultError('executor worker terminated externally (' + kind + ')'));
+            settleLostRun(this._queue, entry, contractMayHave, kind, this._deathIsHostFault ? 'executor worker lost mid-run' : 'executor worker terminated externally');
         }
         this._pending.clear();
         this.afterWorkerLost(!this._everReady, snapshotStuck);

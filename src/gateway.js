@@ -31,15 +31,18 @@ const { buildEmitAPI, buildRequestIdPreimage } = require('./gateway-emit.js');
 const { buildMathAPI } = require('./math.js');
 const { buildContextAPI, buildStateAPI, buildOracleAPI, buildCrossChainAPI } = require('./gateway/accessors.js');
 const { buildContractStakeAPI } = require('./gateway/contract_stake.js');
+const { isPayableAddress } = require('./protocol/payable_address.js');
 
 /**
  * Build the gateway object for contract execution.
  * @param {GasTracker} gasTracker
  * @param {StateManager} stateManager
  * @param {EmissionCollector} emissionCollector
- * @param {object} readOnlyData - { caller, contractAddress, params, blockContext, balances, tokenInfo, oracleData, crossChainData, providerDeadlines }
+ * @param {object} readOnlyData - { caller, contractAddress, params, blockContext, balances, tokenInfo, oracleData, crossChainData, providerDeadlines, providerRequestBytes }
  *   providerDeadlines: optional { [providerId]: maxDeadlineBlocks } map, injected
  *   by the host so attestation.request() enforces the per-provider window at call time.
+ *   providerRequestBytes: optional { [providerId]: maxRequestBytes } map, injected the
+ *   same way; enforced only when attestRequestBytesOn is set.
  * @param {object} gasSchedule
  * @param {object} execContext - Shared execution context { reverted: false }
  * @returns {object} The xchain gateway object
@@ -52,6 +55,10 @@ function buildGateway(gasTracker, stateManager, emissionCollector, readOnlyData,
         ...buildCrossChainAPI(gasTracker, readOnlyData, gasSchedule),
         ...buildAttestationAPI(gasTracker, emissionCollector, readOnlyData, gasSchedule),
         ...buildContractStakeAPI(gasTracker, emissionCollector, readOnlyData, gasSchedule),
+        ...(readOnlyData.payableAddressOn ? {
+            isPayableAddress: (address) => isPayableAddress(
+                address, readOnlyData.coin, readOnlyData.network)
+        } : {}),
 
         // Action emission (metered, 500 gas each; emit.execute additionally
         // reserves the callee's gasLimit; emit.crossExecute pre-pays the
@@ -83,7 +90,12 @@ function buildGateway(gasTracker, stateManager, emissionCollector, readOnlyData,
         // trips the deterministic gas ceiling instead of the host allocator. Below
         // the gate the hook is null and behaviour is unchanged.
         math: buildMathAPI(
-            readOnlyData.mathOutputMeterOn ? (units) => gasTracker.charge(units) : null
+            readOnlyData.mathOutputMeterOn ? (units) => gasTracker.charge(units) : null,
+            {
+                exactArithmetic: Boolean(readOnlyData.mathExactArithOn),
+                exactGasHook: readOnlyData.mathExactArithOn
+                    ? (units) => gasTracker.charge(units) : null,
+            }
         ),
 
         ...buildControlFlowAPI(emissionCollector, execContext)
@@ -113,29 +125,7 @@ function buildAttestationAPI(gasTracker, emissionCollector, readOnlyData, gasSch
                     throw new Error('attestation.request: providerId must be a non-empty string (max 32 bytes)');
                 if (typeof requestPayload !== 'string')
                     throw new Error('attestation.request: requestPayload must be a string');
-                // Platform-wide hard cap, and a SAFETY NET only: it is sized to
-                // the LARGEST registered provider's max_request_bytes (llm =
-                // 8192), so it says nothing about the named provider's own
-                // envelope. It does not cover a smaller provider, and today that
-                // gap is live: http_get's max_request_bytes is 2048
-                // (xchain-indexer provider_registry.js), so a 2049..8192-byte
-                // http_get payload passes every check here, is charged
-                // VM_ATTEST_REQUEST gas, lands on-chain, and is rejected
-                // host-side as 'invalid: REQUEST_PAYLOAD (exceeds provider max)'
-                // - terminal at creation, invisible to the pending pool, so the
-                // callback never fires. That is the same silent stranding the
-                // injected providerDeadlines ceiling below exists to prevent for
-                // deadlines. Closing it means injecting the per-provider
-                // envelope the same way, which tightens a consensus-visible VM
-                // outcome and so needs its own mirrored activation pair; it is
-                // deliberately NOT done here, and this comment states the gap
-                // rather than implying a coverage the cap does not have.
-                // The redundancy and deadline literals below have the same
-                // shape but no live gap: [1, 3, 5] equals both registered
-                // providers' allowed_redundancy, and llm's 20-block window is
-                // already enforced through the injected map.
-                if (Buffer.byteLength(requestPayload, 'utf8') > 8192)
-                    throw new Error('attestation.request: requestPayload exceeds 8192 bytes');
+                validateAttestPayloadSize(requestPayload, providerId, readOnlyData);
                 const callbackParamsJson = validateAttestCallback(callbackMethod, callbackParams);
                 const envelope = validateAttestOptions(options, providerId, readOnlyData);
                 return queueAttestRequest(emissionCollector, readOnlyData, providerId, requestPayload,
@@ -151,6 +141,30 @@ function buildAttestationAPI(gasTracker, emissionCollector, readOnlyData, gasSch
             }
         }
     };
+}
+
+// Request payload size for attestation.request, in UTF-8 bytes as the host counts them.
+// The 8192 cap is a platform-wide safety net sized to the LARGEST registered provider
+// (llm), so it says nothing about a smaller one: http_get allows 2048. Below the
+// request-byte activation a 2049..8192-byte http_get payload is queued here, rejected
+// by the host, and rolls back the whole EXECUTE after full gas is paid. At or above it
+// the injected per-provider map turns that into a catchable call-time error. An unknown
+// provider, or one with no finite limit, is left to the host's own checks.
+// The redundancy and deadline literals in validateAttestOptions have the same shape but
+// no live gap: [1, 3, 5] equals both providers' allowed_redundancy, and the deadline
+// window is enforced through its own injected map.
+function validateAttestPayloadSize(requestPayload, providerId, readOnlyData) {
+    const requestBytes = Buffer.byteLength(requestPayload, 'utf8');
+    if (requestBytes > 8192)
+        throw new Error('attestation.request: requestPayload exceeds 8192 bytes');
+    const providerRequestBytes = readOnlyData.providerRequestBytes;
+    if (!readOnlyData.attestRequestBytesOn || !providerRequestBytes ||
+        !Object.hasOwn(providerRequestBytes, providerId)) return;
+    const providerLimit = Number(providerRequestBytes[providerId]);
+    if (Number.isFinite(providerLimit) && requestBytes > providerLimit)
+        throw new Error('attestation.request: requestPayload ' + requestBytes +
+            ' bytes exceeds the "' + providerId + '" provider max of ' +
+            providerLimit + ' bytes');
 }
 
 // Callback shape for attestation.request: a bounded method name and a
@@ -199,7 +213,7 @@ function validateAttestOptions(options, providerId, readOnlyData) {
     // setup (readOnlyData.providerDeadlines). The [1, 100] check above is
     // a platform-wide safety net; this enforces the named provider's
     // actual window so a contract gets a throw at call time instead of a
-    // silent host-side DEADLINE rejection that strands the callback. The
+    // host-side rejection that fails and rolls back the whole EXECUTE. The
     // map mirrors the host's provider registry; an unknown providerId is
     // left to the host's own known-provider check.
     const providerDeadlines = readOnlyData.providerDeadlines;

@@ -27,7 +27,7 @@ Deterministic smart contract execution engine for the XChain Platform. Runs Java
 - **Deterministic math**: `xchain.math.*` wraps mathjs bignumber with string I/O; no floating-point; native `Math.sqrt/pow/log/log2/log10` rejected at deploy time
 - **Contract state management**: key-value state with dirty tracking, key count limits, and value size limits
 - **Deploy-time validation**: syntax checking via V8 + acorn, reserved identifier detection, banned Math/literal/async/generator/WebAssembly/rest-pattern/`with` checks, plus nesting-depth, unsupported-syntax and invalid-type rejects (the deploy-blocking set is `CONSENSUS_RULES` in `src/lint-core/constants.js`), float usage warnings
-- **Per-block compilation cache**: V8 cached compilation data eliminates redundant parsing for hot contracts
+- **Contract caches**: metered text is reused between calls, and V8 compiled data within a block. Under the allocation meter, native depth or metered size rule the text is kept within `limits.maxCacheBytes` (96 MB) and contracts are compiled from source on every call
 - **Resource limits**: configurable memory (MB), gas ceiling, emission cap, state key cap, value size cap
 - **Consensus wall-clock bound**: one execution's wall-clock budget is a protocol constant (`CONSENSUS_MAX_WALL_MS`), not a per-node setting; see below
 - **Multi-method contracts**: contracts export a function (single entry) or an object with named methods
@@ -97,7 +97,7 @@ const vm = new XChainVM({
     gasCeiling: 1000000,
     limits: {
         maxCpuTimeMs: 30000,
-        maxMemory: 8,
+        maxMemory: 8, // MB; replaced by a fixed 512 where the allocation meter is active
         maxEmissions: 50,
         maxStateKeys: 10000,
         maxStateValueSize: 65536,
@@ -164,6 +164,11 @@ the flag-day (so historical blocks replay byte-identically) and non-consensus
 callers such as benches, fuzzing and the toolkit simulator. Tightening the
 constant is a consensus tightening: it needs its own future flag-day,
 re-goldened determinism baselines, and an atomic fleet deploy.
+
+Where the allocation meter is active, natives pay for the work they do, so gas
+ends every known program in under 3 seconds of x86-64 time. The clock there is
+120 seconds (`HOST_FAULT_WALL_MS`) and only a host that has stopped working
+reaches it: `execute()` rejects with a `HostFaultError`, and no result is stored.
 
 ### Per-element charges for native built-ins (`PER_ELEMENT_METER_ACTIVATION`)
 
@@ -331,7 +336,10 @@ const sim = new ContractSimulator({ coin: 'BTC', defaultCaller: 'alice' });
 sim.setBalance('alice', 'GOLD', '1000');
 sim.setAttestationResponse('req-1', '{"ok":true}');  // and the async read surfaces
 const { contractIndex } = await sim.deploy(source, { constructorParams: ['5'] });
-const res = await sim.call(contractIndex, 'increment', ['3']); // state persists across calls
+const res = await sim.call(contractIndex, 'increment', ['3'], {
+    // Per-call deposits since this source's prior execution of this contract in the transaction.
+    transactionPayment: { XCP: '110' }
+}); // state persists across calls; the payment context does not
 
 // A controller-bound guard runs in the mode the indexer runs it: isGuard on
 // (attestation.request / emit.crossExecute throw) at the 200000 guard ceiling.
@@ -339,8 +347,11 @@ const verdict = await sim.callGuard(contractIndex, { actionType: 'SEND', from: '
 await sim.close();
 ```
 
-The `lint` gate (banned-API / float / async / syntax checks, the code-size cap,
-the `contract-meta` identity rule, + gas estimate) is pure JS and runs anywhere.
+The `lint` gate (banned-API / float / async / syntax checks, source and metered
+size caps, the allocation meter's closed syntax table, the `contract-meta`
+identity rule, + gas estimate) is pure JS and runs anywhere. Its warnings also
+name every BigInt and float typed-array or DataView surface that the sandbox
+strips when the corresponding network gate is active.
 It is stricter than a single deploy on purpose: it applies every consensus rule at
 full strength, including one whose activation is scheduled (banned-rest) or not
 yet armed, because the chain re-lints stored code at every execution and a

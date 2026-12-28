@@ -16,7 +16,9 @@
 // @ts-nocheck
 
 const assert = require('assert');
+const { describe } = require('../helpers/deep_stack/suite.js')(__filename);
 const runtime = require('../../src/index.js');
+const { sourceGas } = require('../../src/metering/source_price.js');
 const { createVM, execute, XChainVM } = require('../fuzz/helpers/harness.js');
 
 const K = 100000;
@@ -40,17 +42,26 @@ function registerGateIsolationTest(run) {
         activation.regtest = null;
         try {
             const applyBody = `${APPLY_ARR}Math.max.apply(null,a);return 1;`;
-            const sparseBody = `var a=new Array(${K});a.some(function(){return false;});return 1;`;
+            const sparseBody = `var a=new Array(${K});var cb=function(){return false;};a.some(cb);return 1;`;
             const iterBody = `${ARR}a.values().toArray();return 1;`;
-            const applyRegtest = await run(applyBody, 'regtest');
-            const applyLegacy = await run(applyBody, 'testnet', legacy);
-            const sparseRegtest = await run(sparseBody, 'regtest');
-            const sparseLegacy = await run(sparseBody, 'testnet', legacy);
+            // Regtest also arms the allocation meter, which prices building the array and the
+            // source; the call itself is compared, as its cost over the same body without it.
+            const paid = async (body, network, extra) =>
+                (await run(body, network, extra)).gasUsed - (network === 'regtest' ? sourceGas(wrap(body)) : 0);
+            const callGas = async (body, base, network, extra) =>
+                await paid(body, network, extra) - await paid(base, network, extra);
+            const applyBase = `${APPLY_ARR}return 1;`;
+            const sparseBase = `var a=new Array(${K});var cb=function(){return false;};return 1;`;
+            const applyRegtest = await callGas(applyBody, applyBase, 'regtest', { gasCeiling: undefined });
+            const applyLegacy = await callGas(applyBody, applyBase, 'testnet', legacy);
+            const sparseRegtest = await callGas(sparseBody, sparseBase, 'regtest', { gasCeiling: undefined });
+            const sparseLegacy = await callGas(sparseBody, sparseBase, 'testnet', legacy);
             const iterRegtest = await run(iterBody, 'regtest', { gasCeiling: undefined });
             const iterLegacy = await run(iterBody, 'testnet', legacy);
-            assert.strictEqual(applyRegtest.gasUsed, applyLegacy.gasUsed,
+            assert.ok(applyLegacy > 0 && sparseLegacy > 0, `${applyLegacy} ${sparseLegacy}`);
+            assert.strictEqual(applyRegtest, applyLegacy,
                 'apply must follow its own disabled gate');
-            assert.strictEqual(sparseRegtest.gasUsed, sparseLegacy.gasUsed,
+            assert.strictEqual(sparseRegtest, sparseLegacy,
                 'sparse callbacks must follow the shared disabled gate');
             assert.ok(iterRegtest.gasUsed >= iterLegacy.gasUsed + K - 10,
                 'iterator metering must remain controlled by ITER_SET_METER');

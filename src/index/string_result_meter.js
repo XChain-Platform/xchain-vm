@@ -11,7 +11,8 @@
  ********************************************************************/
 // @ts-nocheck
 
-const { deriveHarness } = require('./armed_harness/derivation.js');
+const { deriveHarness, locateRules } = require('./armed_harness/derivation.js');
+const { combinationsToProve } = require('./armed_harness/combination_cases.js');
 
 // Block-time activation for string-result metering. Null leaves a network
 // unarmed, while zero activates the rule from genesis. Unknown networks fail
@@ -77,25 +78,45 @@ const GATED_PER_ELEMENT_RAW_RESULT =
     '    });\n' +
     '    // ----- end per-element meter -----';
 
-function buildStringResultMeterHarness(source) {
-    // The per-element rule suppresses the legacy String.raw wrapper and installs
-    // its own. Accept exactly that derived guard or the released plain guard.
-    const plainGuard = "if (typeof __stringRaw === 'function')";
-    const perElementGuard = "if (typeof __stringRaw === 'function' && !__pemArmed)";
-    const rawGuard = source.includes(RAW_WRAPPER(perElementGuard)) ? perElementGuard : plainGuard;
+// The per-element rule suppresses the legacy String.raw wrapper and installs
+// its own. Accept exactly that derived guard or the released plain guard.
+const PLAIN_GUARD = "if (typeof __stringRaw === 'function')";
+const PER_ELEMENT_GUARD = "if (typeof __stringRaw === 'function' && !__pemArmed)";
+
+// Every text stringResultRules looks for, with a part of the line that marks it.
+const MATCHED_TEXTS = [
+    { text: APPLY_LENGTH_LINE, anchor: 'var __applyLengthMeterOn =' },
+    { text: HTML_WRAPPERS, anchor: 'var __meterStringResult =' },
+    { text: RAW_WRAPPER(PLAIN_GUARD), anchor: 'var __stringRaw = String.raw;' },
+    { text: RAW_WRAPPER(PER_ELEMENT_GUARD), anchor: 'var __stringRaw = String.raw;' },
+    { text: PER_ELEMENT_RAW_RESULT, anchor: '// ----- end per-element meter -----' },
+];
+
+function stringResultRules(source) {
+    const rawGuard = source.includes(RAW_WRAPPER(PER_ELEMENT_GUARD)) ? PER_ELEMENT_GUARD : PLAIN_GUARD;
     const edits = [
         [APPLY_LENGTH_LINE, APPLY_LENGTH_LINE +
             ' var __stringResultMeterOn = globalThis.__STRING_RESULT_METER_ON === true;'],
         [HTML_WRAPPERS, GATED_HTML_WRAPPERS],
         [RAW_WRAPPER(rawGuard), GATED_RAW_WRAPPER(rawGuard)],
     ];
-    if (rawGuard === perElementGuard)
+    if (rawGuard === PER_ELEMENT_GUARD)
         edits.push([PER_ELEMENT_RAW_RESULT, GATED_PER_ELEMENT_RAW_RESULT]);
-    return deriveHarness(source, [{
-        label: 'string result meter',
-        edits,
-        helpers: '',
-    }]);
+    return [{ label: 'string result meter', edits, helpers: '' }];
+}
+
+// The edits must match, and only MATCHED_TEXTS decides which combinations are read, so an
+// edit that looks for a text missing from it would go unproven in the others.
+function proveStringResultRules(source, rules = stringResultRules(source)) {
+    for (const { label, edits } of rules)
+        for (const [from] of edits)
+            if (!MATCHED_TEXTS.some(({ text }) => text === from))
+                throw new Error('xchain-vm: an edit of the ' + label + ' looks for a text its load proof does not list');
+    locateRules(source, rules);
+}
+
+function buildStringResultMeterHarness(source) {
+    return deriveHarness(source, stringResultRules(source));
 }
 
 function installStringResultMeterCompiler(selector) {
@@ -107,16 +128,20 @@ function installStringResultMeterCompiler(selector) {
     const sourceFor = (mask) => {
         let source = sources.get(mask);
         if (source === undefined) {
-            source = buildStringResultMeterHarness(selector.harnessSourceFor(mask));
+            // The native depth rule rewrites the text these edits leave.
+            source = selector.finishHarness(mask, buildStringResultMeterHarness(
+                selector.harnessSourceFor(selector.withoutNativeDepth(mask))));
             sources.set(mask, source);
         }
         return source;
     };
     // Prove every rule combination at module load, matching the selector's own
-    // refusal to start when an exact edit no longer matches. The proof keeps no
-    // source; an execution derives and keeps the ones it uses.
-    for (let mask = 0; mask < 1 << selector.RULES.length; mask++)
-        buildStringResultMeterHarness(selector.deriveHarnessFor(mask));
+    // refusal to start when an exact edit no longer matches. One combination is read
+    // for each case the edits can match in (armed_harness/combination_cases.js). The
+    // proof keeps no source; an execution derives and keeps the ones it uses.
+    for (const mask of combinationsToProve(selector, selector.harnessSourceFor(0), MATCHED_TEXTS)) {
+        proveStringResultRules(selector.deriveRules(mask));
+    }
     const compileHarness = function(vm, isolate, mask) {
         const cache = mask === 0 ? vm._harnessCachedData :
             (vm._armedHarnessCache && vm._armedHarnessCache.get(mask)) || null;
@@ -138,7 +163,10 @@ function installStringResultMeterCompiler(selector) {
 }
 
 module.exports = {
+    MATCHED_TEXTS,
     STRING_RESULT_METER_ACTIVATION,
+    stringResultRules,
+    proveStringResultRules,
     isStringResultMeterActive,
     buildStringResultMeterHarness,
     installStringResultMeterCompiler,

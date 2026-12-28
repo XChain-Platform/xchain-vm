@@ -189,7 +189,16 @@ export interface EmitCrossExecuteParams {
     deadlineBlocks?: number;
 }
 
-/** Deterministic bignumber math. Amounts in, amounts out, as strings. */
+/**
+ * Deterministic bignumber math. Inputs are limited to 256 characters.
+ * Comparison methods retain their legacy tolerance semantics. Division rounds
+ * to 64 significant digits. Before the exact-arithmetic activation, add,
+ * subtract, multiply and mod also round to 64
+ * significant digits. After activation those four operations return an exact
+ * result of at most 256 fixed-notation characters or throw a deterministic math
+ * error. Input length, bounded work digits and output length each cost one gas
+ * unit on the exact path.
+ */
 export interface XChainMath {
     add(a: string, b: string): string;
     subtract(a: string, b: string): string;
@@ -348,6 +357,8 @@ export interface XChainGateway {
     /** 0 for a user EXECUTE, parent+1 when reached via emit.execute. */
     getCallDepth(): number;
     getCrossHops(): number;
+    /** True when an address can receive a native SEND on this contract's chain. */
+    isPayableAddress?(address: string): boolean;
     /** Amount of `tick` since this caller's previous call to this contract in the transaction. */
     getTransactionPayment?(tick: string): string | null;
 

@@ -17,7 +17,9 @@
 
 const { HostFaultError } = require('../errors.js');
 const { newDispatchToken } = require('./frames.js');
+const { parentPort } = require('worker_threads');
 const { closureAccessorField } = require('./opts_guard.js');
+const { onDeepStack } = require('../deep_stack/limits.js');
 const { isDeepStrictEqual } = require('util');
 
 function hasSerializableCrossChainSnapshot(opts) {
@@ -144,7 +146,9 @@ class WorkerSnapshotChannel {
             if (this.hold(entry.opts, exec._inBlock)) return;
             const token = newDispatchToken();
             const opts = this.reference(entry.opts);
-            try { exec._child.send({ type: 'execute', id: entry.id, token, opts }); }
+            const frame = { type: 'execute', id: entry.id, token, opts };
+            if (entry.proveHost) frame.proveHost = true; // a repeat, after a lost worker
+            try { exec._child.send(frame); }
             catch (e) {
                 // A live-channel throw means this entry cannot cross IPC. Reject it
                 // and leave the worker available for the next serializable entry.
@@ -157,8 +161,9 @@ class WorkerSnapshotChannel {
             // Queue wait is host-specific, so the watchdog starts at dispatch.
             entry.timer = setTimeout(() => exec.onWatchdog(entry.id), exec._watchdogMs);
             exec._pending.set(entry.id, {
-                resolve: entry.resolve, reject: entry.reject, timer: entry.timer,
-                ceiling: entry.ceiling, token
+                id: entry.id, opts: entry.opts, resolve: entry.resolve, reject: entry.reject,
+                timer: entry.timer, ceiling: entry.ceiling, token,
+                proveHost: entry.proveHost === true, hostProven: false
             });
         }
     }
@@ -167,15 +172,17 @@ class WorkerSnapshotChannel {
 let workerCrossChainSnapshot = null;
 let workerCrossChainSnapshotToken = null;
 
+const deep = onDeepStack();
 if (require.main && /[\\/]vm-worker[.]js$/.test(require.main.filename) &&
-    typeof process.send === 'function') {
+    (deep || typeof process.send === 'function')) {
     // readonly-accessors loads this module before vm-worker installs its dispatcher.
-    process.on('message', (msg) => {
+    (deep ? parentPort : process).on('message', (msg) => {
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'snapshot' && typeof msg.token === 'string') {
             workerCrossChainSnapshot = msg.crossChainData;
             workerCrossChainSnapshotToken = msg.token;
-            try { process.send({ type: 'snapshotAck', token: msg.token }, undefined, () => {}); }
+            const ack = { type: 'snapshotAck', token: msg.token };
+            try { if (deep) parentPort.postMessage(ack); else process.send(ack, undefined, () => {}); }
             catch (e) {}
         } else if (msg.type === 'endBlock') {
             workerCrossChainSnapshot = null;

@@ -115,8 +115,7 @@ describe('toolkit: simulator HEIGHT_GATES covers every VM height gate', function
         // An armed inherited gate must move the default height.
         withArmedBannedWith(99999999, () =>
             assert.strictEqual(defaultBlockHeight('BTC', 'mainnet'), 99999999));
-        assert.strictEqual(defaultBlockHeight('BTC', 'mainnet'),
-            XChainVM.PKG3_SANDBOX_ACTIVATION['BTC:mainnet']);
+        assert.strictEqual(defaultBlockHeight('BTC', 'mainnet'), armedMax('BTC', 'mainnet'));
         assert.ok(Object.isFrozen(XChainVM.LINT_BANNED_WITH_ACTIVATION));
     });
 
@@ -126,8 +125,7 @@ describe('toolkit: simulator HEIGHT_GATES covers every VM height gate', function
             assert.ok(testnetArmed >= XChainVM.LINT_OPTIONAL_CHAIN_ACTIVATION[coin + ':testnet'], coin);
             assert.strictEqual(defaultBlockHeight(coin, 'regtest'), 1);
             assert.strictEqual(defaultBlockHeight(coin, 'testnet'), testnetArmed);
-            assert.strictEqual(defaultBlockHeight(coin, 'mainnet'),
-                XChainVM.PKG3_SANDBOX_ACTIVATION[coin + ':mainnet']);
+            assert.strictEqual(defaultBlockHeight(coin, 'mainnet'), armedMax(coin, 'mainnet'));
         }
         assert.strictEqual(defaultBlockHeight(null, 'mainnet'), 1);
     });

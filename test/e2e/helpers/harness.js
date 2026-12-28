@@ -177,10 +177,10 @@ class E2EHarness {
             blockContext:     blockContext,
             balances:        this.ledger.buildBalancesMap(),
             tokenInfo:       this.ledger.buildTokenInfoMap(),
-            oracleData:      this.ledger.buildOracleAccessor(),
-            crossChainData:  this.ledger.buildCrossChainAccessor(),
-            pollData:        this.ledger.buildPollAccessor(),
-            attestationData: this.ledger.buildAttestationAccessor(),
+            oracleData:      this.ledger.buildOracleData(),
+            crossChainData:  this.ledger.buildCrossChainData(),
+            pollData:        this.ledger.buildPollData(),
+            attestationData: this.ledger.buildAttestationData(),
             ...(Object.hasOwn(opts, 'transactionPayment')
                 ? { transactionPayment: opts.transactionPayment } : {}),
             // Request-id preimage inputs (tx hash, root index, contract index): without

@@ -32,6 +32,11 @@ function padTo(bytes) {
     return base + '//' + 'x'.repeat(Math.max(0, need - 2));
 }
 
+function meteredOversizeSource() {
+    return 'module.exports=function(){var a,b,c;return 1;' +
+        'x=>'.repeat(60) + '(a<b)};';
+}
+
 describe('Toolkit gate: determinism + gas', function() {
 
     it('passes a clean deterministic contract', function() {
@@ -61,6 +66,21 @@ describe('Toolkit gate: determinism + gas', function() {
         const g = runGate('module.exports = function(xchain) { return Math.pow(2, 3); };');
         assert.strictEqual(g.ok, false);
         assert(g.errors.some(e => e.rule === 'banned-math'), 'should flag banned-math');
+    });
+
+    it('blocks syntax the allocation meter refuses', function() {
+        const g = runGate('module.exports = function(xchain) { return new.target; };');
+        assert.strictEqual(g.ok, false);
+        assert.deepStrictEqual(g.errors.map((e) => e.rule), ['allocation-syntax']);
+        assert.strictEqual(g.errors[0].message, 'unsupported syntax under the allocation meter');
+    });
+
+    it('blocks source whose metered text exceeds the execution limit', function() {
+        const g = runGate(meteredOversizeSource());
+        assert.strictEqual(g.ok, false);
+        assert(g.errors.some((e) => e.rule === 'metered-size'));
+        assert.strictEqual(g.errors.find((e) => e.rule === 'metered-size').message,
+            'contract too large to run once metered');
     });
 
     it('blocks a RegExp literal (unmetered ReDoS)', function() {

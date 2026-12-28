@@ -39,8 +39,8 @@ function respawnThrowIsNoUncaught() {
     const res = JSON.parse(line);
     assert.strictEqual(status, 0, 'the host saw an uncaught exception: ' + line);
     assert.strictEqual(res.uncaught, null);
-    assert.strictEqual(res.victim, 'resolved', 'the crashing contract still resolves its clamp: ' + line);
-    assert.match(String(res.victimError), /^out_of_resource: execution host terminated/);
+    assert.strictEqual(res.victim, 'rejected', 'no worker is left to repeat it on, so the host is at fault: ' + line);
+    assert.strictEqual(res.victimHostFault, true);
     assert.strictEqual(res.queued, 'rejected', 'queued work settles as a host fault: ' + line);
     assert.strictEqual(res.queuedHostFault, true);
     assert.strictEqual(res.broken, true);

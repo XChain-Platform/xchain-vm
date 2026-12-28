@@ -31,7 +31,11 @@ function buildContextAPI(gasTracker, readOnlyData, gasSchedule) {
         getSourceAddress:    () => readOnlyData.caller,
         getContractAddress:  () => readOnlyData.contractAddress,
         getInputParams:      () => [...readOnlyData.params],
-        getInputParam:       (i) => readOnlyData.params[i] !== undefined ? readOnlyData.params[i] : null,
+        getInputParam:       (i) => {
+            if (readOnlyData.gatewayOwnKeyOn &&
+                (!Number.isInteger(i) || i < 0 || i >= readOnlyData.params.length)) return null;
+            return readOnlyData.params[i] !== undefined ? readOnlyData.params[i] : null;
+        },
         getInputParamCount:  () => readOnlyData.params.length,
         // Cross-contract call depth: 0 for a user-submitted EXECUTE, parent+1 for
         // a run reached via emit.execute. Lets library contracts guard themselves
@@ -51,11 +55,18 @@ function buildContextAPI(gasTracker, readOnlyData, gasSchedule) {
         getBalance: (address, tick) => {
             gasTracker.charge(gasSchedule.VM_STATE_READ);
             if (!readOnlyData.balances) return null;
+            if (readOnlyData.gatewayOwnKeyOn) {
+                if (!Object.hasOwn(readOnlyData.balances, address)) return null;
+                const balances = readOnlyData.balances[address];
+                if (!balances || typeof balances !== 'object' || !Object.hasOwn(balances, tick)) return null;
+                return balances[tick] || null;
+            }
             return readOnlyData.balances[address]?.[tick] || null;
         },
         getTokenInfo: (tick) => {
             gasTracker.charge(gasSchedule.VM_STATE_READ);
             if (!readOnlyData.tokenInfo) return null;
+            if (readOnlyData.gatewayOwnKeyOn && !Object.hasOwn(readOnlyData.tokenInfo, tick)) return null;
             return readOnlyData.tokenInfo[tick] || null;
         },
         // Frozen result of a finalized VOTE governance poll (the governance hook:

@@ -34,6 +34,9 @@ const os     = require('os');
 const path   = require('path');
 const { execFileSync } = require('child_process');
 
+const { runGate } = require('../../../src/toolkit/gate.js');
+const { FUNCTIONS_16K } = require('../../helpers/metered_growth.js');
+
 const LINT_BIN = path.join(__dirname, '../../../bin/lint.js');
 
 // bin/lint.js exports { lintFile, expandArg } when required as a module
@@ -203,6 +206,16 @@ function runCli(args) {
             const r = runCli([p]);
             assert.strictEqual(r.status, 1);
             assert.ok((r.stderr || '').indexOf('code-size') !== -1, r.stderr);
+        });
+
+        it('syntax the allocation meter refuses → exit 1, as the static gate reports it', function () {
+            const code = 'module.exports=function(){return new.target;};';
+            const r = runCli([write('cli-meter.js', code)]);
+            assert.strictEqual(r.status, 1, r.stdout);
+            assert.ok(r.stderr.indexOf('allocation-syntax') !== -1, r.stderr);
+            const meterRules = (errors) => errors.map((e) => e.rule).filter((rule) => rule === 'allocation-syntax' || rule === 'metered-size');
+            for (const source of [code, FUNCTIONS_16K, GOOD_CODE])
+                assert.deepStrictEqual(meterRules(lintFile(write('gate.js', source)).errors), meterRules(runGate(source).errors));
         });
 
         it('no input files → usage exit 2', function () {

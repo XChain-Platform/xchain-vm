@@ -27,8 +27,12 @@ let XChainVM;
 try { XChainVM = require('../../src/index.js'); }
 catch (e) { console.log('Skipping E2E tests (isolated-vm not available)'); }
 
-function createHarness() {
-    const h = new E2EHarness(XChainVM);
+// The last BTC mainnet block before allocations are priced: there memory and the clock end a
+// run, from the start on gas does.
+const beforeAllocationMeter = () => XChainVM.ALLOCATION_METER_ACTIVATION['BTC:mainnet'] - 1;
+
+function createHarness(overrides) {
+    const h = new E2EHarness(XChainVM, overrides);
     h.seedBalance('deployer', 'XCHAIN', '1000000');
     h.seedBalance('user1', 'XCHAIN', '1000000');
     return h;
@@ -134,32 +138,42 @@ async function executeHealthyContractAfterExhaustion(h) {
 
     beforeEach(function() { h = createHarness(); });
 
+    // Deploys a contract that only allocates, runs it and expects no trace of the run.
+    async function exhaustMemory(harness) {
+        await harness.deploy({
+            code: `module.exports = {
+                initialize: function(xchain) {},
+                oom: function(xchain) {
+                    var arr = [];
+                    while (true) { arr.push(new Array(100000)); }
+                }
+            };`,
+            deployer: 'deployer', contractAddress: 'C:BTC:41'
+        });
+
+        const result = await harness.execute({
+            contractAddress: 'C:BTC:41', method: 'oom',
+            params: [], caller: 'user1'
+        });
+        assert.strictEqual(result.success, false);
+        assert.strictEqual(result.stateChanges.length, 0);
+        assert.strictEqual(result.emittedActions.length, 0);
+        return result;
+    }
+
     // --- E2E-041: Memory exhaustion ---
     describe('E2E-041: Memory exhaustion (OOM)', function() {
-        it('should terminate with out_of_memory or timeout and discard state', async function() {
-            await h.deploy({
-                code: `module.exports = {
-                    initialize: function(xchain) {},
-                    oom: function(xchain) {
-                        var arr = [];
-                        while (true) { arr.push(new Array(100000)); }
-                    }
-                };`,
-                deployer: 'deployer', contractAddress: 'C:BTC:41'
-            });
+        it('should run out of gas before memory once allocations are priced', async function() {
+            assertOutOfGas(await exhaustMemory(h));
+        });
 
-            const result = await h.execute({
-                contractAddress: 'C:BTC:41', method: 'oom',
-                params: [], caller: 'user1'
-            });
-            assert.strictEqual(result.success, false);
+        it('should terminate with out_of_memory or timeout before that start', async function() {
+            const result = await exhaustMemory(createHarness({ blockHeight: beforeAllocationMeter() }));
             // On some systems, wall-clock timeout fires before OOM; both are valid
             assert(
                 result.error.includes('out_of_memory') || result.error.includes('timeout'),
                 `Expected out_of_memory or timeout, got: ${result.error}`
             );
-            assert.strictEqual(result.stateChanges.length, 0);
-            assert.strictEqual(result.emittedActions.length, 0);
         });
 
         it('should remain stable after OOM/timeout', async function() {
@@ -180,8 +194,10 @@ async function executeHealthyContractAfterExhaustion(h) {
                 gasCeiling: 100000000, // Very high gas so it won't gas-out first
                 limits: { maxCpuTimeMs: 500 },
                 // The per-node maxCpuTimeMs binds only below the consensus wall-clock
-                // gate (wallClockBudgetMs), so this case pins a pre-gate block time.
-                blockTimestamp: 1700000000
+                // gate (wallClockBudgetMs), so this case pins a pre-gate block time, and a height
+                // before the allocation meter, which leaves the clock to the host.
+                blockTimestamp: 1700000000,
+                blockHeight: beforeAllocationMeter()
             });
             hShort.seedBalance('deployer', 'XCHAIN', '1000000');
 

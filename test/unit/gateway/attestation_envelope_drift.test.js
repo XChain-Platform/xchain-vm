@@ -16,19 +16,16 @@
 // ceiling is INJECTED per provider (readOnlyData.providerDeadlines), while the
 // payload cap (8192), the redundancy set ([1, 3, 5]) and the outer deadline
 // range ([1, 100]) are literals. The indexer then enforces the real per-provider
-// values, and a request that fails there is recorded terminal 'rejected' at
-// creation: it never enters the pending pool, so the contract's callback never
-// fires. Every literal below is therefore a place where VM and host can drift
-// apart silently, one contract at a time.
+// values. Before the request-byte gate, a request that fails there makes the
+// whole EXECUTE roll back after the caller paid full gas. Every literal below
+// is therefore a place where VM and host can drift apart.
 //
 // One drift is LIVE and deliberate, not a bug this file can fix: http_get's
 // max_request_bytes is 2048 while the VM cap is 8192, so a 2049..8192-byte
-// http_get payload is accepted here, charged VM_ATTEST_REQUEST gas, and then
-// stranded host-side. Closing it means injecting the whole envelope the way
-// deadlines already are, which tightens a consensus-visible VM outcome and needs
-// its own mirrored activation pair across both repos. Until that lands, the gap
-// is pinned below so it stays a known, tested quantity rather than a surprise,
-// and any other movement on either side of the seam turns red.
+// http_get payload is accepted below the new gate and then fails the whole run
+// in the host. The injected providerRequestBytes map closes that gap only when
+// the mirrored activation is on. The legacy test below remains pinned so the
+// pre-gate replay path cannot move.
 //
 // Runs without isolated-vm (pure gateway builders), like
 // test/determinism/crossrepo-request-call-id-bytematch.test.js.
@@ -94,7 +91,8 @@ describe('attestation provider envelope (VM literals vs the indexer registry)', 
         assert.strictEqual(largest, VM_PAYLOAD_CAP,
             'ENVELOPE DRIFT: the VM payload cap (' + VM_PAYLOAD_CAP + ') no longer equals the largest '
             + 'registered provider max_request_bytes (' + largest + '). Above it the VM rejects payloads '
-            + 'the host would accept; below it the silent-stranding window widens.');
+            + 'the host would accept; below it, wherever the request-byte gate is off, more payloads '
+            + 'pass here and then fail the whole EXECUTE in the host.');
     });
 
     it('admits exactly the redundancy values every registered provider allows', function () {
@@ -103,8 +101,8 @@ describe('attestation provider envelope (VM literals vs the indexer registry)', 
             assert.deepStrictEqual(p.allowed_redundancy, VM_REDUNDANCY_SET,
                 'ENVELOPE DRIFT: provider ' + p.provider_id + ' allows '
                 + JSON.stringify(p.allowed_redundancy) + ' but the VM literal is '
-                + JSON.stringify(VM_REDUNDANCY_SET) + '; a narrowed provider set strands the callback '
-                + 'host-side, a widened one is rejected at call time.');
+                + JSON.stringify(VM_REDUNDANCY_SET) + '; a narrowed provider set fails the whole EXECUTE '
+                + 'in the host, a widened one is rejected at call time.');
         }
     });
 
@@ -118,9 +116,9 @@ describe('attestation provider envelope (VM literals vs the indexer registry)', 
         }
     });
 
-    // KNOWN GAP, pinned deliberately. When the per-provider envelope injection
-    // lands behind its activation pair, this call starts throwing and this test
-    // must be inverted in the same change: that is the point of pinning it.
+    // The gate-off path, pinned deliberately: vmRequest sets no attestRequestBytesOn,
+    // so an over-provider payload is still queued here and historical blocks replay
+    // unchanged. The gate-on refusal is covered in gateway_values/vm_values_gate.test.js.
     it('still accepts an over-provider http_get payload (the live, documented stranding gap)', function () {
         skipOrFail(this, registryVerdict, REGISTRY_GUARD);
         const providerCap = PROVIDERS.http_get.max_request_bytes;

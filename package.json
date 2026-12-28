@@ -1,7 +1,7 @@
 {
   "name": "xchain-vm",
   "description": "XChain Platform Virtual Machine (VM) runtime - deterministic smart contract execution in sandboxed V8 isolates",
-  "version": "1.0.4",
+  "version": "1.0.13",
   "ciPlatform": "linux",
   "license": "AGPL-3.0-or-later",
   "main": "src/index.js",
@@ -35,7 +35,7 @@
   },
   "overrides": {
     "brace-expansion": "^5.0.9",
-    "minimatch": "^11.0.9",
+    "minimatch": "^11.0.10",
     "glob": "^14.0.6",
     "diff": "^8.0.3",
     "fast-uri": "^3.1.5",
@@ -82,7 +82,7 @@
     "mutation": "stryker run test/mutation/stryker.config.json",
     "mutation:critical": "stryker run test/mutation/stryker.config.json --mutate 'src/gas.js,src/sandbox.js,src/metering.js,src/index.js,src/index/*.js,src/index/methods/*.js'",
     "mutation:high": "stryker run test/mutation/stryker.config.json --mutate 'src/gateway.js,src/gateway-emit.js,src/state.js,src/math.js,src/gateway/*.js,src/gateway_emit/*.js'",
-    "mutation:medium": "stryker run test/mutation/stryker.config.json --mutate 'src/collector.js,src/validator.js,src/syntax.js'",
+    "mutation:medium": "stryker run test/mutation/stryker.config.json --mutate 'src/collector.js,src/validator.js,src/syntax.js,src/protocol/tokenizer_complete.js'",
     "mutation:quick": "stryker run test/mutation/stryker.config.json --mutate 'src/gas.js,src/collector.js,src/errors.js,src/validator.js' --concurrency 2",
     "mutation:custom": "node test/mutation/support/stryker-xchain-vm-mutator/index.js",
     "mutation:custom:critical": "node test/mutation/support/stryker-xchain-vm-mutator/index.js --mutate 'src/gas.js,src/sandbox.js,src/metering.js,src/index.js,src/index/*.js,src/index/methods/*.js'",

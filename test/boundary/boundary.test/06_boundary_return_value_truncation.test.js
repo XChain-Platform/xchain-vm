@@ -48,6 +48,7 @@ const GAS_SCHEDULE = {
 
 function createVM(overrides) {
     return new XChainVM({
+        execution: overrides?.execution || 'in-process',
         gasSchedule: GAS_SCHEDULE,
         gasCeiling: overrides?.gasCeiling !== undefined ? overrides.gasCeiling : 1000000,
         limits: {
@@ -75,8 +76,17 @@ function executeCode(vm, code, opts) {
         balances:        opts?.balances || {},
         tokenInfo:       opts?.tokenInfo || {},
         oracleData:      opts?.oracleData || null,
-        crossChainData:  opts?.crossChainData || null
+        crossChainData:  opts?.crossChainData || null,
+        network:         opts?.network
     });
+}
+
+async function forEachExecutor(run) {
+    for (const execution of ['in-process', 'subprocess']) {
+        const vm = createVM({ execution });
+        try { await run(vm, execution); }
+        finally { await vm.shutdown(); }
+    }
 }
 
 // Boundary group 8: Return Value Truncation (R-1 through R-5)
@@ -138,5 +148,62 @@ function executeCode(vm, code, opts) {
         // Function serialized inside isolate: JSON.stringify(fn) → undefined → wrapper returns undefined
         // Host sees undefined → returnValue = null. Or wrapper produces no \x02 prefix.
         // Either way, must not crash.
+    });
+});
+
+(XChainVM ? describe : describe.skip)('Boundary: Return Value Oversize Activation', function() {
+    it('R-6: the activated rule suppresses and flags an oversized return in both executors', async function() {
+        this.timeout(30000);
+        const code = `module.exports = function(xchain) {
+            xchain.state.set('kept', 'yes');
+            return 'x'.repeat(70000);
+        };`;
+        await forEachExecutor(async (vm, execution) => {
+            const result = await executeCode(vm, code, { network: 'regtest' });
+            assert.strictEqual(result.success, true, execution);
+            assert.strictEqual(result.returnValue, null, execution);
+            assert.strictEqual(result.returnOversize, true, execution);
+            assert.strictEqual(result.stateChanges.length, 1, execution + ' keeps state');
+        });
+    });
+
+    it('R-7: the unarmed rule preserves the historical cut and surrogate split in both executors', async function() {
+        this.timeout(30000);
+        const code = `module.exports = function() {
+            return 'x'.repeat(65534) + '\uD83D\uDE00';
+        };`;
+        await forEachExecutor(async (vm, execution) => {
+            const result = await executeCode(vm, code, { network: 'testnet' });
+            assert.strictEqual(result.success, true, execution);
+            assert.strictEqual(result.returnValue.length, 65536, execution);
+            assert.strictEqual(result.returnValue.charCodeAt(65535), 0xD83D, execution);
+            assert.strictEqual(Object.hasOwn(result, 'returnOversize'), false, execution);
+            assert.throws(() => JSON.parse(result.returnValue), SyntaxError, execution);
+        });
+    });
+});
+
+(XChainVM ? describe : describe.skip)('Boundary: Return Value Oversize Readers', function() {
+    it('R-8: exactly 65536 serialized units remain a valid success after activation', async function() {
+        const vm = createVM();
+        const code = "module.exports = function() { return 'x'.repeat(65534); };";
+        const result = await executeCode(vm, code, { network: 'regtest' });
+        assert.strictEqual(result.success, true);
+        assert.strictEqual(result.returnValue.length, 65536);
+        assert.strictEqual(JSON.parse(result.returnValue).length, 65534);
+        assert.strictEqual(Object.hasOwn(result, 'returnOversize'), false);
+    });
+
+    it('R-9: readManifest converts an activated oversized report to a failed read', async function() {
+        this.timeout(30000);
+        await forEachExecutor(async (vm, execution) => {
+            const result = await vm.readManifest(
+                "module.exports={permissions:Array(14000).fill('SEND')};",
+                { network: 'regtest', contractAddress: 'C:BTC:1', blockContext: { height: 0, timestamp: 1 } }
+            );
+            assert.strictEqual(result.success, false, execution);
+            assert.strictEqual(result.manifest, null, execution);
+            assert.strictEqual(result.returnOversize, true, execution);
+        });
     });
 });

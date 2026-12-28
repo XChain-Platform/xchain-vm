@@ -14,6 +14,7 @@
 'use strict';
 
 const assert = require('assert');
+const { describe } = require('../../helpers/deep_stack/suite.js')(__filename);
 const childProcess = require('child_process');
 const fs = require('fs');
 const path = require('path');

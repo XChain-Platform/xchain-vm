@@ -19,13 +19,16 @@
  * the indexer host stays alive.
  *
  * Messages are processed strictly sequentially (one execute at a time) to
- * preserve the synchronous-execution / per-block-cache determinism the VM
- * relies on.
+ * preserve the synchronous execution the VM relies on: the block's reuse of
+ * compiled contracts and its cross-chain snapshot both follow message order.
  ********************************************************************/
 // @ts-nocheck
 
 const XChainVM = require('./index.js');
 const { HostFaultError } = require('./errors.js');
+const { parentPort } = require('worker_threads');
+const { onDeepStack } = require('./deep_stack/limits.js');
+const { assertHostCanRun } = require('./process_executor/host_check.js');
 
 let vm = null;
 
@@ -56,6 +59,7 @@ function enqueue(fn) {
 }
 
 function send(msg) {
+    if (onDeepStack()) { parentPort.postMessage(msg); return; }
     if (process.connected) {
         // process.send can fail SYNCHRONOUSLY (caught here) or ASYNCHRONOUSLY: the IPC
         // write is buffered and may fail later (e.g. EPIPE when the parent disconnected
@@ -65,6 +69,17 @@ function send(msg) {
         // moot (the parent already reads execution results as a value, not from late IPC).
         try { process.send(msg, undefined, () => {}); } catch (e) { /* parent gone */ }
     }
+}
+
+// Tell the parent the host passed, and wait until the frame is written: the contract
+// about to run may kill this process before a buffered one leaves it. Only the ordinary
+// worker is asked, so the frame never has to cross the deep stack thread.
+function reportHostProven(msg) {
+    if (!process.connected) return Promise.resolve();
+    return new Promise((resolve) => {
+        try { process.send({ type: 'hostProven', id: msg.id, token: msg.token }, undefined, () => resolve()); }
+        catch (e) { resolve(); }
+    });
 }
 
 function handleInitMessage(msg) {
@@ -110,6 +125,8 @@ function handleExecuteMessage(msg) {
     enqueue(async () => {
         let result;
         try {
+            // This run has already cost one worker: prove the host before trying again.
+            if (msg.proveHost) { assertHostCanRun(); await reportHostProven(msg); }
             result = await vm.execute(msg.opts);
         } catch (e) {
             const opts = msg.opts || {};
@@ -163,7 +180,8 @@ function dispatchMessage(msg) {
     }
 }
 
-process.on('message', dispatchMessage);
+if (onDeepStack()) parentPort.on('message', dispatchMessage);
+else process.on('message', dispatchMessage);
 
 // Ignore group signals (Ctrl-C, a systemd control-group stop): the parent owns this
 // worker's lifecycle and only ever kills it with SIGKILL, so the indexer's graceful

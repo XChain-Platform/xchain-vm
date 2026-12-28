@@ -28,7 +28,7 @@ const ActionValidator   = require('./validator.js');
 const GasTracker         = require('./gas.js');
 // Consensus wall-clock budget per execution (see consensus-wall-clock.js). The
 // per-node limits.maxCpuTimeMs binds ungated executions only.
-const { resolveWallClockBudgetMs } = require('./consensus-wall-clock.js');
+const { resolveWallClockBudgetMs, HOST_FAULT_WALL_MS } = require('./consensus-wall-clock.js');
 // The entry keeps the class (constructor and the consensus wall-clock resolver);
 // the prototype methods, the harness prelude, the activation carriers and the
 // prototype methods live under ./index/methods/, while the harness prelude, the
@@ -47,7 +47,7 @@ installStringResultMeterCompiler(harnessSelector);
 const executeMethods = require('./index/runtime/execute.js');
 const classifyErrorMethods = require('./index/runtime/classify_error.js');
 const { resolveLimits } = require('./index/runtime/limits_defaults.js');
-const { initCaches } = require('./index/runtime/vm_caches.js');
+const { initCaches } = require('./index/caches/vm_caches.js');
 const { assertExecutionMode } = require('./index/runtime/execution_mode.js');
 const {
     isConsensusWallClockActive,
@@ -62,6 +62,7 @@ const {
 } = require('./index/runtime/activations.js');
 const { attachStatics } = require('./index/runtime/public_exports.js');
 const { setTimeoutLog } = require('./index/runtime/timeout_log.js');
+const { clockIsHostFault } = require('./index/runtime/clock_host_fault.js');
 const {
     LINT_BANNED_WITH_ACTIVATION,
     isLintBannedWithActive,
@@ -145,6 +146,7 @@ class XChainVM {
         }
         this.execution = config.execution || 'in-process';
         this._executor = null;
+        this._deep = null;   // a subprocess VM's deep stack worker, once it has one
         if (this.execution === 'subprocess') {
             // Lazy require to avoid loading child_process for in-process callers.
             const ProcessExecutor = require('./process-executor.js');
@@ -170,9 +172,11 @@ class XChainVM {
      * non-consensus callers (benches, fuzzing, the toolkit simulator) keep their
      * tight budgets. Used both by execute() (the isolate timeout) and by
      * classifyError() (the elapsed-time corroboration threshold), so the two
-     * can never disagree about what "timed out" means.
+     * can never disagree about what "timed out" means. Under the allocation meter the
+     * budget is HOST_FAULT_WALL_MS, and reaching it is a host fault with no result.
      */
     wallClockBudgetMs(opts) {
+        if (clockIsHostFault(opts)) return HOST_FAULT_WALL_MS;
         const blockTime = opts && opts.blockContext && Number(opts.blockContext.timestamp);
         return resolveWallClockBudgetMs(
             isConsensusWallClockActive(opts && opts.network, blockTime),

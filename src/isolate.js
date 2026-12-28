@@ -28,11 +28,12 @@ class IsolateManager {
 
     /**
      * Create a new V8 isolate and context.
+     * @param {number} [memoryLimit] - heap limit in MB, the configured maxMemory by default
      * @returns {{ isolate: ivm.Isolate, context: ivm.Context }}
      */
-    createIsolate() {
+    createIsolate(memoryLimit = this.limits.maxMemory) {
         const isolate = new ivm.Isolate({
-            memoryLimit: this.limits.maxMemory  // MB
+            memoryLimit  // MB
         });
         const context = isolate.createContextSync();
         return { isolate, context };
@@ -61,10 +62,12 @@ class IsolateManager {
      * program, its gas metering, or its execution result.
      * @param {ivm.Isolate} isolate
      * @param {ivm.ExternalCopy} [cachedData] - V8 cached compilation data handle
+     * @param {boolean} [produce=true] - false when nothing will store the handle: producing
+     *        one leaves a native copy of the source behind that no release gives back
      * @returns {ivm.Script}
      */
-    compileScript(isolate, code, cachedData) {
-        const opts = cachedData ? { cachedData } : { produceCachedData: true };
+    compileScript(isolate, code, cachedData, produce = true) {
+        const opts = cachedData ? { cachedData } : { produceCachedData: produce };
         return isolate.compileScriptSync(code, opts);
     }
 
@@ -73,8 +76,8 @@ class IsolateManager {
      * without a `cachedData` argument. Under isolated-vm 6.x the produced handle
      * is attached as `script.cachedData` (an ExternalCopy<ArrayBuffer>); this API
      * line carries no `Script.createCachedData()` method, and calling one throws
-     * rather than returning a handle, which leaves the cache empty and re-parses
-     * the harness and every per-block contract compile.
+     * rather than returning a handle, which leaves the caches empty, so the
+     * harness and every contract called again in a block are parsed anew.
      * @param {ivm.Script} script
      * @returns {ivm.ExternalCopy|null}
      */

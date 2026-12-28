@@ -154,9 +154,13 @@ async function runQuiet(opts, src, method) {
         const src = HOOK_SPINE(XChainVM.MAX_STACK_DEPTH_MUSL || 256);
         const dflt = await runQuiet({ network: 'testnet' }, src, 'run');
         const live = await runQuiet({ network: 'testnet', block: { timestamp: hookAt } }, src, 'run');
-        const before = await runQuiet({ network: 'testnet', block: { timestamp: hookAt - 1 } }, src, 'run');
-        // Teeth: the probe must actually tell the two sides of the gate apart.
-        assert.notDeepStrictEqual(live, before, 'the probe no longer distinguishes the hook gate');
+        // Isolate the time gate below the newly armed allocation/native-depth height.
+        // At the default height those newer rules can make both timestamp sides
+        // converge on the same depth fault, which does not test this gate.
+        const low = { height: XChainVM.NATIVE_DEPTH_ACTIVATION['BTC:testnet'] - 1 };
+        const lowLive = await runQuiet({ network: 'testnet', block: { ...low, timestamp: hookAt } }, src, 'run');
+        const lowBefore = await runQuiet({ network: 'testnet', block: { ...low, timestamp: hookAt - 1 } }, src, 'run');
+        assert.notDeepStrictEqual(lowLive, lowBefore, 'the probe no longer distinguishes the hook gate');
         assert.deepStrictEqual(dflt, live, 'a default testnet simulator ran without the live hook gate');
     });
 

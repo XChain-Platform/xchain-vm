@@ -22,6 +22,7 @@
 
 const ivm    = require('isolated-vm');
 const { ContractRevertError, GasExhaustedError } = require('../errors.js');
+const { readArguments, resultTooDeep, DEPTH_MARK } = require('./armed_harness/native_depth/host_depth.js');
 
 function injectAccessors(g, gateway, bridge) {
     // Context accessors (0 gas)
@@ -35,6 +36,8 @@ function injectAccessors(g, gateway, bridge) {
     g.setSync('__getInputParamCount',  bridge(gateway.getInputParamCount));
     g.setSync('__getCallDepth',        bridge(gateway.getCallDepth));
     g.setSync('__getCrossHops',        bridge(gateway.getCrossHops));
+    if (typeof gateway.isPayableAddress === 'function')
+        g.setSync('__isPayableAddress', bridge(gateway.isPayableAddress));
     if (typeof gateway.getTransactionPayment === 'function')
         g.setSync('__getTransactionPayment', bridge(gateway.getTransactionPayment));
 }
@@ -143,7 +146,7 @@ module.exports = {
     /**
      * Inject gateway methods into the isolate context as ivm.Reference objects.
      */
-    injectGateway(context, gateway) {
+    injectGateway(context, gateway, gatewayOwnKeyOn = false, nativeDepthOn = false) {
         const g = context.global;
         // Bridge helper: wraps a host-side function so it can be called from the isolate.
         // Arguments arrive as a single JSON string; ALL non-null/undefined return values
@@ -151,11 +154,15 @@ module.exports = {
         // This prevents user-supplied strings containing \x01 from being misinterpreted
         // as protocol markers by the harness wrap() function.
         const bridge = (fn) => new ivm.Reference(function(jsonArgs) {
-            const args = jsonArgs ? JSON.parse(jsonArgs) : [];
+            const args = nativeDepthOn ? readArguments(jsonArgs) : (jsonArgs ? JSON.parse(jsonArgs) : []);
+            if (args === null) return DEPTH_MARK;
             try {
                 const result = fn.apply(undefined, args);
                 if (result === null || result === undefined) return result;
-                return '\x01' + JSON.stringify(result);
+                if (nativeDepthOn && resultTooDeep(result)) return DEPTH_MARK;
+                const json = JSON.stringify(result);
+                if (gatewayOwnKeyOn && json === undefined) return null;
+                return '\x01' + json;
             } catch (e) {
                 // Re-throw with a type prefix so the error can be classified
                 // after it loses its class crossing the isolate boundary

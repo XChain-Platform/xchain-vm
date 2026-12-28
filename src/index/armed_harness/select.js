@@ -23,7 +23,7 @@
 'use strict';
 
 const { HARNESS_SOURCE } = require('../runtime/harness_source.js');
-const { deriveHarness } = require('./derivation.js');
+const { deriveHarness, locateRules } = require('./derivation.js');
 const resourceFaultSignal = require('./resource_fault_signal.js');
 const hostErrorStackStrip = require('./host_error_stack_strip.js');
 const hostCallBounds = require('./host_call_bounds.js');
@@ -35,7 +35,11 @@ const observableNativeInputMeter = require('./observable_native_input_meter.js')
 const parseArgumentMeter = require('./parse_argument_meter.js');
 const toNumberSizeMeter = require('./tonumber_size_meter.js');
 const transactionPayment = require('./transaction_payment.js');
+const payableAddress = require('./payable_address.js');
+const allocationMeter = require('./allocation_meter.js');
+const { strictPass, proveStrictPass } = require('./allocation_surface/strict_pass.js');
 const nativeStackTerminal = require('../native_stack/harness_rule.js');
+const { nativeDepthPass } = require('./native_depth/harness_pass.js');
 const { isHostErrorStackStripActive } = require('../host_error_stack_strip_heights.js');
 const { isHostCallBoundsActive } = require('../host_call_bounds.js');
 const { isJsonStringifyReentryActive } = require('../json_stringify_reentry_heights.js');
@@ -45,13 +49,23 @@ const { isToStringSizeMeterActive } = require('../tostring_size_meter.js');
 const { isObservableNativeInputMeterActive } = require('../height_gates/observable_native_input_meter.js');
 const { isParseArgumentMeterActive } = require('../height_gates/parse_argument_meter.js');
 const { isToNumberSizeMeterActive } = require('../height_gates/tonumber_size_meter.js');
+const { isVmPayableAddressActive } = require('../height_gates/payable_address.js');
+const { isAllocationMeterActive } = require('../height_gates/allocation_meter.js');
+const { isNativeDepthActive } = require('../height_gates/native_depth.js');
 
 // The rules in their fixed order; a rule's bit is 1 << its index. The native stack
 // rule is last so it can be dropped without moving any other bit.
 const RULES = [resourceFaultSignal, hostErrorStackStrip, hostCallBounds, stringifyReentry, perElementMeter,
     stringReceiverMeter, toStringSizeMeter, observableNativeInputMeter, parseArgumentMeter,
-    toNumberSizeMeter, transactionPayment, nativeStackTerminal];
+    toNumberSizeMeter, transactionPayment, payableAddress, allocationMeter, nativeStackTerminal];
 const bitOf = (rule) => 1 << RULES.indexOf(rule);
+
+// The native depth rule rewrites the finished text of any combination instead of editing
+// lines, so it is a bit above the rules, not one of them. It builds on four of them,
+// which every combination that carries it carries too.
+const NATIVE_DEPTH = 1 << RULES.length;
+const NATIVE_DEPTH_RULES = NATIVE_DEPTH | bitOf(hostCallBounds) | bitOf(stringifyReentry) |
+    bitOf(allocationMeter) | bitOf(nativeStackTerminal);
 
 // Replace one exact span of a rule's helper text, refusing a text it no longer matches.
 function rewriteOnce(label, text, from, to) {
@@ -89,6 +103,18 @@ const COUPLINGS = [
             '        var n = +value;\n', '        var n = +__tnInput(value);\n'),
     },
     {
+        rule: perElementMeter, with: allocationMeter,
+        apply: (text) => allocationMeter.PER_ELEMENT_EDITS.reduce((t, [a, b]) => rewriteOnce(perElementMeter.LABEL, t, a, b), text),
+    },
+    {
+        rule: hostErrorStackStrip, with: allocationMeter,
+        apply: (text) => allocationMeter.HOST_RESULT.reduce((t, [a, b]) => rewriteOnce(hostErrorStackStrip.LABEL, t, a, b), text),
+    },
+    {
+        rule: toNumberSizeMeter, with: allocationMeter,
+        apply: (text) => allocationMeter.TONUMBER_HELPERS.reduce((t, [a, b]) => rewriteOnce(toNumberSizeMeter.LABEL, t, a, b), text),
+    },
+    {
         rule: perElementMeter, with: toNumberSizeMeter,
         apply: (text) => rewriteOnce(perElementMeter.LABEL, rewriteOnce(perElementMeter.LABEL, text,
             '            var size = +rawSize;\n', '            var size = +__tnInput(rawSize);\n'),
@@ -107,6 +133,16 @@ const NATIVE_STACK_TONUMBER = [
     ['function __nstLen(v) { var n = +v;', 'function __nstLen(v) { var n = +__tnInput(v);'],
     ['for (var i = 0; i < segments.length; i++) {', 'for (var i = 0; i < __tnInput(segments.length); i++) {'],
 ];
+// Build a coupled edit list once per list it starts from. The derivation locates each
+// list once, so combinations that share a list must hand it the same array.
+function oncePerList(build) {
+    const built = new WeakMap();
+    return (edits) => {
+        if (!built.has(edits)) built.set(edits, build(edits));
+        return built.get(edits);
+    };
+}
+
 const EDIT_COUPLINGS = [stringReceiverMeter, observableNativeInputMeter].map((rule) => ({
     rule, with: parseArgumentMeter,
     edits: parseArgumentMeter.repriceParseEdits(rule.LABEL, rule.EDITS),
@@ -114,7 +150,47 @@ const EDIT_COUPLINGS = [stringReceiverMeter, observableNativeInputMeter].map((ru
     rule: nativeStackTerminal, with: toNumberSizeMeter,
     edits: nativeStackTerminal.EDITS.map(([from, to], i) => [from, i !== 0 ? to
         : NATIVE_STACK_TONUMBER.reduce((text, [a, b]) => rewriteOnce(nativeStackTerminal.LABEL, text, a, b), to)]),
+}, {
+    // The re-entrant JSON.stringify wrapper captures its own native, which takes the
+    // allocation meter's output charge as the legacy wrapper's does.
+    rule: stringifyReentry, with: allocationMeter,
+    map: oncePerList((edits) => edits.map(([from, to], i) => [from, i !== 0 ? to
+        : rewriteOnce(stringifyReentry.LABEL, to, ...allocationMeter.REENTRY_STRINGIFY)])),
+}, {
+    // The observable native-input meter rewrites the String concat block, so armed
+    // beside it the allocation meter's concat call goes into that rewritten text.
+    rule: allocationMeter, with: observableNativeInputMeter,
+    map: oncePerList((edits) => edits.filter((edit) => edit !== allocationMeter.STRING_CONCAT_EDIT)),
+}, {
+    // Applied after the parse-argument entry above, to whichever edit list it left.
+    rule: observableNativeInputMeter, with: allocationMeter,
+    map: oncePerList((edits) => edits.map(([from, to]) => [from, !to.includes(allocationMeter.ONIM_STRING_CONCAT[0]) ? to
+        : rewriteOnce(observableNativeInputMeter.LABEL, to, ...allocationMeter.ONIM_STRING_CONCAT)])),
+}, {
+    // Applied after the entries above, to whichever edit list they left.
+    rule: nativeStackTerminal, with: allocationMeter,
+    map: oncePerList((edits) => edits.map(([from, to], i) => [from, i !== 0 ? to
+        : [allocationMeter.NATIVE_STACK_GAS, ...allocationMeter.NATIVE_STACK_TEXT].reduce(
+            (text, [a, b]) => rewriteOnce(nativeStackTerminal.LABEL, text, a, b), to)])),
+}, {
+    // The ToNumber rule rewrites __lockMethod too, so armed beside it the allocation
+    // meter's recorded lock goes into that rewritten text.
+    rule: allocationMeter, with: toNumberSizeMeter,
+    map: oncePerList((edits) => edits.filter((edit) => edit !== allocationMeter.LOCK_EDIT && edit !== allocationMeter.SPREAD_METER_EDIT)),
+}, {
+    rule: toNumberSizeMeter, with: allocationMeter,
+    map: oncePerList((edits) => edits.map(([from, to]) => [from, [allocationMeter.LOCK_EDIT, allocationMeter.TONUMBER_SPREAD_METER]
+        .reduce((text, pair) => !text.includes(pair[0]) ? text : rewriteOnce(toNumberSizeMeter.LABEL, text, ...pair), to)])),
 }]);
+
+// Rewritten helper text, kept per coupling and the text it starts from, so combinations
+// that share a coupling rewrite its text once.
+const COUPLED_HELPERS = new Map(COUPLINGS.map((c) => [c, new Map()]));
+function coupledHelpers(coupling, text) {
+    const built = COUPLED_HELPERS.get(coupling);
+    if (!built.has(text)) built.set(text, coupling.apply(text));
+    return built.get(text);
+}
 
 function rulesFor(mask) {
     const armed = RULES.filter((rule) => (mask & bitOf(rule)) !== 0);
@@ -123,20 +199,30 @@ function rulesFor(mask) {
     return selected.map((rule) => {
         let helpers = rule.HELPERS;
         for (const c of COUPLINGS)
-            if (c.rule === rule && armed.includes(c.with)) helpers = c.apply(helpers);
+            if (c.rule === rule && armed.includes(c.with)) helpers = coupledHelpers(c, helpers);
         let edits = rule.EDITS;
         for (const c of EDIT_COUPLINGS)
-            if (c.rule === rule && armed.includes(c.with)) edits = c.edits;
+            if (c.rule === rule && armed.includes(c.with)) edits = c.map ? c.map(edits) : c.edits;
         return { label: rule.LABEL, edits, helpers };
     });
 }
 
 const SOURCES = new Map([[0, HARNESS_SOURCE]]);
 
-// Derive the harness for one combination afresh, without keeping it.
+// Derive the harness for one combination afresh, without keeping it. The strict pass a
+// combination with the allocation meter takes moves no line and no text a later rule edits.
+const deriveRules = (mask) => deriveHarness(HARNESS_SOURCE, rulesFor(mask));
 function deriveHarnessFor(mask) {
-    return deriveHarness(HARNESS_SOURCE, rulesFor(mask));
+    const source = deriveRules(mask);
+    return finishHarness(mask, (mask & bitOf(allocationMeter)) !== 0 ? strictPass(source) : source);
 }
+
+// The native depth rule's step, last over the text an execution compiles. A combination
+// without the rule is returned as it came.
+function finishHarness(mask, source) {
+    return (mask & NATIVE_DEPTH) !== 0 ? nativeDepthPass(source) : source;
+}
+const withoutNativeDepth = (mask) => mask & ~NATIVE_DEPTH;
 
 function harnessSourceFor(mask) {
     let source = SOURCES.get(mask);
@@ -149,8 +235,13 @@ function harnessSourceFor(mask) {
 
 // Load-time proof over every combination: each one derives (no two rules edit the
 // same harness line, every edit and coupling still matches), and the empty one is
-// the unarmed harness itself. Only the combinations an execution asks for are kept.
-for (let mask = 1; mask < 1 << RULES.length; mask++) deriveHarnessFor(mask);
+// the unarmed harness itself. The text is built only for a combination an execution
+// asks for, because building all of them slows every worker's start.
+for (let mask = 1; mask < 1 << RULES.length; mask++) locateRules(HARNESS_SOURCE, rulesFor(mask));
+proveStrictPass(deriveRules((1 << RULES.length) - 1));
+// The native depth pass throws on a text it no longer matches: prove it on the smallest
+// combination and on every rule.
+for (const mask of [NATIVE_DEPTH_RULES, 2 * NATIVE_DEPTH - 1]) deriveHarnessFor(mask);
 if (deriveHarness(HARNESS_SOURCE, []) !== HARNESS_SOURCE) throw new Error('xchain-vm: the unarmed harness is not HARNESS_SOURCE');
 
 // One bit per rule, from the gates the execution resolved.
@@ -166,7 +257,10 @@ function harnessMask(gates) {
         (gates.parseArgumentMeter ? bitOf(parseArgumentMeter) : 0) |
         (gates.toNumberSizeMeter ? bitOf(toNumberSizeMeter) : 0) |
         (gates.transactionPayment ? bitOf(transactionPayment) : 0) |
-        (gates.nativeStackTerminal ? bitOf(nativeStackTerminal) : 0);
+        (gates.payableAddress ? bitOf(payableAddress) : 0) |
+        (gates.allocationMeter ? bitOf(allocationMeter) : 0) |
+        (gates.nativeStackTerminal ? bitOf(nativeStackTerminal) : 0) |
+        (gates.nativeDepth ? NATIVE_DEPTH_RULES : 0);
 }
 
 // The mask for one execution: the per-coin height gates at its coin and height, the
@@ -188,7 +282,10 @@ function executionHarnessMask(opts, coin, height, resourceFaultSignalOn, nativeS
         toNumberSizeMeter: toNumberSizeMeterOn === undefined
             ? isToNumberSizeMeterActive(opts.network, blockTime) : toNumberSizeMeterOn === true,
         transactionPayment: Object.hasOwn(opts, 'transactionPayment'),
+        payableAddress: isVmPayableAddressActive(opts.network, coin, height),
+        allocationMeter: isAllocationMeterActive(opts.network, coin, height),
         nativeStackTerminal: nativeStackTerminalOn === true,
+        nativeDepth: isNativeDepthActive(opts.network, coin, height),
     });
 }
 
@@ -213,6 +310,6 @@ function compileHarness(vm, isolate, mask) {
 }
 
 module.exports = {
-    RULES, COUPLINGS, EDIT_COUPLINGS, deriveHarnessFor, harnessSourceFor, harnessMask, executionHarnessMask,
-    compileHarness,
+    RULES, COUPLINGS, EDIT_COUPLINGS, NATIVE_DEPTH_RULES, finishHarness, withoutNativeDepth, rulesFor, deriveRules,
+    deriveHarnessFor, harnessSourceFor, harnessMask, executionHarnessMask, compileHarness,
 };
